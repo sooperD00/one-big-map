@@ -2,7 +2,7 @@
 
 Click a parcel. Get the answer a land analyst would otherwise assemble from four browser tabs.
 
-A parcel-screening service for utility-scale renewable energy siting. Give it an assessor parcel number and it returns ownership, the owner's full portfolio, comparable sales, buildability, hydrology, species risk, federal land status and transmission proximity. Every answer arrives with the source, the source date, the resolution and the positional error that produced it.
+A parcel-screening service for utility-scale renewable energy siting. Give it an assessor parcel number and it returns ownership, the owner's portfolio, comparable sales, buildability, flood, wetlands, stream crossings, land status and transmission proximity. Every answer arrives with the source, the source date, the resolution and the positional error that produced it.
 
 Prototype. Built against Maricopa County, Arizona.
 
@@ -22,7 +22,7 @@ The design problem underneath all three: these layers were compiled from differe
 
 ## Non-goals
 
-Workflow state, interconnection queue position, layout and yield modelling, multi-county support, authentication. The permit layer is defined in the contract and returns `unknown`, because no queryable source exists for it.
+Workflow state, interconnection queue position, layout and yield modelling, multi-county data, authentication. The region file and the parcel port leave room for a second county. The species and permit layers are defined in the contract and return `not_evaluated`: permits have no queryable source, and species is not wired yet.
 
 ## Stack
 
@@ -30,7 +30,7 @@ Workflow state, interconnection queue position, layout and yield modelling, mult
 | --- | --- | --- |
 | Language | Python 3.12 | |
 | Contract | Pydantic v2 | The `LayerAnswer` record *is* the model; validation and contract are the same object |
-| HTTP | httpx, async | Ten layers fan out concurrently |
+| HTTP | httpx, async | The layers fan out concurrently |
 | Geometry | Shapely, pyproj | Overlap fractions, buffers, CRS transforms |
 | Raster statistics | ArcGIS ImageServer server-side stats; rasterio as fallback | Avoids pulling DEM tiles for a zonal mean |
 | API | FastAPI | |
@@ -46,6 +46,8 @@ Workflow state, interconnection queue position, layout and yield modelling, mult
 ```
 one-big-map/
 ├── config/
+│   ├── regions/
+│   │   └── maricopa-az.yaml            # counties, parcel adapter, measurement CRS, APN pattern, data terms
 │   ├── thresholds/
 │   │   └── solar-utility-scale.yaml    # verdict rules, versioned, SME-editable
 │   └── projections/
@@ -57,10 +59,12 @@ one-big-map/
 ├── src/onebigmap/
 │   ├── contract/                       # Parcel, LayerAnswer, Dossier
 │   ├── parcels/
-│   │   ├── base.py                     # the adapter port
-│   │   └── maricopa.py
+│   │   ├── base.py                     # the parcel source port
+│   │   ├── maricopa.py
+│   │   └── regrid.py                   # stub: licensed national feed
 │   ├── layers/                         # one module per layer, same interface
 │   │   ├── base.py
+│   │   ├── kinds/                      # overlap, proximity, raster, stub: one implementation each
 │   │   ├── ownership.py
 │   │   ├── slope.py
 │   │   ├── flood.py
@@ -80,9 +84,13 @@ one-big-map/
 
 ## Data sources
 
-All public, all free at prototype scale: Maricopa County Assessor (ArcGIS REST), USGS 3DEP, FEMA NFHL, USGS NHD, USFWS NWI, USFWS IPaC, BLM Surface Management Agency, HIFLD.
+All public, all free at prototype scale: Maricopa County Assessor (ArcGIS REST), USGS 3DEP, FEMA NFHL, USGS NHD, USFWS NWI, BLM Surface Management Agency, and an archived HIFLD transmission snapshot. USFWS IPaC is the planned species source.
 
-Two caveats that belong in front of anyone evaluating this. Maricopa's open data terms prohibit download for commercial intent or resale absent a sublicensing agreement, so production needs either a conversation with their GIS office or a licensed feed. HIFLD transmission data moved to restricted access at DHS and public mirrors are roughly 2022 vintage.
+Three caveats that belong in front of anyone evaluating this.
+
+- The Maricopa Assessor publishes its data free, and Arizona treats public records used for anticipated monetary gain as commercial-purpose records. Production needs a confirmed commercial-purpose request or a licensed feed. Until then, the export withholds owner contact columns.
+- HIFLD Open shut down in August 2025. The transmission layer reads a pinned snapshot of its last release.
+- USGS retired the NHD in October 2023. It is available but no longer maintained.
 
 ## Status
 
