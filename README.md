@@ -2,7 +2,7 @@
 
 Click a parcel. Get the answer a land analyst would otherwise assemble from four browser tabs.
 
-A parcel-screening service for utility-scale renewable energy siting. Give it an assessor parcel number and it returns ownership, the owner's full portfolio, comparable sales, buildability, hydrology, species risk, federal land status and transmission proximity. Every answer arrives with the source, the source date, the resolution and the positional error that produced it.
+A parcel-screening service for utility-scale renewable energy siting. Give it an assessor parcel number and it returns ownership, the owner's portfolio, comparable sales, buildability, flood, wetlands, stream crossings, land status and transmission proximity. Every answer arrives with the source, the source date, the resolution and the positional error that produced it, wherever the source provides them.
 
 Prototype. Built against Maricopa County, Arizona.
 
@@ -14,15 +14,15 @@ Land analysts screen sites by hand today. The work is real and the people doing 
 
 Three commitments hold that shape:
 
-1. **Every layer returns a self-describing record, never a bare value.** Slope from a 10 m raster and flood status from a polygon with 50 m positional error are different kinds of fact. Returning both as booleans destroys what an analyst needs in order to judge whether to trust them.
-2. **Judgment lives in versioned config.** What counts as too steep belongs to a land analyst, not to a function. Thresholds sit in YAML, each rule tagged with how confident it is, and every verdict records which version produced it.
-3. **The parcel source is a plug.** The engine takes parcel geometry as input and never owns the source. Adopting this service does not mean re-buying data an organization already licenses.
+1. **Every layer returns a self-describing record, never a bare value.** Slope from a 10 m raster and flood status from a polygon with 30 m positional error are different kinds of fact. Returning both as booleans destroys what an analyst needs in order to judge whether to trust them.
+2. **The parcel source is a plug.** The engine takes parcel geometry as input and never owns the source. Adopting this service does not mean re-buying data an organization already licenses.
+3. **Judgment lives in versioned config.** What counts as too steep belongs to a land analyst, not to a function. Thresholds sit in YAML, each rule tagged with how confident it is, and every verdict records which version produced it.
 
 The design problem underneath all three: these layers were compiled from different surveys, at different dates, at different resolutions, and they disagree about where things are. Overlaying them without tracking the disagreement produces answers that look precise and are not.
 
 ## Non-goals
 
-Workflow state, interconnection queue position, layout and yield modelling, multi-county support, authentication. The permit layer is defined in the contract and returns `unknown`, because no queryable source exists for it.
+Workflow state, interconnection queue position, layout and yield modelling, multi-county data, authentication. The region file and the parcel port leave room for a second county. The species and permit layers are defined in the contract and return `not_evaluated`: permits have no queryable source, and species is not wired yet.
 
 ## Stack
 
@@ -30,12 +30,12 @@ Workflow state, interconnection queue position, layout and yield modelling, mult
 | --- | --- | --- |
 | Language | Python 3.12 | |
 | Contract | Pydantic v2 | The `LayerAnswer` record *is* the model; validation and contract are the same object |
-| HTTP | httpx, async | Ten layers fan out concurrently |
+| HTTP | httpx, async | The layers fan out concurrently |
 | Geometry | Shapely, pyproj | Overlap fractions, buffers, CRS transforms |
-| Raster statistics | ArcGIS ImageServer server-side stats; rasterio as fallback | Avoids pulling DEM tiles for a zonal mean |
+| Raster statistics | ImageServer `exportImage`, rasterio, NumPy | A 10 m elevation grid per parcel is small; slope is computed locally in the measurement CRS |
 | API | FastAPI | |
 | Cache | SQLite | File-based, no infrastructure to stand up for a demo |
-| Config | PyYAML | Thresholds and column projections are meant to be edited by people who do not write Python |
+| Config | PyYAML | Regions, thresholds and column projections are meant to be edited by people who do not write Python |
 | Viewer | React, TypeScript, Vite, MapLibre GL | Deliberately disposable |
 | Tests | pytest, respx (an httpx mock layer) | Recorded fixtures per upstream source |
 
@@ -46,10 +46,15 @@ Workflow state, interconnection queue position, layout and yield modelling, mult
 ```
 one-big-map/
 ├── config/
+│   ├── app.yaml                        # timeouts, cache path, snapshot paths and checksums
+│   ├── regions/
+│   │   └── maricopa-az.yaml            # counties, parcel adapter, measurement CRS, APN pattern, data terms
 │   ├── thresholds/
 │   │   └── solar-utility-scale.yaml    # verdict rules, versioned, SME-editable
 │   └── projections/
 │       └── land-screening-v1.yaml      # spreadsheet export columns
+├── data/
+│   └── snapshots/                      # pinned source files, e.g. the HIFLD transmission lines
 ├── docs/
 │   ├── architecture.svg
 │   ├── design.md                       # why it's shaped this way
@@ -57,10 +62,12 @@ one-big-map/
 ├── src/onebigmap/
 │   ├── contract/                       # Parcel, LayerAnswer, Dossier
 │   ├── parcels/
-│   │   ├── base.py                     # the adapter port
-│   │   └── maricopa.py
+│   │   ├── base.py                     # the parcel source port
+│   │   ├── maricopa.py
+│   │   └── regrid.py                   # stub: licensed national feed
 │   ├── layers/                         # one module per layer, same interface
 │   │   ├── base.py
+│   │   ├── kinds/                      # overlap, proximity, raster, stub: one implementation each
 │   │   ├── ownership.py
 │   │   ├── slope.py
 │   │   ├── flood.py
@@ -80,13 +87,17 @@ one-big-map/
 
 ## Data sources
 
-All public, all free at prototype scale: Maricopa County Assessor (ArcGIS REST), USGS 3DEP, FEMA NFHL, USGS NHD, USFWS NWI, USFWS IPaC, BLM Surface Management Agency, HIFLD.
+All public, all free at prototype scale: Maricopa County Assessor (ArcGIS REST), USGS 3DEP, FEMA NFHL, USGS NHD, USFWS NWI, BLM Surface Management Agency, and an archived HIFLD transmission snapshot. USFWS IPaC is the planned species source.
 
-Two caveats that belong in front of anyone evaluating this. Maricopa's open data terms prohibit download for commercial intent or resale absent a sublicensing agreement, so production needs either a conversation with their GIS office or a licensed feed. HIFLD transmission data moved to restricted access at DHS and public mirrors are roughly 2022 vintage.
+Three caveats that belong in front of anyone evaluating this.
+
+- The Maricopa Assessor publishes its data free, and Arizona treats public records used for anticipated monetary gain as commercial-purpose records. Production needs a confirmed commercial-purpose request or a licensed feed. Until then, the export withholds owner contact columns.
+- HIFLD Open shut down in August 2025. The transmission layer reads a pinned snapshot of its last release.
+- USGS retired the NHD in October 2023. It is available but no longer maintained.
 
 ## Status
 
-Prototype, single county, one threshold set. Most threshold values are tagged `confidence: guess` and are meant to be argued with.
+Prototype, single county, one threshold set. Every threshold value is tagged `confidence: guess` and is meant to be argued with.
 
 ## License
 

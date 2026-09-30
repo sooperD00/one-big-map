@@ -23,7 +23,7 @@
   <!-- api -->
   <rect x="70" y="168" width="190" height="56" rx="5" fill="#eef1f5" stroke="#3f4652"/>
   <text x="165" y="190" text-anchor="middle" font-size="11" font-weight="700" fill="#1b1f27">HTTP API</text>
-  <text x="165" y="207" text-anchor="middle" font-size="9" fill="#5b6270">/dossier  /portfolio  /export</text>
+  <text x="165" y="207" text-anchor="middle" font-size="9" fill="#5b6270">/dossier  /portfolio  /export  /parcels</text>
 
   <!-- assembler -->
   <rect x="310" y="168" width="220" height="56" rx="5" fill="#e8eef7" stroke="#2f4a6d" stroke-width="1.4"/>
@@ -33,11 +33,13 @@
   <line x1="262" y1="196" x2="304" y2="196" stroke="#6b7280" marker-end="url(#arrow)"/>
 
   <!-- config -->
-  <rect x="600" y="162" width="272" height="30" rx="4" fill="#fdf6e7" stroke="#a07b28"/>
-  <text x="613" y="181" font-size="9.5" fill="#1b1f27">config/thresholds/*.yaml — verdict rules</text>
-  <rect x="600" y="198" width="272" height="30" rx="4" fill="#fdf6e7" stroke="#a07b28"/>
-  <text x="613" y="217" font-size="9.5" fill="#1b1f27">config/projections/*.yaml — export columns</text>
-  <line x1="598" y1="195" x2="536" y2="196" stroke="#6b7280" marker-end="url(#arrow)"/>
+  <rect x="600" y="146" width="272" height="26" rx="4" fill="#fdf6e7" stroke="#a07b28"/>
+  <text x="613" y="163" font-size="9.5" fill="#1b1f27">config/regions/*.yaml — county setup, terms</text>
+  <rect x="600" y="178" width="272" height="26" rx="4" fill="#fdf6e7" stroke="#a07b28"/>
+  <text x="613" y="195" font-size="9.5" fill="#1b1f27">config/thresholds/*.yaml — verdict rules</text>
+  <rect x="600" y="210" width="272" height="26" rx="4" fill="#fdf6e7" stroke="#a07b28"/>
+  <text x="613" y="227" font-size="9.5" fill="#1b1f27">config/projections/*.yaml — export columns</text>
+  <line x1="598" y1="191" x2="536" y2="196" stroke="#6b7280" marker-end="url(#arrow)"/>
 
   <!-- assembler fan out -->
   <path d="M 420 224 L 420 246" fill="none" stroke="#6b7280"/>
@@ -47,39 +49,41 @@
 
   <!-- parcel port -->
   <rect x="70" y="268" width="250" height="130" rx="5" fill="#eef1f5" stroke="#3f4652"/>
-  <text x="195" y="290" text-anchor="middle" font-size="11" font-weight="700" fill="#1b1f27">Parcel source adapter</text>
-  <text x="195" y="306" text-anchor="middle" font-size="9" fill="#5b6270">one port, interchangeable</text>
+  <text x="195" y="290" text-anchor="middle" font-size="11" font-weight="700" fill="#1b1f27">Parcel source port</text>
+  <text x="195" y="306" text-anchor="middle" font-size="9" fill="#5b6270">one port, interchangeable adapters</text>
   <rect x="90" y="318" width="210" height="30" rx="3" fill="#ffffff" stroke="#8b93a1"/>
   <text x="195" y="337" text-anchor="middle" font-size="9.5" fill="#1b1f27">maricopa — free, demo</text>
   <rect x="90" y="354" width="210" height="30" rx="3" fill="#ffffff" stroke="#8b93a1" stroke-dasharray="4 3"/>
-  <text x="195" y="373" text-anchor="middle" font-size="9.5" fill="#5b6270">corelogic — licensed, production</text>
+  <text x="195" y="373" text-anchor="middle" font-size="9.5" fill="#5b6270">regrid — licensed, national, stub</text>
 
   <!-- layer registry -->
   <rect x="385" y="268" width="485" height="130" rx="5" fill="#eef1f5" stroke="#3f4652"/>
-  <text x="627" y="290" text-anchor="middle" font-size="11" font-weight="700" fill="#1b1f27">Layer adapters</text>
-  <text x="627" y="306" text-anchor="middle" font-size="9" fill="#5b6270">same interface · each returns one LayerAnswer</text>
+  <text x="627" y="290" text-anchor="middle" font-size="11" font-weight="700" fill="#1b1f27">Layers</text>
+  <text x="627" y="306" text-anchor="middle" font-size="9" fill="#5b6270">same interface · each returns one LayerAnswer · dashed = stub</text>
 
-  <rect x="398" y="318" width="90" height="26" rx="3" fill="#ffffff" stroke="#8b93a1"/>
-  <text x="443" y="335" text-anchor="middle" font-size="9" fill="#1b1f27">ownership</text>
-  <rect x="493" y="318" width="90" height="26" rx="3" fill="#ffffff" stroke="#8b93a1"/>
-  <text x="538" y="335" text-anchor="middle" font-size="9" fill="#1b1f27">portfolio</text>
-  <rect x="588" y="318" width="90" height="26" rx="3" fill="#ffffff" stroke="#8b93a1"/>
-  <text x="633" y="335" text-anchor="middle" font-size="9" fill="#1b1f27">comps</text>
-  <rect x="683" y="318" width="90" height="26" rx="3" fill="#ffffff" stroke="#8b93a1"/>
-  <text x="728" y="335" text-anchor="middle" font-size="9" fill="#1b1f27">slope</text>
-  <rect x="778" y="318" width="80" height="26" rx="3" fill="#ffffff" stroke="#8b93a1"/>
-  <text x="818" y="335" text-anchor="middle" font-size="9" fill="#1b1f27">flood</text>
+  <rect x="398" y="318" width="74" height="26" rx="3" fill="#ffffff" stroke="#8b93a1"/>
+  <text x="435" y="335" text-anchor="middle" font-size="8.5" fill="#1b1f27">ownership</text>
+  <rect x="475" y="318" width="74" height="26" rx="3" fill="#ffffff" stroke="#8b93a1"/>
+  <text x="512" y="335" text-anchor="middle" font-size="8.5" fill="#1b1f27">owner_portfolio</text>
+  <rect x="552" y="318" width="74" height="26" rx="3" fill="#ffffff" stroke="#8b93a1"/>
+  <text x="589" y="335" text-anchor="middle" font-size="8.5" fill="#1b1f27">comps</text>
+  <rect x="629" y="318" width="74" height="26" rx="3" fill="#ffffff" stroke="#8b93a1"/>
+  <text x="666" y="335" text-anchor="middle" font-size="8.5" fill="#1b1f27">slope</text>
+  <rect x="706" y="318" width="74" height="26" rx="3" fill="#ffffff" stroke="#8b93a1"/>
+  <text x="743" y="335" text-anchor="middle" font-size="8.5" fill="#1b1f27">flood</text>
+  <rect x="783" y="318" width="74" height="26" rx="3" fill="#ffffff" stroke="#8b93a1"/>
+  <text x="820" y="335" text-anchor="middle" font-size="8.5" fill="#1b1f27">wetlands</text>
 
-  <rect x="398" y="352" width="90" height="26" rx="3" fill="#ffffff" stroke="#8b93a1"/>
-  <text x="443" y="369" text-anchor="middle" font-size="9" fill="#1b1f27">hydrology</text>
-  <rect x="493" y="352" width="90" height="26" rx="3" fill="#ffffff" stroke="#8b93a1"/>
-  <text x="538" y="369" text-anchor="middle" font-size="9" fill="#1b1f27">wetlands</text>
-  <rect x="588" y="352" width="90" height="26" rx="3" fill="#ffffff" stroke="#8b93a1"/>
-  <text x="633" y="369" text-anchor="middle" font-size="9" fill="#1b1f27">species</text>
-  <rect x="683" y="352" width="90" height="26" rx="3" fill="#ffffff" stroke="#8b93a1"/>
-  <text x="728" y="369" text-anchor="middle" font-size="9" fill="#1b1f27">federal land</text>
-  <rect x="778" y="352" width="80" height="26" rx="3" fill="#ffffff" stroke="#8b93a1" stroke-dasharray="4 3"/>
-  <text x="818" y="369" text-anchor="middle" font-size="9" fill="#5b6270">permits</text>
+  <rect x="398" y="352" width="74" height="26" rx="3" fill="#ffffff" stroke="#8b93a1"/>
+  <text x="435" y="369" text-anchor="middle" font-size="8.5" fill="#1b1f27">land_status</text>
+  <rect x="475" y="352" width="74" height="26" rx="3" fill="#ffffff" stroke="#8b93a1"/>
+  <text x="512" y="369" text-anchor="middle" font-size="8.5" fill="#1b1f27">hydrology</text>
+  <rect x="552" y="352" width="74" height="26" rx="3" fill="#ffffff" stroke="#8b93a1"/>
+  <text x="589" y="369" text-anchor="middle" font-size="8.5" fill="#1b1f27">transmission</text>
+  <rect x="629" y="352" width="74" height="26" rx="3" fill="#ffffff" stroke="#8b93a1" stroke-dasharray="4 3"/>
+  <text x="666" y="369" text-anchor="middle" font-size="8.5" fill="#5b6270">species</text>
+  <rect x="706" y="352" width="74" height="26" rx="3" fill="#ffffff" stroke="#8b93a1" stroke-dasharray="4 3"/>
+  <text x="743" y="369" text-anchor="middle" font-size="8.5" fill="#5b6270">permits</text>
 
   <!-- into cache -->
   <path d="M 195 398 L 195 430 L 330 430 L 330 446" fill="none" stroke="#6b7280" marker-end="url(#arrow)"/>
@@ -88,7 +92,7 @@
   <!-- cache -->
   <rect x="240" y="450" width="460" height="52" rx="5" fill="#f2ecf7" stroke="#5b3f7a"/>
   <text x="470" y="472" text-anchor="middle" font-size="11" font-weight="700" fill="#1b1f27">Cache — SQLite</text>
-  <text x="470" y="489" text-anchor="middle" font-size="9" fill="#5b6270">key: (layer, parcel_id, geometry hash, threshold version, adapter version)</text>
+  <text x="470" y="489" text-anchor="middle" font-size="9" fill="#5b6270">parcels and layer answers · keyed by versions, geometry hash and config digests</text>
 
   <!-- cache to sources -->
   <line x1="470" y1="502" x2="470" y2="528" stroke="#6b7280"/>
@@ -118,14 +122,14 @@
   <text x="547" y="570" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1b1f27">NHD + NWI</text>
   <text x="547" y="586" text-anchor="middle" font-size="8.5" fill="#5b6270">water · wetlands</text>
 
-  <rect x="627" y="548" width="146" height="54" rx="5" fill="#f7f8fa" stroke="#8b93a1"/>
+  <rect x="627" y="548" width="146" height="54" rx="5" fill="#f7f8fa" stroke="#8b93a1" stroke-dasharray="4 3"/>
   <text x="700" y="570" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1b1f27">USFWS IPaC</text>
-  <text x="700" y="586" text-anchor="middle" font-size="8.5" fill="#5b6270">listed species</text>
+  <text x="700" y="586" text-anchor="middle" font-size="8.5" fill="#5b6270">listed species · planned</text>
 
   <rect x="780" y="548" width="146" height="54" rx="5" fill="#f7f8fa" stroke="#8b93a1"/>
-  <text x="853" y="570" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1b1f27">BLM SMA + HIFLD</text>
+  <text x="853" y="570" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1b1f27">BLM SMA + HIFLD file</text>
   <text x="853" y="586" text-anchor="middle" font-size="8.5" fill="#5b6270">land status · transmission</text>
 
-  <text x="470" y="632" text-anchor="middle" font-size="9" fill="#6b7280">Every value returns with its source, source date, resolution and positional error attached.</text>
+  <text x="470" y="632" text-anchor="middle" font-size="9" fill="#6b7280">Every answer carries its source, source date, resolution and positional error, where the source provides them.</text>
 
 </svg>
