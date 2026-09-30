@@ -44,7 +44,7 @@ What counts as too steep is a decision belonging to a land analyst, not to a fun
 
 Every answer records which threshold set produced its verdict. A verdict is reproducible or it is not evidence.
 
-Each rule carries a `confidence`, and most of them currently say `guess`. That is the point rather than an embarrassment. A tool that displays its assumptions as assumptions invites correction, and correction from someone who does this work daily is the fastest route to a threshold set worth having. A tool that hides them is asking to be trusted on nothing.
+Each rule carries a `confidence`, and all of them currently say `guess`. That is the point rather than an embarrassment. A tool that displays its assumptions as assumptions invites correction, and correction from someone who does this work daily is the fastest route to a threshold set worth having. A tool that hides them is asking to be trusted on nothing.
 
 ## The problem underneath all three
 
@@ -70,11 +70,19 @@ The parcel boundary has its own error. Assessor maps are drawn for taxation, not
 
 A flip surfaces as a boolean the UI can render and the export can carry. The analyst sees that the answer changed under the sources' own accuracy figures, which is the fact they need.
 
-### Why area math never happens in EPSG:4326
+### Why area math never happens in CRS84 or Web Mercator
 
 A degree of longitude in Buckeye is about 93 km and a degree of latitude is about 111 km. Treating degrees as a planar unit produces acreage that is wrong by a factor depending on latitude.
 
-Web Mercator (EPSG:3857) is the more dangerous mistake, because it looks like metres. It inflates area by the square of the secant of latitude, 1.43x at Buckeye. Maricopa's own parcel service makes the mistake available: its `Shape_Area` field for the demo parcel, a 640-acre section, holds 928 acres' worth of Web Mercator square metres. A parcel screening tool that reports 928 acres for a 640-acre section will be believed for exactly as long as it takes someone to check.
+Web Mercator (EPSG:3857) is the more dangerous mistake, because it looks like metres. It inflates area by the square of the secant of latitude, about 1.45x at the demo parcel (33.7° N). Maricopa's own parcel service makes the mistake available: its `Shape_Area` field for the demo parcel, a 640-acre section, holds 928 acres' worth of Web Mercator square metres. A parcel screening tool that reports 928 acres for a 640-acre section will be believed for exactly as long as it takes someone to check.
+
+Datum shifts are the smaller problem. NAD83 and WGS 84 differ by 1–2 m in Arizona, below every layer's positional error, so the spec leaves datum transformations to server and PROJ defaults. Area, overlap and buffers depend on relative position, and both inputs pass through the same transform.
+
+### Why slope is computed locally
+
+The elevation service can compute slope itself, but it stores elevation on a Web Mercator grid, where horizontal distances are stretched by the secant of latitude. Unless its slope function corrects for that, every slope reads low by a factor of cos 33.7°, about 17%, and a true 5% grade reads 4.2%.
+
+Exporting a 10 m elevation grid in the region's CRS and computing slope locally removes the question. The grid is small: a 640-acre section is about 160 cells on a side.
 
 ### Why acreage is reported twice
 
@@ -110,13 +118,13 @@ The same reasoning puts a geometry hash in the cache key. Assessors re-draw parc
 
 ## Why `rule` is a string
 
-The consumer needs to display *why*, not re-execute it. Keeping the fired rule as text means the export, the tooltip and the audit log all say the same sentence.
+The consumer needs to display *why*, not re-execute it. Keeping the fired rule as text means the export, the tooltip and the JSON all say the same sentence.
 
 The threshold file holds numbers and lists, not expressions. SMEs edit numbers; they should not have to learn a grammar, and a parser would be its own project. Each layer renders the comparison it made into the `rule` sentence.
 
 ## Why layers come in kinds
 
-Six of the nine live layers ask one of three geometric questions. How much of the parcel lies inside a polygon? How far is the parcel from a line? What does a raster say inside it? Each question gets one implementation, and the ε band lives in two of them rather than in six copies.
+Six of the nine live layers ask one of three geometric questions. How much of the parcel lies inside a polygon? How far is the parcel from a line? What does a raster say inside it? Each question gets one implementation, and the ε band lives in two of them rather than in five copies.
 
 A new layer of an existing kind is a module of constants: a service URL, fields, a category mapping, an error figure. Critical habitat, for example, would be an overlap layer.
 
@@ -134,11 +142,15 @@ Blank and redacted owners are excluded from matching for the same reason. Marico
 
 **Largest contiguous block** is the number that decides whether a portfolio is interesting. Utility-scale solar needs contiguous acreage, not scattered acreage. An owner holding 3,000 acres in one block is a different prospect from an owner holding 3,000 acres in forty strips, and only one of them is a single negotiation.
 
+A parcel's own verdict follows the block that contains it, since that block is the one a deal on this parcel would assemble. The largest block is reported beside it for the portfolio view.
+
 ## Why comps group by deed
 
 An assessor record carries the price of the deed that last transferred the parcel. When one deed transfers many parcels, every parcel on it shows the whole price.
 
 The demo parcel is one of 61 parcels on a $50,000,000 deed covering 33,446 acres. Read per parcel, it sold for $78,125 an acre. The deed says $1,495. Grouping sales by recording number is what an appraiser does by hand, and without it the comps column is wrong by a factor of 52.
+
+Two limits stay visible on every answer. A deed's acreage comes from the parcels whose last sale is still that deed, so a parcel resold or split since drops out and the price per acre reads high. And candidate sales come from a sales query rather than a scan of every parcel in the radius, so a dense neighbourhood cannot crowd rural sales out of the sample.
 
 ## Why `permits` ships empty
 
@@ -154,7 +166,7 @@ County two is a new region file and, at worst, a new adapter. Utah is a non-disc
 
 ## Why the licensed stub is a national feed
 
-Commitment 2 says production plugs in whatever feed the customer licenses. A national feed turns "county two is the cost driver" into a configuration change.
+The plug commitment says production plugs in whatever feed the customer licenses. A national feed turns "county two is the cost driver" into a configuration change.
 
 Regrid publishes its schema, so the stub's field mapping can be written and checked today. Its own fields already make the splits this contract makes: formatted and unformatted parcel numbers, source-provided and computed acreage. CoreLogic, the previous stub, rebranded as Cotality in 2025 and does not publish its schema.
 
@@ -164,7 +176,11 @@ Which feed Invenergy licenses is still an open question. The stub exists to show
 
 The on-screen dossier is an evaluation. A CSV of owner names and mailing addresses is an outreach list, which is the use data terms are written about.
 
+Maricopa's terms are unsettled, not hostile. The Assessor publishes its datasets free, and formal requests use either a Non-Commercial Purpose or a Commercial Purpose form. Its Data Sharing page says shared data may not be used for commercial gain or profit. A.R.S. 39-121.03 counts anticipated monetary gain, direct or indirect, as a commercial purpose. An inquiry on whether this prototype needs a Commercial Purpose request (form FOR-025) is open, so the region file says `unconfirmed`.
+
 The export fills contact columns only when the region's terms permit commercial use. When a licensed feed arrives, or a data provider confirms commercial use, one value in the region file changes.
+
+The JSON routes are not gated. They serve a single-user viewer, and the gate sits on the file that leaves the building. If the service is ever opened to more than one user, the gate moves onto the JSON routes too.
 
 ## Why the viewer is disposable
 
@@ -188,7 +204,7 @@ Everything else lands in YAML.
 
 ## Demo posture
 
-Pre-warm the cache for the demo area. Live calls to six public services take seconds, some of them unpredictable seconds.
+Pre-warm the cache for the demo area. Live calls to six public services take seconds, some of them unpredictable seconds. Parcel-layer answers expire after 24 hours, so pre-warm on the day of the demo. With `serve_stale_on_error` on, a source that drops mid-demo leaves the cached answer on screen, marked as stale.
 
 Then say out loud that it is pre-warmed, and let the seams show generally: this layer is live, this one is cached, this one is stubbed because the data costs money. A demo that hides its latency invites the question later, and answering it later costs more credibility than volunteering it now.
 
@@ -200,7 +216,7 @@ The goal is a scoping conversation, not a sale.
 
 | Excluded | Why |
 | --- | --- |
-| Workflow state (parcel status, contact log, assignment) | This is the contract, not the demo. It is also where an incumbent land system already lives |
+| Workflow state (parcel status, contact log, assignment) | This is the paid engagement, not the demo. It is also where an incumbent land system already lives |
 | Interconnection queue position | No clean public source. The utility owns it |
 | Permit requirement engine | No queryable source. See above |
 | Multi-county data | Each county-direct adapter is its own schema, so county two is the cost driver. The seams exist (region file, adapter coverage), and a national licensed feed makes county two a config file |

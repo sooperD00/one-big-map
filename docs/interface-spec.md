@@ -16,10 +16,23 @@ The objects that cross boundaries in One Big Map: parcels, layer answers, dossie
 | --- | --- |
 | Coordinates | `OGC:CRS84`: WGS 84, longitude then latitude. Used everywhere except the measurement step |
 | Measurement | Area, length, distance, overlap and buffers are computed in the region's measurement CRS. Never in CRS84, never in EPSG:3857 |
-| Units | Metres. Acres are international acres: 1 acre = 4,046.8564224 m². Money is US dollars; prices are whole dollars |
+| Units | Metres for every length and distance, including threshold keys. Acres are international acres: 1 acre = 4,046.8564224 m². Money is US dollars |
 | Time | Dates are `YYYY-MM-DD`. Datetimes are UTC, ISO 8601, ending in `Z` |
 | Absent values | `null`. Never `""`, never `0` |
 | Upstream field names | Matched case-insensitively |
+
+### Number formats
+
+Applied to `rule` text and to CSV cells. JSON carries full precision.
+
+| Unit | Format |
+| --- | --- |
+| `fraction` | 3 decimals |
+| `percent` | 1 decimal |
+| `m` | 1 decimal |
+| `acres` | 1 decimal |
+| `usd`, `usd_per_acre` | Whole dollars |
+| kV | Whole number |
 
 ## Parcel identity
 
@@ -49,12 +62,12 @@ Parcel lineage and town-assessed states are not handled. See [Deferred](#deferre
 | Purpose | CRS |
 | --- | --- |
 | Transport, storage, API responses | `OGC:CRS84` |
-| Area, distance, overlap, buffer | The region's `measurement_crs`. Maricopa: EPSG:26949 (NAD83 / Arizona Central, metres) |
-| Maricopa parcels as the service stores them | EPSG:3857 (the service reports wkid 102100). The adapter requests CRS84 with `f=geojson` |
+| Area, distance, overlap, buffer, slope | The region's `measurement_crs`. Maricopa: EPSG:26949 (NAD83 / Arizona Central, metres) |
+| Maricopa parcels as the service stores them | EPSG:3857 (the service reports wkid 102100; a wkid is Esri's "well-known ID" for a CRS). The adapter requests CRS84 with `f=geojson` |
 | Maricopa bulk downloads (planned adapter) | Read from the file's `.prj`. Arizona Central State Plane in feet is EPSG:2223. Its foot is the international foot (0.3048 m), not the US survey foot |
 
 - Transform with `pyproj.Transformer.from_crs("OGC:CRS84", region.measurement_crs, always_xy=True)`.
-- NAD83 and WGS 84 differ by 1–2 m in Arizona. Datum transformations are left to each server's defaults and to PROJ's, including PROJ's ballpark transformation when a grid file is missing.
+- Datum transformations between NAD83 and WGS 84 are left to each server's defaults and to PROJ's, including PROJ's ballpark transformation when a grid file is missing.
 - Check value: the demo parcel measures 640.48 acres in EPSG:26949 and 640.51 acres geodesically.
 
 ## The Parcel object
@@ -76,10 +89,10 @@ Produced by a parcel source adapter. Every adapter produces this shape regardles
 | `mail_address` | MailAddress or null | no | See below |
 | `jurisdiction` | string or null | no | Incorporated city or town, or `<COUNTY NAME> COUNTY (UNINCORPORATED)` |
 | `zoning` | string or null | no | The source's zoning string, uninterpreted. Placeholder text maps to null |
-| `plss` | string or null | no | Section, township and range as the source writes it. Maricopa: `9 4N 5W` |
+| `plss` | string or null | no | Section, township and range (Public Land Survey System) as the source writes it. Maricopa: `9 4N 5W` |
 | `last_sale_date` | date or null | no | |
-| `last_sale_price` | int or null | no | The deed's total consideration. One deed may cover many parcels |
-| `last_sale_deed_id` | string or null | no | Recording number of the deed that carried the last sale |
+| `last_sale_price` | int or null | no | The deed's total consideration, in dollars. One deed may cover many parcels |
+| `last_sale_deed_id` | string or null | no | Recording number of the deed that carried the last sale. Null when the source cannot tie a deed to that sale |
 | `source_name` | string | yes | `name@version` of the adapter |
 | `source_fetched_at` | datetime | yes | |
 
@@ -100,7 +113,7 @@ Internal whitespace is collapsed. Nothing else is changed. Addresses are not sta
 ### Rules
 
 - `assessor_acres` and `computed_acres` are both reported and never reconciled.
-- When they differ by more than 2% of `assessor_acres`, the `ownership` answer carries a caveat.
+- The `ownership` answer carries a caveat when they differ by more than `acreage_gap_caveat_fraction` of `assessor_acres`.
 - Blank and redacted owners never enter owner matching, and are never filled in from another source.
 
 ## Owner name normalization
@@ -111,21 +124,24 @@ It is deterministic and versioned. The current version is `owner-norm@1`. Every 
 
 **Steps in `owner-norm@1`.**
 
-1. Uppercase. Replace `&` with ` AND `.
-2. Collapse internal whitespace. Strip leading and trailing whitespace and punctuation.
-3. Normalize these whole tokens and phrases:
+1. Uppercase.
+2. Replace `&` with ` AND `. Replace `.` and `,` with a space.
+3. Collapse internal whitespace.
+4. Replace these whole-token sequences:
 
    | From | To |
    | --- | --- |
-   | `L.L.C.`, `L L C` | `LLC` |
-   | `LIMITED PARTNERSHIP`, `L.P.` | `LP` |
+   | `L L C` | `LLC` |
+   | `L P`, `LIMITED PARTNERSHIP` | `LP` |
    | `INCORPORATED` | `INC` |
    | `CORPORATION` | `CORP` |
    | `COMPANY` | `CO` |
    | `ET AL` | `ETAL` |
+   | `ET UX` | `ETUX` |
 
-4. Strip a leading `THE`.
-5. Do not reorder names. Do not merge trustee variants: `SMITH JOHN TR` and `SMITH JOHN` stay separate.
+5. Strip leading and trailing characters other than A–Z and 0–9. Hyphens and apostrophes inside names stay.
+6. Strip a leading `THE`.
+7. Do not reorder names. Do not merge trustee variants: `SMITH JOHN TR` and `SMITH JOHN` stay separate.
 
 **Match key.** The normalized name with these role tokens removed: `TR`, `TRS`, `TRUSTEE`, `TRUSTEES`, `ETAL`, `ETUX`, `EST`. The match key is used only to find candidates and to build the upstream owner search.
 
@@ -133,10 +149,11 @@ It is deterministic and versioned. The current version is `owner-norm@1`. Every 
 
 | List | Rule |
 | --- | --- |
-| `matched` | `owner_name_normalized` equals the subject's |
+| `matched` | `owner_name_normalized` equals the subject's. The subject parcel is always included |
 | `candidates` | Not matched, and either the match keys are equal or the normalized names are within `candidate_max_edit_distance` (Levenshtein) of each other |
 
-Only `matched` parcels count toward any total or block. `candidates` are listed separately and never summed.
+- Only `matched` parcels count toward any total or block. `candidates` are listed separately and never summed.
+- Candidates are limited to what the upstream search returned. A near-miss that differs inside the search prefix is not found.
 
 ## Parcel source port
 
@@ -159,7 +176,8 @@ class ParcelSource(Protocol):
     async def get_by_point(self, lon: float, lat: float) -> list[Parcel]: ...
     async def get_by_bbox(self, bbox: BBox, limit: int) -> Page: ...
     async def get_by_owner(self, county_fips: str, owner_query: str, limit: int) -> Page: ...
-    async def get_by_deed(self, county_fips: str, deed_id: str) -> Page: ...
+    async def get_by_deed(self, county_fips: str, deed_id: str, limit: int) -> Page: ...
+    async def get_recent_sales(self, county_fips: str, bbox: BBox, since: date, limit: int) -> Page: ...
 ```
 
 | Situation | Behavior |
@@ -169,31 +187,35 @@ class ParcelSource(Protocol):
 | Upstream error, timeout, or 429/5xx after retries | Raise `SourceUnavailable` |
 | More results than `limit` | Return `limit` parcels with `truncated=True` |
 
-- `get_by_point` returns every parcel that contains the point. Stacked parcels exist (Maricopa's `FLOOR` field).
-- `get_by_owner` favors recall. It returns every parcel whose raw owner name could match `owner_query`, and may over-return. The engine classifies the results. See [Owner name normalization](#owner-name-normalization).
-- `get_by_deed` returns every parcel in the county whose `last_sale_deed_id` equals `deed_id`. An adapter whose source has no deed ids returns an empty result.
+| Method | Returns |
+| --- | --- |
+| `get_by_point` | Every parcel that contains the point. Stacked condominium parcels share a footprint. No MVP route calls it; the viewer selects parcels from `/parcels` features |
+| `get_by_owner` | Every parcel whose raw owner name could match `owner_query`. Favors recall and may over-return. The engine classifies the results |
+| `get_by_deed` | Every parcel in the county whose `last_sale_deed_id` equals `deed_id`. Empty for an adapter whose source has no deed ids |
+| `get_recent_sales` | Every parcel in the bbox whose last sale is on or after `since`. May over-return; the engine re-filters |
 
-**Routing.** The engine holds one adapter per county, taken from the region files. Id, owner and deed lookups go to that county's adapter. Point and bbox lookups go to every loaded adapter, and the results are merged. The demo loads one.
+**Routing.** The engine holds one adapter per county, taken from the region files. Id, owner, deed and sales lookups go to that county's adapter. Point and bbox lookups go to every loaded adapter, and the results are merged. The demo loads one.
 
 | Adapter | Status | Coverage | Upstream |
 | --- | --- | --- | --- |
 | `maricopa` | implemented | `04013` | Maricopa County Assessor, ArcGIS REST, `MaricopaDynamicQueryService` layer 3 |
-| `regrid` | stub | Counties in the license | Regrid parcel data (licensed, national) |
+| `regrid` | stub | From app config | Regrid parcel data (licensed, national) |
 | `maricopa_bulk` | planned | `04013` | The Assessor's free Parcel Spatial Files and Secured Master downloads |
 
 ## Adapter: `maricopa`
 
 Upstream: `https://gis.mcassessor.maricopa.gov/arcgis/rest/services/MaricopaDynamicQueryService/MapServer/3`, layer "Parcels". It stores geometry in EPSG:3857 and returns at most 1,000 features per request (`maxRecordCount`).
 
-Requests follow [ArcGIS REST conventions](#arcgis-rest-conventions). `outFields` lists exactly the fields in the mapping table.
+Requests follow [ArcGIS REST conventions](#arcgis-rest-conventions). `outFields` lists exactly the Maricopa fields in the mapping table.
 
 | Method | Query |
 | --- | --- |
 | `get_by_id` | `where=APN='<apn_normalized>'` |
 | `get_by_point` | `geometry=<lon>,<lat>`, `geometryType=esriGeometryPoint` |
 | `get_by_bbox` | `geometry=<min_lon>,<min_lat>,<max_lon>,<max_lat>`, `geometryType=esriGeometryEnvelope` |
-| `get_by_owner` | `where=OWNER_NAME LIKE '<prefix>%'`, where `<prefix>` is the first two tokens of the query's match key (or its only token) |
-| `get_by_deed` | `where=DEED_NUMBER='<deed_id>'` |
+| `get_by_owner` | `where=OWNER_NAME LIKE '<raw>%' OR OWNER_NAME LIKE '<key>%' OR OWNER_NAME LIKE 'THE <key>%'`. `<raw>` is the first two tokens of the uppercased raw query; `<key>` is the first two tokens of its match key (or the only token) |
+| `get_by_deed` | `where=DEED_NUMBER='<deed_id>'`, then the deed-date check below |
+| `get_recent_sales` | The bbox envelope, and `where=DEED_DATE >= DATE '<since>'` (a standardized-query date literal) |
 
 Single quotes inside values are doubled.
 
@@ -220,14 +242,13 @@ Single quotes inside values are doubled.
 | `plss` | `STR` | As given |
 | `last_sale_date` | `SALE_DATE` | Text `MM/DD/YYYY` → date. Unparseable → null |
 | `last_sale_price` | `SALE_PRICE` | Text of digits → int. `0`, blank or unparseable → null |
-| `last_sale_deed_id` | `DEED_NUMBER` | As given |
+| `last_sale_deed_id` | `DEED_NUMBER`, `DEED_DATE` | `DEED_NUMBER` when `DEED_DATE` (epoch milliseconds, UTC) falls on or after `SALE_DATE` and within 180 days of it. Otherwise null |
 
 **Fields never used.**
 
 | Field | What it holds |
 | --- | --- |
 | `Shape_Area`, `Shape_Length` | Web Mercator measurements. `Shape_Area` for the 640-acre demo parcel is 927.9 acres' worth of square metres |
-| `DEED_DATE` | The recording date, not the sale date |
 | `FCV_*`, `LPV_*` | Assessed values, stored as space-padded text with commas |
 
 ### Fixture checks
@@ -237,7 +258,7 @@ Observed on the live service on 2026-09-29. Recorded fixtures should reproduce t
 | Check | Expected |
 | --- | --- |
 | Demo parcel `503-85-011` | `LAND_SIZE` 27,878,400 (640.00 acres). Owner `DOUGLAS RANCH LAND COMPANY LLC`. `JURISDICTION` `BUCKEYE`. `STR` `9 4N 5W` |
-| Its last sale | `SALE_DATE` `06/01/2022`, `SALE_PRICE` `50000000`, `DEED_NUMBER` `20220509878` |
+| Its last sale | `SALE_DATE` `06/01/2022`, `SALE_PRICE` `50000000`, `DEED_NUMBER` `20220509878`, `DEED_DATE` 2022-06-17 |
 | Parcels on deed `20220509878` | 61, totaling 33,445.6 assessor acres |
 | `OWNER_NAME LIKE 'DOUGLAS RANCH%'` | 62 parcels |
 | Parcels with a blank owner | 3,746 |
@@ -247,16 +268,16 @@ Observed on the live service on 2026-09-29. Recorded fixtures should reproduce t
 
 ## Adapter: `regrid` (stub)
 
-Not implemented. The class exists, reads `coverage` from its config, and raises `NotImplementedError` from every method.
+Not implemented. The class exists, reads `coverage` from app config, and raises `NotImplementedError` from every method.
 
 Mapping from Regrid's published schema, for when it is built:
 
 | Parcel field | Regrid field |
 | --- | --- |
-| `county_fips` | `geoid` (state + county FIPS) |
+| `county_fips` | From the region file. `geoid` (state + county FIPS) must agree |
 | `apn_raw` | `parcelnumb` |
 | `apn_normalized` | Engine normalization of `parcelnumb`. Regrid's `parcelnumb_no_formatting` removes non-alphanumerics the same way and must agree |
-| `assessor_acres` | `gisacre` (acreage provided by the source). `deeded_acres` when `gisacre` is null |
+| `assessor_acres` | `gisacre` (acreage provided by the source) |
 | `owner_name_raw` | `unmodified_owner` when present, else `owner`. Regrid standardizes `owner` |
 | `mail_address.line1` | `mailadd` |
 | `mail_address.line2` | `mail_address2` |
@@ -266,11 +287,11 @@ Mapping from Regrid's published schema, for when it is built:
 | `mail_address.country` | `mail_country` |
 | `mail_address.care_of` | `careof` |
 | `zoning` | `zoning` |
+| `plss` | `plss_section`, `plss_township`, `plss_range`, joined with spaces |
 | `last_sale_date` | `saledate` |
 | `last_sale_price` | `saleprice` |
 | `last_sale_deed_id` | None. Always null |
 | `jurisdiction` | None. Always null |
-| `plss` | None. Always null (Regrid carries PLSS only inside the free-text `legaldesc`) |
 
 - `ll_uuid` is Regrid's parcel ID that stays stable across county refreshes. No Parcel field holds it until lineage is built.
 - `ll_gisacre` is Regrid's own computed area. The engine computes `computed_acres` itself and ignores it.
@@ -278,7 +299,7 @@ Mapping from Regrid's published schema, for when it is built:
 
 ## The LayerAnswer record
 
-Every layer returns this and nothing else.
+Every layer returns this and nothing else. The dossier assembler sets `from_cache`; the layer never does.
 
 ```json
 {
@@ -290,16 +311,17 @@ Every layer returns this and nothing else.
   "statistic": "mean",
   "verdict": "pass",
   "threshold_set": "solar-utility-scale@0.4.0",
-  "rule": "mean_slope_pct 2.3 <= pass_max_pct 5",
+  "rule": "mean_slope_pct 2.3 <= pass_max_pct 5.0",
   "source": "USGS 3D Elevation Program (3DEP) bare-earth DEM",
   "source_date": null,
   "fetched_at": "2026-09-30T19:04:11Z",
+  "from_cache": false,
   "resolution_m": 10,
   "positional_error_m": null,
   "positional_error_basis": null,
-  "method": "zonal histogram of slope over the parcel buffered inward 10 m; bins converted from degrees to percent",
+  "method": "Horn slope on a 10 m elevation grid exported in EPSG:26949; mean over cells inside the parcel buffered inward 10 m",
   "caveats": [],
-  "detail": { "max_slope_pct": 11.4, "fraction_over_pass_max": 0.031, "fraction_over_flag_max": 0.004 }
+  "detail": { "max_slope_pct": 11.4, "fraction_over_pass_max": 0.031, "fraction_over_flag_max": 0.004, "cell_count": 25640 }
 }
 ```
 
@@ -310,21 +332,29 @@ Every layer returns this and nothing else.
 | `layer` | string | Registry key. Stable, machine-facing |
 | `parcel_id` | `[county_fips, apn_normalized]` | The parcel this answer is about |
 | `question` | string | Plain-English question. Default export header |
-| `value` | number, string, bool, or null | Null only when `verdict` is `unknown`, `unavailable`, `not_evaluated` or `not_applicable` |
+| `value` | number, string, bool, or null | Null when `verdict` is `unknown`, `unavailable`, `not_evaluated` or `not_applicable`, and when a proximity layer finds nothing within its search radius |
 | `units` | enum or null | From the units list below. Present whenever `value` is numeric |
-| `statistic` | enum | `mean`, `median`, `min`, `max`, `sum`, `fraction`, `count`, `categorical`, `boolean` |
+| `statistic` | enum or null | `mean`, `median`, `min`, `max`, `sum`, `fraction`, `count`, `categorical`, `boolean`. Null when `value` is null |
 | `verdict` | enum | See [Verdicts](#verdicts) |
-| `threshold_set` | string or null | `name@version` of the threshold file. Null when no threshold applied |
+| `threshold_set` | string or null | `name@version` of the threshold file this answer read. Null only when it read no threshold key |
 | `rule` | string or null | The comparison that decided the verdict, rendered as text. Not executable. Format in [Threshold file format](#threshold-file-format) |
-| `source` | string | Dataset name as its publisher names it |
+| `source` | string | See the table below |
 | `source_date` | date or null | When the publisher last updated the data. Null when the publisher states none. Never filled with `fetched_at` |
-| `fetched_at` | datetime | When we pulled it |
+| `fetched_at` | datetime | See the table below |
+| `from_cache` | bool | True when the assembler served this answer from the cache |
 | `resolution_m` | number or null | Raster cell size. Null for vector sources |
-| `positional_error_m` | number or null | The horizontal error figure this answer used. Null when the layer makes no geometric comparison |
+| `positional_error_m` | number or null | The constraint's horizontal error. ε is `detail.epsilon_m`. Null when the layer makes no geometric comparison |
 | `positional_error_basis` | enum or null | `published`, `map_scale` or `assumed`. Null when `positional_error_m` is null |
 | `method` | string | How `value` was derived from `source` |
 | `caveats` | list of string | Machine-generated flags |
 | `detail` | object | See [Detail keys](#detail-keys) |
+
+| Case | `source` | `method` | `fetched_at` |
+| --- | --- | --- | --- |
+| Normal | The dataset's name as its publisher gives it | How `value` was derived | When the data was pulled |
+| Parcel layers | The parcel source's dataset, e.g. `Maricopa County Assessor parcels` | How `value` was derived | When the Parcel data was pulled |
+| `unavailable` | The dataset's name | `request failed: <error class>` | When the failed attempt started |
+| Stubs | `none` | `not evaluated in this build` | When the dossier was assembled |
 
 ### Units
 
@@ -345,14 +375,16 @@ Categorical and boolean values have `units: null`.
 | Basis | Meaning |
 | --- | --- |
 | `published` | The publisher states a horizontal accuracy for the dataset |
-| `map_scale` | Derived from the source's compilation scale under the National Map Accuracy Standards: 1/50 inch at map scale, for scales smaller than 1:20,000. 1:24,000 gives 12.2 m |
+| `map_scale` | Derived from the source's compilation scale under the National Map Accuracy Standards: for scales of 1:20,000 or smaller, 90% of well-defined points within 1/50 inch at map scale. 1:24,000 gives 12.2 m |
 | `assumed` | No published figure exists. The value comes from the layer registry and is a guess |
+
+Every figure is treated as a 90% value.
 
 ### Detail keys
 
 `detail` has two tiers.
 
-1. **Documented keys.** Each layer lists the keys it guarantees in the [Layer registry](#layer-registry). They are contract. Projections may read them. Removing or renaming one changes the layer's `version`.
+1. **Documented keys.** Each layer lists the keys it guarantees in the [Layer registry](#layer-registry). They are contract, and projections may read them. They are always present. A key the answer could not compute is null. Removing or renaming one changes the layer's `version`.
 2. **Extras.** Any other key. Free-form. No consumer may require one.
 
 ## Verdicts
@@ -363,32 +395,34 @@ Categorical and boolean values have `units: null`.
 | `flag` | Measured, and near the threshold, partially violating it, or uncertain within positional error |
 | `fail` | Measured, outside the threshold |
 | `info` | Answered. No threshold applies |
-| `unknown` | The source was queried successfully and has no coverage or no determination here |
+| `unknown` | The answer exists in the world but not in any source available here: no coverage, no determination, or not public in this region |
 | `unavailable` | The source errored, timed out, or rate-limited |
 | `not_evaluated` | No source is wired for this layer in this build or region |
-| `not_applicable` | The question is meaningless for this parcel |
+| `not_applicable` | The question is meaningless for this parcel. No current layer returns it |
 
 - `worst_verdict` ranks `fail` over `flag` over `pass` and ignores the other five. It is null when no answer is `pass`, `flag` or `fail`.
 - A layer never raises on upstream failure. It catches the error and returns `unavailable`, with the error class in `caveats`.
 
 ## Positional uncertainty: the ε band
 
-Every answer that compares geometry against a threshold is evaluated at three positions: as mapped, and with the constraint moved by ε in each direction. (An ε band, also called a Perkal band, is a strip of width ε on each side of a boundary.)
+Every `overlap` and `proximity` answer is evaluated at the mapped position and at two bounds, with the constraint moved by ε. An ε band, also called a Perkal band, is a strip of width ε on each side of a boundary.
 
 ```
 ε = sqrt(parcel_positional_error_m² + constraint_positional_error_m²)
 ```
 
-- `parcel_positional_error_m` comes from the region file.
-- The constraint's error comes from the layer registry. The answer reports it as `positional_error_m`, with its basis.
-- The constraint features are buffered. The parcel is not.
-- All of it is computed in the region's measurement CRS.
+`parcel_positional_error_m` comes from the region file. The constraint's error comes from the layer registry.
 
-**Rule.** When the verdicts at the two bounds differ, the verdict is `flag`, `boundary_uncertain` is true, and `caveats` gains one line naming the layer and ε.
+**Steps.** All in the region's measurement CRS.
+
+1. Select the qualifying constraint features and union them. `land_status` unions per category.
+2. **Overlap.** Intersect the union with the parcel three times: as mapped, buffered by −ε (lower bound), and buffered by +ε (upper bound). An overlap under 1 m² counts as 0.
+3. **Distance.** `d` is the distance from the parcel to the union, 0 when they intersect. The lower bound is `max(0, d − ε)`. The upper bound is 0 when the union intersects the parcel buffered inward by ε, and `d + ε` otherwise. This is the only place the parcel is buffered.
+4. Evaluate the layer's verdict rule at both bounds. When the two verdicts differ, the verdict is `flag`, `boundary_uncertain` is true, and `caveats` gains `<layer>: verdict changes within ε = <ε> m`.
 
 ### Overlap keys
 
-Documented `detail` keys on every overlap answer.
+Documented `detail` keys on every overlap answer. For `land_status`, "the constraint" is the union of every category in `fail_categories` and `flag_categories`.
 
 | Key | Type | Meaning |
 | --- | --- | --- |
@@ -397,31 +431,19 @@ Documented `detail` keys on every overlap answer.
 | `overlap_fraction_max` | float | Same, constraint buffered outward by ε |
 | `overlap_acres` | float | Overlapping area, constraint as mapped |
 | `epsilon_m` | float | ε |
-| `boundary_uncertain` | bool | The verdicts at `overlap_fraction_min` and `overlap_fraction_max` differ |
+| `boundary_uncertain` | bool | The verdicts at the two bounds differ |
 
-### Distance keys
-
-Documented `detail` keys on every distance answer.
-
-| Key | Type | Meaning |
-| --- | --- | --- |
-| `distance_m` | float | Parcel boundary to the nearest qualifying feature. 0 when they intersect |
-| `distance_min_m` | float | `max(0, distance_m − ε)` |
-| `distance_max_m` | float | `distance_m + ε` |
-| `epsilon_m` | float | ε |
-| `boundary_uncertain` | bool | The verdicts at `distance_min_m` and `distance_max_m` differ |
-
-Example: a flood answer where 3% of the parcel overlaps the Special Flood Hazard Area.
+Example: a flood answer on a 40-acre square parcel where a 12.1 m strip (3%) overlaps the Special Flood Hazard Area, with ε = 30.4 m.
 
 ```json
 "detail": {
-  "overlap_fraction": 0.03,
+  "overlap_fraction": 0.030,
   "overlap_fraction_min": 0.0,
-  "overlap_fraction_max": 0.081,
+  "overlap_fraction_max": 0.106,
   "overlap_acres": 1.2,
   "epsilon_m": 30.4,
   "boundary_uncertain": true,
-  "zones": ["A", "X"],
+  "zones": ["AE", "X"],
   "floodway_fraction": 0.0,
   "undetermined_fraction": 0.0
 }
@@ -429,26 +451,54 @@ Example: a flood answer where 3% of the parcel overlaps the Special Flood Hazard
 
 Pass at the lower bound, fail at the upper: the verdict is `flag`.
 
+### Distance keys
+
+Documented `detail` keys on every distance answer.
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `distance_m` | float or null | Parcel boundary to the nearest qualifying feature. 0 when they intersect. Null when nothing qualifies within `search_radius_m` |
+| `distance_min_m` | float or null | Lower bound, per the steps above |
+| `distance_max_m` | float or null | Upper bound, per the steps above |
+| `search_radius_m` | float | How far the layer looked |
+| `epsilon_m` | float | ε |
+| `boundary_uncertain` | bool | The verdicts at the two bounds differ |
+
+When nothing qualifies within `search_radius_m`, the verdict is evaluated as if the distance exceeded it.
+
 ## Layer kinds
 
 | Kind | Reads | Computes | Layers |
 | --- | --- | --- | --- |
 | `parcel` | The parcel port | Facts about the parcel, its owner and nearby sales | `ownership`, `owner_portfolio`, `comps` |
-| `overlap` | Polygon features from an ArcGIS feature layer | Overlap fractions per category, with the ε band | `flood`, `wetlands`, `land_status` |
+| `overlap` | Polygon features from an ArcGIS feature layer | Overlap fractions, with the ε band | `flood`, `wetlands`, `land_status` |
 | `proximity` | Line features from an ArcGIS feature layer or a local file | Distance to the nearest qualifying feature and length inside the parcel, with the ε band | `hydrology`, `transmission` |
-| `raster` | An ArcGIS ImageServer | Zonal statistics over the parcel | `slope` |
+| `raster` | An ArcGIS ImageServer | Statistics over the raster cells inside the parcel | `slope` |
 | `stub` | Nothing | A `not_evaluated` answer that names what is missing | `species`, `permits` |
 
 `overlap`, `proximity`, `raster` and `stub` each have one implementation. A layer of those kinds is a short module that sets the kind's parameters:
 
 | Kind | Parameters |
 | --- | --- |
-| `overlap` | Service URL and layer id, `outFields`, a category function (feature → category or null), constraint error and basis |
-| `proximity` | Service URL and layer id, or file path; `outFields`; a class function; a qualifying predicate; constraint error and basis |
-| `raster` | ImageServer URL, raster function, cell size, value conversion |
-| `stub` | The planned source, as text |
+| `overlap` | Endpoint and layer id, `outFields`, a category function (feature → category or null), constraint error and basis |
+| `proximity` | Endpoint and layer id, or a snapshot name from app config; `outFields`; a class function; a qualifying predicate; `search_radius_m`; constraint error and basis |
+| `raster` | ImageServer endpoint, pixel size, margin, the local computation |
+| `stub` | The planned source, as text, and a caveat template that may name Parcel fields |
 
 Each `parcel` layer is its own module.
+
+### Upstream endpoints
+
+| Layer | Endpoint | Layer | Checked |
+| --- | --- | --- | --- |
+| `flood` | `https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer` | 28, Flood Hazard Zones | Confirm when wiring |
+| `wetlands` | `https://fwspublicservices.wim.usgs.gov/wetlandsmapservice/rest/services/Wetlands/MapServer` | 0, Wetlands | Confirm when wiring |
+| `land_status` | `https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_LimitedScale/MapServer` | 1, Surface Management Agency (query enabled, 2,000 per request) | 2026-09-29 |
+| `hydrology` | `https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer` | 6, Flowline - Large Scale (2,000 per request) | 2026-09-29 |
+| `slope` | `https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer` | `exportImage` | Confirm when wiring |
+| `transmission` | App config `snapshots.transmission` | Local file | None |
+
+"Confirm when wiring" means the endpoint and layer id come from published references but were not fetched while writing this file. Wiring a layer starts by reading its metadata.
 
 ## Layer protocol
 
@@ -478,14 +528,16 @@ class LayerContext:
 | `ownership` | parcel | live | Who owns it, and where do we mail them? | Parcel port | none | `volatile` |
 | `owner_portfolio` | parcel | live | What else does the owner hold, and how much of it is one block? | Parcel port | none | `volatile` |
 | `comps` | parcel | live | What has nearby land sold for, per acre? | Parcel port | none | `volatile` |
-| `slope` | raster | live | Is the grade buildable? | USGS 3DEP bare-earth DEM | none (10 m cells) | `static` |
-| `flood` | overlap | live | Is it in a FEMA flood hazard area? | FEMA National Flood Hazard Layer | 30 m, `assumed` | `slow` |
-| `wetlands` | overlap | live | Are there mapped wetlands? | USFWS National Wetlands Inventory | 12.2 m, `map_scale` | `slow` |
-| `land_status` | overlap | live | Who manages the surface? | BLM Surface Management Agency | 30 m, `assumed` | `slow` |
-| `hydrology` | proximity | live | Do streams or canals cross it? | USGS National Hydrography Dataset | 12.2 m, `map_scale` | `static` |
+| `slope` | raster | live | Is the grade buildable? | USGS 3D Elevation Program (3DEP) bare-earth DEM | none (10 m cells) | `static` |
+| `flood` | overlap | live | Is it in a FEMA flood hazard area? | FEMA National Flood Hazard Layer (NFHL) | 30 m, `assumed` | `slow` |
+| `wetlands` | overlap | live | Are there mapped wetlands? | USFWS National Wetlands Inventory (NWI) | 12.2 m, `map_scale` | `slow` |
+| `land_status` | overlap | live | Who manages the surface? | BLM Surface Management Agency (SMA) | 30 m, `assumed` | `slow` |
+| `hydrology` | proximity | live | Do streams or canals cross it? | USGS National Hydrography Dataset (NHD) | 12.2 m, `map_scale` | `static` |
 | `transmission` | proximity | live, from a file | How far to the nearest qualifying transmission line? | HIFLD Open transmission lines, archived snapshot | 50 m, `assumed` | `frozen` |
 | `species` | stub | `not_evaluated` | Any listed-species risk? | USFWS IPaC (planned) | none | none |
 | `permits` | stub | `not_evaluated` | What permits are required? | None | none | none |
+
+HIFLD is DHS's Homeland Infrastructure Foundation-Level Data program. IPaC is USFWS's Information for Planning and Consultation screening tool.
 
 Each threshold key named below is defined in [Threshold file format](#threshold-file-format).
 
@@ -493,62 +545,64 @@ Each threshold key named below is defined in [Threshold file format](#threshold-
 
 - **Value.** `owner_name_raw`. Null when the owner is blank or redacted. Statistic `categorical`.
 - **Verdict.** `info`. `unknown` when the owner is blank or redacted.
-- **Caveats.** Owner redacted at the source. Assessor and computed acres differ by more than 2%.
-- **Documented keys.** `owner_redacted` (bool), `acreage_gap_fraction` (float or null: the acreage difference ÷ `assessor_acres`).
+- **Caveats.** Owner redacted at the source. Assessor and computed acres differ by more than `acreage_gap_caveat_fraction`.
+- **Documented keys.** `owner_redacted` (bool), `acreage_gap_fraction` (float or null: the absolute acreage difference ÷ `assessor_acres`).
 
 ### `owner_portfolio`
 
 - **Reads.** `ctx.parcels.get_by_owner(county_fips, owner_name_raw, limit=2000)`, then the partition in [Owner name normalization](#owner-name-normalization). A truncated result adds a caveat.
-- **Blocks.** Two matched parcels are in the same block when their polygons touch or lie within `contiguity_gap_m` of each other. Blocks are connected components.
+- **Blocks.** Two matched parcels are in the same block when the distance between their polygons is at most `contiguity_gap_m` + 0.5 m. Blocks are connected components.
 - **Value.** Acres of the block that contains the subject parcel: the sum of `computed_acres`. Statistic `sum`, units `acres`.
-- **Verdict.** `pass` when the value is at least `pass_min_block_acres`, otherwise `flag`. `unknown` when the owner is blank or redacted.
+- **Verdict.** `pass` at or above `pass_min_block_acres`, `flag` at or above `flag_min_block_acres`, otherwise `fail`. `unknown` when the owner is blank or redacted.
 - **Documented keys.** `matched_count`, `matched_acres`, `matched_apns` (list of `apn_raw`), `block_parcel_count`, `block_count`, `largest_block_acres`, `candidates` (list of `{apn_raw, owner_name_raw, computed_acres}`), `truncated`.
 
 ### `comps`
 
-- **Reads.** `ctx.parcels.get_by_bbox` over the bbox that contains the radius (`limit=5000`), then `ctx.parcels.get_by_deed` once per qualifying deed. A truncated result adds a caveat.
 - **Steps.**
-  1. Candidates are parcels whose centroid lies within `radius_km` of the subject's centroid, measured in the region's measurement CRS.
-  2. Keep candidates whose `last_sale_date` falls within `lookback_years` of `ctx.now` and whose `last_sale_price` is at least `min_price_usd`.
+  1. Call `ctx.parcels.get_recent_sales` over the bbox that contains a circle of `radius_m` around the subject's centroid, with `since` = `ctx.now` minus `lookback_years`, `limit=5000`.
+  2. Keep parcels whose centroid lies within `radius_m` of the subject's centroid, whose `last_sale_date` is on or after `since`, and whose `last_sale_price` is at least `min_price_usd`.
   3. Group them by `last_sale_deed_id`. A parcel with no deed id is its own group.
-  4. A group's acres are the sum of `assessor_acres` over every parcel on the deed in the county, from `get_by_deed`, including parcels outside the radius. Its price is the deed's `last_sale_price`. When parcels on one deed disagree on price, use the most common value and add a caveat.
+  4. For each deed, call `ctx.parcels.get_by_deed(county_fips, deed_id, limit=2000)`. Drop the group when its parcels disagree on sale date or price, or when any of them lacks `assessor_acres`. Otherwise the group's acres are the sum of `assessor_acres` over every parcel on the deed, including parcels outside the radius, and its price is the shared `last_sale_price`.
   5. Drop groups smaller than `min_group_acres`.
   6. Each group's price per acre is its price ÷ its acres.
   7. The subject's own last sale, grouped the same way, is reported as `subject_sale` whether or not it falls in the lookback. Its deed is left out of the median.
 - **Value.** The median price per acre across the remaining groups. Statistic `median`, units `usd_per_acre`.
-- **Verdict.** `info`. `unknown` when no group remains, or when the region sets `sale_prices_public: false` (then the source is not queried).
-- **Caveats.** Always: `Sale prices are each deed's total consideration, divided over the deed's total assessor acres.` When groups lack a deed id: the count. When a deed's parcels lack acreage: the deed.
-- **Documented keys.** `sale_count`, `sales` (list of `{deed_id, sale_date, price_usd, parcel_count, acres, usd_per_acre}`), `subject_sale` (same shape, or null), `radius_km`, `lookback_years`, `truncated`.
+- **Verdict.** `info`. `unknown` when no group remains. `unknown`, without querying, when the region sets `sale_prices_public: false`.
+- **Caveats.** Always: `Prices are each deed's total consideration divided by the deed's total assessor acres.` Always: `A deed's acreage counts only parcels whose last sale is still that deed. Parcels resold or split since are missing, which overstates price per acre.` When results were truncated, when groups were dropped, and when groups lack a deed id: one line each, with counts.
+- **Documented keys.** `sale_count` (deed groups in the median), `sales` (list of `{deed_id, sale_date, price_usd, parcel_count, acres, usd_per_acre}`), `subject_sale` (same shape, or null), `radius_m`, `lookback_years`, `truncated`.
 
-Check value: the demo parcel's `subject_sale` is deed `20220509878`, 61 parcels, 33,445.6 acres, $50,000,000, $1,495 per acre.
+Check value: the demo parcel's `subject_sale` is deed `20220509878`, 61 parcels, 33,445.6 acres, $50,000,000, $1,494.96 per acre ($1,495 displayed).
 
 ### `slope`
 
-- **Reads.** The USGS 3DEP bare-earth elevation ImageServer, through a slope raster function, as a server-side histogram over the parcel buffered inward 10 m. When the inward buffer is empty, the whole parcel is used and a caveat says so.
-- **Conversion.** The service returns slope in degrees. Each histogram bin is converted to percent (100 × tan θ) before any statistic is computed.
+- **Reads.** 3DEP bare-earth elevation through the ImageServer's `exportImage`: the parcel's bbox plus a 30 m margin, expressed in the region's measurement CRS, with `bboxSR` and `imageSR` both set to it, 10 m pixels (`size` = bbox extent ÷ 10 m), `format=tiff`, `pixelType=F32`, `interpolation=RSP_BilinearInterpolation`.
+- **Computation.** Slope in percent from the exported grid with Horn's method (the 3×3 finite-difference method GDAL and ArcGIS use): 100 × √((∂z/∂x)² + (∂z/∂y)²).
+- **Zone.** Cells whose centres fall inside the parcel buffered inward by 10 m. When that zone is empty, the whole parcel is used and a caveat says so. NoData cells are excluded. When no valid cell remains, the verdict is `unknown`.
 - **Value.** Mean slope in percent. Statistic `mean`.
 - **Verdict.** `pass` at or below `pass_max_pct`, `flag` at or below `flag_max_pct`, otherwise `fail`. No ε band.
-- **Documented keys.** `max_slope_pct`, `fraction_over_pass_max`, `fraction_over_flag_max`.
+- **Documented keys.** `max_slope_pct`, `fraction_over_pass_max`, `fraction_over_flag_max`, `cell_count`.
+- **Check value.** A synthetic plane rising 5 m per 100 m reads 5.0% everywhere inside the zone.
 
 ### `flood`
 
-- **Reads.** FEMA's National Flood Hazard Layer, flood hazard zones (`S_FLD_HAZ_AR`). Fields: `FLD_ZONE`, `ZONE_SUBTY`, `SFHA_TF`.
-- **Constraint.** Polygons with `SFHA_TF = 'T'`. That is FEMA's Special Flood Hazard Area: the 1%-annual-chance zones (A, AE, AH, AO, AR, A99, V, VE and their numbered variants, per 44 CFR 59.1).
+- **Reads.** The NFHL flood hazard zones (`S_FLD_HAZ_AR`). Fields: `FLD_ZONE`, `ZONE_SUBTY`, `SFHA_TF`.
+- **Constraint.** Polygons with `SFHA_TF = 'T'`. That is FEMA's Special Flood Hazard Area: the 1%-annual-chance zones defined in 44 CFR 59.1, including A, AE, AH, AO, AR, A99, V and VE.
+- **Undetermined.** Area in zone `D`, in `AREA NOT INCLUDED`, or covered by no NFHL polygon.
 - **Value.** `overlap_fraction` of the Special Flood Hazard Area. Statistic `fraction`.
-- **Verdict.** `pass` at 0, `flag` above 0 up to `flag_max_fraction`, `fail` above it. The ε band applies. `unknown` when no NFHL polygon intersects the parcel, or when every intersecting polygon is zone `D` or `AREA NOT INCLUDED`.
-- **Documented keys.** The overlap keys, `zones` (distinct `FLD_ZONE` values present), `floodway_fraction` (share inside polygons whose `ZONE_SUBTY` contains `FLOODWAY`), `undetermined_fraction` (share in zone `D` or `AREA NOT INCLUDED`).
+- **Verdict.** `unknown` when `undetermined_fraction` exceeds `max_undetermined_fraction`. Otherwise `pass` at 0, `flag` above 0 up to `flag_max_fraction`, `fail` above it. The ε band applies.
+- **Documented keys.** The overlap keys, `zones` (distinct `FLD_ZONE` values present), `floodway_fraction` (share inside polygons whose `ZONE_SUBTY` contains `FLOODWAY`), `undetermined_fraction`.
 
 ### `wetlands`
 
-- **Reads.** USFWS National Wetlands Inventory polygons. Fields: `ATTRIBUTE` (Cowardin code), `WETLAND_TYPE`.
+- **Reads.** NWI polygons. Fields: `ATTRIBUTE` (the Cowardin classification code, e.g. `R4SBC` for an intermittent riverine streambed), `WETLAND_TYPE`.
 - **Value.** `overlap_fraction` of any wetland polygon. Statistic `fraction`.
 - **Verdict.** `pass` at 0, `flag` above 0 up to `flag_max_fraction`, `fail` above it. The ε band applies.
-- **Caveats.** Always: `NWI polygons are photo-interpreted. They are not a jurisdictional delineation.`
+- **Caveats.** Always: `NWI polygons are photo-interpreted, not a jurisdictional delineation.` Always: `NWI coverage is not checked. An unmapped area reads as no wetlands.`
 - **Documented keys.** The overlap keys, `types` (distinct `WETLAND_TYPE` values present).
 
 ### `land_status`
 
-- **Reads.** BLM National Surface Management Agency (SMA) polygons.
+- **Reads.** SMA polygons. Fields: `ADMIN_DEPT_CODE`, `ADMIN_AGENCY_CODE`. The non-federal codes may appear in either field; map whichever is present.
 - **Categories.**
 
   | Category | SMA codes |
@@ -560,19 +614,19 @@ Check value: the demo parcel's `subject_sale` is deed `20220509878`, 61 parcels,
   | `NPS` | `NPS` |
   | `FS` | `FS` |
   | `DOD` | `AF`, `ARMY`, `NAVY`, `MC` |
-  | `OTHER_FEDERAL` | Any other federal agency code |
+  | `OTHER_FEDERAL` | Any other agency code whose `ADMIN_DEPT_CODE` is a federal department (`DOI`, `USDA`, `DOD`, `DOE`, `DHS`, `DOC`, `DOJ`, `DOL`, `DOS`, `DOT`, `DOTR`, `HUD`, `VA`, `OTHFE`) |
   | `STATE` | `ST` |
   | `LOCAL` | `LG` |
   | `PRIVATE_OR_UNKNOWN` | `PVT`, `UND`, or no SMA polygon |
 
 - **Value.** The category with the largest share. Statistic `categorical`.
-- **Verdict.** `fail` when any category in `fail_categories` has a share above `min_fraction`. Otherwise `flag` when any category in `flag_categories` does. Otherwise `pass`. The ε band applies to each listed category's share.
+- **Verdict.** `fail` when any category in `fail_categories` has a share above `min_fraction`. Otherwise `flag` when any category in `flag_categories` does. Otherwise `pass`. The ε band applies: the rule is evaluated once with every listed category shrunk by ε and once with every listed category grown by ε.
 - **Caveats.** Always: `SMA is not a legal land-status record. Surface only; mineral estate not assessed.`
-- **Documented keys.** `category_fractions` (category → share), `doi_fraction` (sum of `BLM`, `TRIBAL`, `BOR`, `FWS` and `NPS`), `epsilon_m`, `boundary_uncertain`.
+- **Documented keys.** The overlap keys (over the listed categories), `category_fractions` (category → share), `doi_fraction` (sum of `BLM`, `TRIBAL`, `BOR`, `FWS` and `NPS`).
 
 ### `hydrology`
 
-- **Reads.** USGS National Hydrography Dataset, high-resolution flowlines. Field: `FCode`.
+- **Reads.** NHD high-resolution flowlines. Field: `FCode` (NHD's five-digit feature code).
 - **Classes.**
 
   | Class | FCode |
@@ -582,45 +636,48 @@ Check value: the demo parcel's `subject_sale` is deed `20220509878`, 61 parcels,
   | `ephemeral` | 46007 |
   | `stream_unclassified` | 46000 |
   | `canal` | 336xx |
-  | `artificial_path` | 55800 |
+  | `artificial_path` | 55800 (a flowline drawn through a water body or wide channel) |
   | `other` | Anything else |
 
+- **Search radius.** 1,000 m.
 - **Value.** Distance from the parcel to the nearest flowline in `flag_classes`. 0 when one crosses. Statistic `min`, units `m`.
-- **Verdict.** `flag` at 0, otherwise `pass`. The ε band applies: a qualifying flowline within ε of the boundary flags.
-- **Caveats.** Always: `NHD was retired on 2023-10-01 and is no longer maintained.`
+- **Verdict.** `flag` at 0, otherwise `pass`. The ε band applies.
+- **Caveats.** Always: `NHD was retired on 2023-10-01 and is no longer maintained.` When an `artificial_path` qualifies: `Artificial path: the flowline runs through a water body or wide channel.`
 - **Documented keys.** The distance keys, `length_m_by_class` (class → metres inside the parcel).
 
 ### `transmission`
 
-- **Reads.** A pinned local snapshot of HIFLD Open's Electric Power Transmission Lines. HIFLD Open shut down on 2025-08-26, and public archives hold its last release. Fields: `VOLTAGE` (kV), `VOLT_CLASS`, `OWNER`, `STATUS`, `SOURCEDATE`, `SUB_1`, `SUB_2`.
+- **Reads.** A pinned local snapshot of the last HIFLD Open release of Electric Power Transmission Lines (the portal shut down on 2025-08-26). Fields: `VOLTAGE` (kV), `VOLT_CLASS`, `OWNER`, `STATUS`, `SOURCEDATE`, `SUB_1`, `SUB_2`.
 - **Qualifying.** `VOLTAGE` at least `min_voltage_kv`. A line with a missing or non-positive `VOLTAGE` never qualifies.
+- **Search radius.** 25,000 m.
 - **Value.** Distance to the nearest qualifying line. Statistic `min`, units `m`.
 - **Verdict.** `pass` at or below `pass_max_m`, `flag` at or below `flag_max_m`, otherwise `fail`. The ε band applies.
 - **`source_date`.** The latest `SOURCEDATE` in the snapshot.
+- **Version.** The snapshot's SHA-256, from app config, is part of the layer's `version`.
 - **Caveats.** Always: `Pinned snapshot of a discontinued dataset. Substations not evaluated.`
 - **Documented keys.** The distance keys, `line_voltage_kv`, `line_owner`, `line_substations` (`[SUB_1, SUB_2]` as given), `nearest_any_voltage_m`.
 
 ### `species`
 
-- **Verdict.** `not_evaluated`. Value null.
+- **Verdict.** `not_evaluated`. Value and statistic null.
 - **Documented keys.** `planned_source`: `USFWS IPaC Location API. POST /location/api/resources with a GeoJSON polygon. Synchronous. Returns listed species by range, and critical habitat. An API key will be required.`
 
 ### `permits`
 
-- **Verdict.** `not_evaluated`. Value null.
-- **Caveats.** `No queryable permit source. Permitting authority: <jurisdiction>.`
+- **Verdict.** `not_evaluated`. Value and statistic null.
+- **Caveats.** `No queryable permit source. Permitting authority: <jurisdiction>.` When `jurisdiction` is null: `No queryable permit source. Permitting authority unknown.`
 - **Documented keys.** `jurisdiction` (from the Parcel), `planned_source` (null).
 
 ### Freshness classes
 
-| Class | Layers | Cache TTL |
+| Class | Layers | Cache lifetime |
 | --- | --- | --- |
 | `volatile` | `ownership`, `owner_portfolio`, `comps` | 24 hours |
 | `slow` | `flood`, `wetlands`, `land_status` | 30 days |
-| `static` | `slope`, `hydrology` | Until the layer's or the source's version changes |
-| `frozen` | `transmission` | Pinned snapshot. `source_date` shown in the UI |
+| `static` | `slope`, `hydrology` | No expiry. Only a key change invalidates |
+| `frozen` | `transmission` | No expiry. Only a key change invalidates. `source_date` shown in the UI |
 
-Stub answers are not cached.
+Stub answers and `unavailable` answers are never cached.
 
 ## Source terms
 
@@ -632,14 +689,13 @@ Each region file carries the terms of its parcel source.
 | `prohibited` | They don't |
 | `unconfirmed` | Not yet established. Treated as `prohibited` |
 
-**Export rule.** Projection columns marked `contact: true` (owner name, mailing address) are filled only when the parcel's region has `commercial_use: permitted`. Otherwise their cells are blank and the Flags column says `Owner contact withheld: <region id> terms <commercial_use>`. The dossier and the viewer show everything.
+**Export rule.** It governs `/export`. JSON routes serve the single-user viewer and are not gated.
 
-**Maricopa.**
+- Projection columns marked `contact: true` are filled only when the parcel's region has `commercial_use: permitted`. Otherwise their cells are blank.
+- The loader marks `contact: true` on every column whose path yields owner or mailing data: `parcel.owner_name_raw`, `parcel.owner_name_normalized`, `parcel.mail_address` and its fields, `ownership.value`, `owner_portfolio.detail.candidates`.
+- When columns are withheld, the row's `_.flags` gains `Owner contact withheld: <region id> terms <commercial_use>`.
 
-- The Assessor publishes its datasets free of charge. Formal public-records requests use a Non-Commercial Purpose or Commercial Purpose request form.
-- The Assessor's Data Sharing page says shared data may not be used or distributed for commercial gain or profit.
-- A.R.S. 39-121.03 counts use with anticipated direct or indirect monetary gain as a commercial purpose.
-- An inquiry is open with the Assessor on whether this prototype needs a Commercial Purpose request (form FOR-025). Until it resolves, `commercial_use` is `unconfirmed`.
+**Maricopa.** `commercial_use: unconfirmed`. An inquiry is open with the Assessor on whether this prototype needs a Commercial Purpose request (form FOR-025).
 
 **Federal layers.** NFHL, NWI, SMA, NHD, 3DEP and the HIFLD transmission snapshot are federal public data.
 
@@ -655,7 +711,6 @@ Each region file carries the terms of its parcel source.
     "pass": 5, "flag": 2, "fail": 0, "info": 2,
     "unknown": 0, "unavailable": 0, "not_evaluated": 2, "not_applicable": 0
   },
-  "cached_layers": ["slope", "flood", "hydrology"],
   "aggregate": null,
   "assembled_at": "2026-09-30T19:04:12Z"
 }
@@ -663,10 +718,9 @@ Each region file carries the terms of its parcel source.
 
 - `parcels` is a list. N=1 is the common case.
 - `answers` holds one answer per layer per parcel. Each names its parcel in `parcel_id`.
-- `verdict_counts` always lists all eight verdicts.
+- `verdict_counts` always lists all eight verdicts. It and `worst_verdict` pool every answer in the dossier, across parcels.
 - `worst_verdict` is never displayed without `verdict_counts` beside it.
-- `cached_layers` lists the layers whose answers came from the cache.
-- `aggregate` is null for N=1. For N>1 it is the object below. It is defined now and returned as null by the demo build.
+- `aggregate` is null for N=1. For N>1 it is the object below. The demo build computes answers for every parcel and returns `aggregate` as null.
 
 | `aggregate` field | Type | Meaning |
 | --- | --- | --- |
@@ -677,20 +731,37 @@ Each region file carries the terms of its parcel source.
 
 ## Cache
 
+SQLite. Two tables.
+
+**Layer answers.**
+
 ```
-key = (layer, layer_version, parcel_id, geometry_hash, parcel_source, threshold_digest)
+key = (layer, layer_version, parcel_id, geometry_hash, parcel_source, threshold_digest, region_digest)
 ```
 
 | Part | Definition |
 | --- | --- |
 | `layer_version` | `Layer.version` |
-| `geometry_hash` | First 16 hex characters of SHA-256 over the WKB of the parcel geometry, after dropping Z and M, `shapely.set_precision(geometry, 1e-7)`, then `shapely.normalize` |
+| `geometry_hash` | First 16 hex characters of SHA-256 over `shapely.to_wkb(g, output_dimension=2, byte_order=1)`, where `g` is the parcel geometry after `shapely.set_precision(g, 1e-7)` and `shapely.normalize(g)`. WKB is the well-known binary geometry encoding |
 | `parcel_source` | `ParcelSource.name@version` |
 | `threshold_digest` | First 12 hex characters of SHA-256 over the threshold file's bytes |
+| `region_digest` | First 12 hex characters of SHA-256 over the region file's bytes |
+
+**Parcels.** Keyed by `(parcel_source, parcel_id)`, with the `volatile` lifetime.
+
+**Rules.**
 
 - A served record keeps its original `fetched_at`.
-- TTL is set per freshness class.
-- An edit to a threshold file without a version bump still changes `threshold_digest`.
+- An edit to a threshold or region file changes its digest, with or without a version bump.
+- When `serve_stale_on_error` is on and a source fails, an expired entry is served instead of `unavailable`. The answer gets `from_cache: true` and the caveat `Served past its cache lifetime; the source was unavailable.`
+
+**Pre-warm.**
+
+```
+python -m onebigmap prewarm --region maricopa-az --thresholds solar-utility-scale --apn 503-85-011 [--apn ...]
+```
+
+Assembles a dossier for each APN and stores every answer and Parcel it touched, including the parcels that `owner_portfolio` and `comps` read.
 
 ## ArcGIS REST conventions
 
@@ -708,11 +779,32 @@ These apply to the `maricopa` adapter and to every `overlap` and `proximity` lay
 | `resultRecordCount` | The layer's `maxRecordCount`, read from the layer's metadata at startup |
 | `resultOffset` | Advanced by the number of features received |
 
-- Paging stops when a page returns fewer features than requested and carries no `exceededTransferLimit: true`.
+- Paging stops when a page returns fewer features than requested and carries no `exceededTransferLimit: true`. Esri JSON puts that flag at the top level. GeoJSON responses put it in the collection's `properties`. Check both.
 - A 200 response whose body contains an `error` member is a failure.
-- Retry 429 and 5xx up to 3 times, with backoff of 0.5, 1 and 2 seconds, honoring `Retry-After`. Then fail (`SourceUnavailable` in an adapter, `unavailable` in a layer).
-- At most 4 concurrent requests per host.
-- Send a `User-Agent` naming the project and a contact address, both set in config.
+- Timeouts, retries and concurrency come from app config. `Retry-After` is honored up to `retry_after_cap_s`. After the last retry, an adapter raises `SourceUnavailable` and a layer returns `unavailable`.
+- Every request sends `User-Agent: one-big-map/<version> (+<contact>)`, with the contact from app config.
+
+## App config format
+
+`config/app.yaml`
+
+```yaml
+contact: <URL or address for the User-Agent>
+cache_path: .cache/onebigmap.sqlite
+serve_stale_on_error: true
+timeouts_s: { connect: 5, read: 30, layer: 45, dossier: 90 }
+retry: { attempts: 3, backoff_s: [0.5, 1, 2], retry_after_cap_s: 10 }
+max_concurrency_per_host: 4
+snapshots:
+  transmission:
+    path: data/snapshots/hifld-transmission-lines.gpkg
+    sha256: <hex>
+adapters:
+  regrid: { coverage: [] }
+```
+
+- A layer that exceeds `timeouts_s.layer` returns `unavailable`. The dossier returns whatever finished by `timeouts_s.dossier`, with `unavailable` for the rest.
+- The snapshot's SHA-256 is checked at startup. A mismatch stops startup.
 
 ## Region file format
 
@@ -737,7 +829,7 @@ terms:
 
 - A county FIPS code belongs to at most one region.
 - `parcel_source` names an adapter whose `coverage` includes every listed county.
-- `sale_prices_public: false` makes `comps` return `unknown` without querying. Use it for non-disclosure states.
+- `sale_prices_public: false` makes `comps` return `unknown` without querying.
 - `parcel_positional_error_m` enters ε for every overlap and distance answer on the region's parcels.
 
 ## Threshold file format
@@ -750,6 +842,24 @@ version: 0.4.0
 technology: solar_pv
 notes: Starting values. Not confirmed by anyone at Invenergy.
 
+ownership:
+  acreage_gap_caveat_fraction: 0.02
+  confidence: guess
+
+owner_portfolio:
+  pass_min_block_acres: 1000
+  flag_min_block_acres: 320
+  contiguity_gap_m: 0
+  candidate_max_edit_distance: 2
+  confidence: guess
+
+comps:
+  radius_m: 16000
+  lookback_years: 5
+  min_price_usd: 1000
+  min_group_acres: 40
+  confidence: guess
+
 slope:
   pass_max_pct: 5
   flag_max_pct: 8
@@ -757,6 +867,7 @@ slope:
 
 flood:
   flag_max_fraction: 0.02
+  max_undetermined_fraction: 0.5
   confidence: guess
 
 wetlands:
@@ -770,7 +881,7 @@ land_status:
   confidence: guess
 
 hydrology:
-  flag_classes: [perennial, intermittent, canal]
+  flag_classes: [perennial, intermittent, canal, artificial_path]
   confidence: guess
 
 transmission:
@@ -778,38 +889,28 @@ transmission:
   pass_max_m: 3000
   flag_max_m: 8000
   confidence: guess
-
-owner_portfolio:
-  pass_min_block_acres: 1000
-  contiguity_gap_m: 0
-  candidate_max_edit_distance: 2
-  confidence: guess
-
-comps:
-  radius_km: 16
-  lookback_years: 5
-  min_price_usd: 1000
-  min_group_acres: 40
-  confidence: guess
 ```
 
 - Every block carries `confidence`: `guess`, `sourced` (published guidance; requires a `citation` key), or `customer` (stated by the organization using the file).
 - The loader rejects missing keys and unknown keys.
+- The loader rejects a proximity threshold larger than its layer's `search_radius_m`.
 - The file holds numbers and lists. The comparisons live in each layer's verdict rule in the [Layer registry](#layer-registry).
 - Changing any value produces a new `version`. Cached answers keep the version that produced them.
 - Threshold sets are per technology.
 
-**`rule` text.** Each layer renders the comparison that decided its verdict as `<metric> <value> <op> <key> <threshold>`, for example `mean_slope_pct 2.3 <= pass_max_pct 5`. When the threshold is a constant, the key is left out: `sfha_fraction 0 == 0`. Under the ε band: `<metric> [<min>, <max>] at ε <epsilon> m spans <key> <threshold>`.
+**`rule` text.** Each layer renders the comparison that decided its verdict as `<metric> <value> <op> <key> <threshold>`, for example `mean_slope_pct 2.3 <= pass_max_pct 5.0`. When the threshold is a constant, the key is left out: `sfha_fraction 0.000 == 0`. Under the ε band, every threshold the interval spans is listed: `sfha_fraction [0.000, 0.106] at ε 30.4 m spans 0, flag_max_fraction 0.020`. Numbers follow [Number formats](#number-formats).
 
 | Layer | Metric name |
 | --- | --- |
+| `ownership` | none (`info`) |
+| `owner_portfolio` | `block_acres` |
+| `comps` | none (`info`) |
 | `slope` | `mean_slope_pct` |
-| `flood` | `sfha_fraction` |
+| `flood` | `sfha_fraction`, or `undetermined_fraction` for `unknown` |
 | `wetlands` | `wetland_fraction` |
-| `land_status` | `<category>_fraction` |
+| `land_status` | `<category>_fraction` for the category that decided the verdict |
 | `hydrology` | `flagged_flowline_distance_m` |
 | `transmission` | `qualifying_line_distance_m` |
-| `owner_portfolio` | `block_acres` |
 
 ## Column projection format
 
@@ -820,8 +921,8 @@ name: land-screening-v1
 confidence: guess
 columns:
   - { header: APN,              from: parcel.apn_raw }
-  - { header: Owner,            from: parcel.owner_name_raw, contact: true }
-  - { header: Mail address,     from: parcel.mail_address,   contact: true }
+  - { header: Owner,            from: parcel.owner_name_raw }
+  - { header: Mail address,     from: parcel.mail_address }
   - { header: Jurisdiction,     from: parcel.jurisdiction }
   - { header: S-T-R,            from: parcel.plss }
   - { header: Acres (assessor), from: parcel.assessor_acres }
@@ -842,20 +943,22 @@ columns:
   - { header: Last sale $/ac,   from: comps.detail.subject_sale.usd_per_acre }
   - { header: Species,          from: species.verdict }
   - { header: Permits,          from: permits.verdict }
-  - { header: Flags,            from: _.caveats }
+  - { header: Flags,            from: _.flags }
 ```
 
-- `from` is a dotted path into the dossier. `parcel.*` reads the Parcel. `<layer>.*` reads that layer's LayerAnswer, including its documented `detail` keys and nothing else. `_.caveats` collects the caveats of every answer for the row's parcel.
+- `from` is a dotted path into the dossier. `parcel.*` reads the Parcel. `<layer>.*` reads that layer's LayerAnswer, including its documented `detail` keys and nothing else.
+- Reserved paths: `_.caveats` collects the caveats of every answer for the row's parcel. `_.flags` is `_.caveats` plus the export notices from [Source terms](#source-terms).
 - The loader checks every path against the Parcel model and each layer's documented keys at startup. An invalid path stops startup.
+- A path that passes through a null renders an empty cell.
 - `header` is optional. It defaults to the layer's `question` for layer paths and to the field name for parcel paths.
-- `contact: true` marks columns governed by the [export rule](#source-terms).
+- `contact: true` marks columns governed by the export rule. The loader sets it on owner and mailing paths whether or not the file does.
 - One row per parcel, in the order the `apn` parameters were given.
 
 | Cell value | Rendered as |
 | --- | --- |
 | null | Empty |
 | bool | `TRUE` or `FALSE` |
-| number | As is. No thousands separators |
+| number | Per [Number formats](#number-formats). No thousands separators |
 | date | `YYYY-MM-DD` |
 | object | Non-null parts joined with `, ` |
 | list | Items joined with `; ` |
@@ -864,34 +967,42 @@ This column set is unconfirmed. See [`design.md`](design.md) for how it gets cor
 
 ## HTTP API
 
+This table is normative. FastAPI's generated OpenAPI document must match it.
+
 | Route | Returns |
 | --- | --- |
-| `GET /dossier?county=04013&apn=503-85-011&thresholds=solar-utility-scale` | Dossier. `apn` repeats, up to 50, all in `county`. Any APN formatting |
-| `GET /portfolio?county=04013&owner=<text>` | `{matched, candidates, blocks, truncated}`. `matched` and `candidates` are Parcel lists. `blocks` is a list of `{acres, apns}`, largest first |
-| `GET /export?county=04013&apn=...&thresholds=solar-utility-scale&projection=land-screening-v1` | CSV per the projection. `text/csv; charset=utf-8`, header row first |
-| `GET /parcels?bbox=<min_lon>,<min_lat>,<max_lon>,<max_lat>&limit=2000` | GeoJSON FeatureCollection. Each feature carries `county_fips`, `apn_raw` and `apn_normalized`. The collection carries a `truncated` member |
+| `GET /dossier?county=04013&apn=503-85-011&thresholds=solar-utility-scale` | Dossier. `apn` repeats, up to 50, all in `county`. Any APN formatting. Duplicates collapse to one |
+| `GET /portfolio?county=04013&owner=<text>&thresholds=solar-utility-scale&limit=2000` | `{matched, candidates, blocks, truncated}`. The subject name is `normalize_owner(owner)`. `matched` and `candidates` are Parcel lists. `blocks` is a list of `{acres, apns}`, largest first. `limit` defaults to 2,000, maximum 2,000 |
+| `GET /export?county=04013&apn=...&thresholds=solar-utility-scale&projection=land-screening-v1` | CSV per the projection. `text/csv; charset=utf-8`, header row first. Same `apn` rules as `/dossier` |
+| `GET /parcels?bbox=<min_lon>,<min_lat>,<max_lon>,<max_lat>&limit=2000` | GeoJSON FeatureCollection. Each feature carries `county_fips`, `apn_raw` and `apn_normalized`. The collection carries a `truncated` member. `limit` defaults to 2,000, maximum 5,000 |
 
 | Status | When |
 | --- | --- |
-| 404 | The parcel is not in its county's source |
-| 422 | A malformed APN, a bbox out of order, an unknown county, threshold set or projection |
-| 503 | The parcel source is unavailable. A failing layer does not cause a 503; it returns `unavailable` inside a 200 |
+| 404 | Any requested parcel is not in its county's source. The request fails as a whole |
+| 422 | A malformed APN, more than 50 APNs, a bbox out of order, a limit over its maximum, an unknown county, threshold set or projection |
+| 503 | The parcel source is unavailable and no cached Parcel can be served. A failing layer does not cause a 503; it returns `unavailable` inside a 200 |
 
-FastAPI generates an OpenAPI document from the routes. That document is the full route schema. This table is the summary.
+Error body:
+
+```json
+{ "error": { "code": "parcel_not_found", "message": "2 of 3 parcels not found in 04013", "missing_apns": ["50385099", "50385098"] } }
+```
+
+`code` is one of `parcel_not_found`, `invalid_parameter`, `source_unavailable`. `missing_apns` appears only with `parcel_not_found`.
 
 ## Deferred
 
-Written down so the seams are visible. Nothing here is built.
+Nothing here is built.
 
 | Item | Status |
 | --- | --- |
-| Parcel lineage | Counties either retire a split parent's number or keep it for one child, and both are allowed (IAAO, *Standard on Digital Cadastral Maps and Parcel Identifiers*, §7.3). No lineage table exists. The geometry hash keeps cached answers from outliving a redraw |
-| Town-assessed states | In New York, New England and New Jersey, parcel numbers repeat across towns within a county. `parcel_id` would gain a third part, the county subdivision code |
-| Non-disclosure states | Sale prices are not public records in Utah, New Mexico, Texas and several others. Their regions set `sale_prices_public: false` |
-| Land with no assessor parcel | Every layer except `ownership`, `owner_portfolio` and `comps` needs only a geometry. A drawn-site input can reuse them |
-| Related-party sales | The Assessor's free Sales Affidavits file could filter non-arm's-length sales out of comps. Not used |
-| `maricopa_bulk` adapter | The Assessor's free Parcel Spatial Files and Secured Master, loaded locally. Its field mapping gets written from the file layouts when it is built |
+| Parcel lineage | No lineage table (IAAO, *Standard on Digital Cadastral Maps and Parcel Identifiers*, §7.3) |
+| Town-assessed states | `parcel_id` would gain a third part, the county subdivision code |
+| Non-disclosure states | Their regions set `sale_prices_public: false` |
+| Land with no assessor parcel | Every layer except `ownership`, `owner_portfolio`, `comps` and `permits` needs only a geometry. A drawn-site input could reuse them |
+| Related-party sales | Not filtered. The Assessor's free Sales Affidavits file could supply the flag |
+| `maricopa_bulk` adapter | Its field mapping gets written from the file layouts when it is built |
 | `species`, substations, `permits` | Stubs or omissions, as listed above |
 | Datums | NATRF2022 and SPCS2022, NGS's replacements for NAD83 and State Plane, are not handled |
 | Hydrology successor | USGS's 3D Hydrography Program (3DHP) replaces NHD |
-| NHD waterbodies, NWI coverage gaps | Waterbody polygons are not read. Areas NWI never mapped are not reported as `unknown` |
+| NHD waterbodies, NWI coverage gaps | Waterbody polygons are not read. NWI coverage is not checked |
