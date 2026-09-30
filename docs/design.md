@@ -170,7 +170,7 @@ The plug commitment says production plugs in whatever feed the customer licenses
 
 Regrid publishes its schema, so the stub's field mapping can be written and checked today. Its own fields already make the splits this contract makes: formatted and unformatted parcel numbers, source-provided and computed acreage. CoreLogic, the previous stub, rebranded as Cotality in 2025 and does not publish its schema.
 
-Which feed Invenergy licenses is still an open question. The stub exists to show the port, not to pick the vendor.
+Which feed a customer licenses is still an open question. The stub exists to show the port, not to pick the vendor.
 
 ## Why the export respects source terms
 
@@ -216,7 +216,7 @@ The goal is a scoping conversation, not a sale.
 
 | Excluded | Why |
 | --- | --- |
-| Workflow state (parcel status, contact log, assignment) | This is the paid engagement, not the demo. It is also where an incumbent land system already lives |
+| Workflow state (parcel status, contact log, assignment) | Out of scope for the demo. It is also where an incumbent land system already lives, so any work here would connect to that system rather than replace it |
 | Interconnection queue position | No clean public source. The utility owns it |
 | Permit requirement engine | No queryable source. See above |
 | Multi-county data | Each county-direct adapter is its own schema, so county two is the cost driver. The seams exist (region file, adapter coverage), and a national licensed feed makes county two a config file |
