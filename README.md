@@ -58,6 +58,7 @@ one-big-map/
 ├── docs/
 │   ├── architecture.svg
 │   ├── design.md                       # why it's shaped this way
+│   ├── implementation-plan.md          # Phase 0 scope, and options that could follow
 │   └── interface-spec.md               # the object shapes; read this first
 ├── src/onebigmap/
 │   ├── contract/                       # Parcel, LayerAnswer, Dossier
