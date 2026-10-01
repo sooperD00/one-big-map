@@ -59,7 +59,10 @@ one-big-map/
 │   ├── architecture.svg
 │   ├── design.md                       # why it's shaped this way
 │   ├── implementation-plan.md          # Phase 0 scope, and options that could follow
-│   └── interface-spec.md               # the object shapes; read this first
+│   ├── interface-spec.md               # the object shapes; read this first
+│   ├── decisions/                      # ADRs; ADR-001 is how sprints are planned and closed
+│   ├── sprints/                        # plan.md (the order), one file per sprint, housekeeping, tech debt
+│   └── reading/                        # one reading list per leg, handed to its coding session
 ├── src/onebigmap/
 │   ├── contract/                       # Parcel, LayerAnswer, Dossier
 │   ├── parcels/
@@ -78,6 +81,7 @@ one-big-map/
 │   ├── cache/                          # SQLite
 │   └── api/                            # FastAPI routes
 ├── viewer/                             # React + MapLibre. Disposable
+├── test-vehicles/                      # spikes and experiments, kept apart from src/
 └── tests/
     └── fixtures/                       # recorded upstream responses
 ```
