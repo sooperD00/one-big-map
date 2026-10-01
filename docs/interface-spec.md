@@ -509,8 +509,12 @@ class Layer(Protocol):
     question: str
     version: str
     freshness_class: Literal["volatile", "slow", "static", "frozen"] | None   # None for stubs
+    documented_keys: Mapping[str, Any]   # documented detail key → its type
 
     async def answer(self, parcel: Parcel, ctx: LayerContext) -> LayerAnswer: ...
+
+class ProximityLayer(Layer, Protocol):
+    search_radius_m: float
 
 @dataclass(frozen=True)
 class LayerContext:
@@ -520,6 +524,9 @@ class LayerContext:
     http: httpx.AsyncClient
     now: datetime                # injected, for lookbacks and tests
 ```
+
+- `documented_keys` holds every key the layer's registry entry documents, with its type. The projection loader checks each `<layer>.detail.…` path against it, including paths below a structured key, such as `comps.detail.subject_sale.usd_per_acre`.
+- Every `proximity` layer is a `ProximityLayer`. The threshold loader checks its distance thresholds against `search_radius_m`.
 
 ## Layer registry
 
