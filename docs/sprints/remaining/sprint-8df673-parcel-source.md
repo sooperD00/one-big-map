@@ -10,7 +10,7 @@ Reads Maricopa parcels through the parcel port, with the shared ArcGIS REST clie
 **Legs:** each adds one class of thing a red suite can blame: transport, field mapping, query construction.
 - a — the ArcGIS REST client (paging, errors, retries, timeouts, per-host concurrency, User-Agent, the `maxRecordCount` read), and the fixture harness that records, replays and runs live, keeping response bodies and never request headers.
 - b — the `maricopa` field mapping behind `get_by_id`, `get_by_point` and `get_by_bbox`, with county routing, the `regrid` stub, the region ↔ adapter coverage check, and the spec's area check on the demo parcel.
-- c — `get_by_owner`, `get_by_deed` and `get_recent_sales`, with the spec's Maricopa fixture checks as tests that also run against the live service.
+- c — `get_by_owner`, `get_by_deed` and `get_recent_sales`, its acreage floor and newest-first order included, with the spec's Maricopa fixture checks as tests that also run against the live service.
 
 **Entry gate:** required, all owned by [s-faab97]:
 - [s-faab97-d] before leg a: the client reads `contact`, timeouts, retries and concurrency from app config.

@@ -12,7 +12,7 @@ Adds the package and everything the adapters and layers import: the contract mod
 
 **Why now** Every other Phase 0 sprint imports this one, so nothing else can start until it lands.
 
-**Decision** (2026-10-01): both spec edits this sprint depends on have landed. `stale` is in the spec's [LayerAnswer record](../../interface-spec.md#the-layeranswer-record), with the reason in design.md's [Why two timestamps](../../design.md#why-two-timestamps). The region `bbox` is in [Region file format](../../interface-spec.md#region-file-format), with the reason in [Why a region file](../../design.md#why-a-region-file).
+**Decision** (2026-10-01): the spec edits this sprint depends on have landed. `stale` is in the spec's [LayerAnswer record](../../interface-spec.md#the-layeranswer-record), with the reason in design.md's [Why two timestamps](../../design.md#why-two-timestamps). The region `bbox` is in [Region file format](../../interface-spec.md#region-file-format), with the reason in [Why a region file](../../design.md#why-a-region-file). The comps sales floor reaches two legs here: `get_recent_sales` takes `min_assessor_acres` in the [Parcel source port](../../interface-spec.md#parcel-source-port) (leg a), and the `comps` thresholds gain `min_parcel_acres` in [Threshold file format](../../interface-spec.md#threshold-file-format) (leg d), with the reason in [Why comps group by deed](../../design.md#why-comps-group-by-deed).
 
 ## leg a — package scaffold and contract models (feature) --- planned
 
