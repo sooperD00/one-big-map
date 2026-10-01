@@ -34,6 +34,9 @@ Applied to `rule` text and to CSV cells. JSON carries full precision.
 | `usd`, `usd_per_acre` | Whole dollars |
 | kV | Whole number |
 
+- Rounding is half away from zero, on the value's shortest decimal form, the one Python's `repr` prints. `0.15` m renders as `0.2`, `2.25` percent as `2.3`, and a `usd_per_acre` of `1494.5` as `1495`.
+- A value that rounds to zero renders without a minus sign: `-0.04` m is `0.0`.
+
 ## Parcel identity
 
 An APN is assigned per county and collides across counties. The key is the pair.
