@@ -30,7 +30,7 @@ A rebuild with the same GDAL version and the step 3 command reproduces this hash
 
 | | |
 | --- | --- |
-| Downloaded on | 10-01-2026 |
+| Downloaded on | 2026-10-01 |
 | Downloaded by | sooperD00 |
 | GDAL version | GDAL 3.13.3 "Iowa City", released 2026/08/13 _(output of `ogr2ogr --version`)_ |
 | Feature count | 94,619 _(from step 4)_ |
