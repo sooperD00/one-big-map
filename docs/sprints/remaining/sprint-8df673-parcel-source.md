@@ -6,4 +6,17 @@
 
 Reads Maricopa parcels through the parcel port, with the shared ArcGIS REST client and fixture harness, all six `maricopa` methods, and the `regrid` stub.
 
+**Kind:** feature. The import graph orders the commits: the client and the fixture harness, then the adapter's field mapping, then its queries.
+**Legs:** each adds one class of thing a red suite can blame: transport, field mapping, query construction.
+- a — the ArcGIS REST client (paging, errors, retries, timeouts, per-host concurrency, User-Agent, the `maxRecordCount` read), and the fixture harness that records, replays and runs live, keeping response bodies and never request headers.
+- b — the `maricopa` field mapping behind `get_by_id`, `get_by_point` and `get_by_bbox`, with county routing, the `regrid` stub, the region ↔ adapter coverage check, and the spec's area check on the demo parcel.
+- c — `get_by_owner`, `get_by_deed` and `get_recent_sales`, with the spec's Maricopa fixture checks as tests that also run against the live service.
+
+**Entry gate:** required, all owned by [s-faab97]:
+- [s-faab97-d] before leg a: the client reads `contact`, timeouts, retries and concurrency from app config.
+- [s-faab97-a], [s-faab97-b] and [s-faab97-c] before leg b: the adapter builds `Parcel`s, normalizes APNs and owner names, and computes `computed_acres` in the measurement CRS.
+- [s-faab97-d] before leg b as well: routing reads the region files, and `regrid` reads its coverage from app config.
+
+**Why now** Every layer answers about a `Parcel`, and every live layer talks to ArcGIS REST through this sprint's client. Later sprints record their fixtures with its harness, around the demo-parcel geometry it records. Waiting also lets the live service drift from the fixture checks the spec observed on 2026-09-29.
+
 **Decision** (2026-10-01): a spec edit, made before the ArcGIS client is coded. A failed metadata read (`maxRecordCount`) doesn't stop startup. The read is retried when the source is first used, and while it keeps failing the source is unavailable: `SourceUnavailable` from an adapter, an `unavailable` answer from a layer.
