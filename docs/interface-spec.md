@@ -840,7 +840,7 @@ terms:
 name: solar-utility-scale
 version: 0.4.0
 technology: solar_pv
-notes: Starting values. Not confirmed by anyone at Invenergy.
+notes: Starting values. Not confirmed by any customer.
 
 ownership:
   acreage_gap_caveat_fraction: 0.02
