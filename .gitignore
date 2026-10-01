@@ -1,2 +1,5 @@
 # for the dev
 DEVLOG/
+# pinned data files: rebuild from data/snapshots/README.md
+data/snapshots/*.gpkg
+data/snapshots/*.zip
