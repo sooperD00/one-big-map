@@ -41,5 +41,5 @@
 
 **Alternatives considered**:
 - pyogrio, fiona or geopandas: each hides the header, and each bundles a full GDAL library.
-- GDAL's own Python bindings (`osgeo`): they compile against Homebrew's GDAL and break on `brew upgrade` and on deploy ([h-9cdc9a]).
+- GDAL's own Python bindings (`osgeo`): they compile against Homebrew's GDAL and break on `brew upgrade` and on deploy (ADR-003).
 - Querying the file's R-tree index on each request: no startup load, but every request touches the file, and SQLite's R*Tree module is a compile-time option.

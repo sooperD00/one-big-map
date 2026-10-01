@@ -11,3 +11,4 @@ the house format and the rules for numbering one.
 |-----|-------|--------|------|
 | 001 | [How Sprints Are Planned, Tracked and Closed](adr-001-planning-system.md) | Accepted | 2026-09-30 |
 | 002 | [GeoPackage Snapshots Read with sqlite3 and Shapely](adr-002-geopackage-snapshot-reader.md) | Accepted | 2026-10-01 |
+| 003 | [GDAL and PROJ from Wheels, Python from uv](adr-003-gdal-from-wheels.md) | Accepted | 2026-10-01 |

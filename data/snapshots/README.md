@@ -50,8 +50,8 @@ Run from the repo root. Needs GDAL (`brew install gdal` on a Mac).
 | GDAL proper | **raster** | a grid of pixels, each holding a value | elevation, satellite imagery, land cover |
 | OGR | **vector** | geometry: points, lines, polygons with attributes | parcel boundaries, roads, transmission lines |
 
-See [h-9cdc9a] "GDAL on this machine" for warnings about the separate GDAL install for
-python for the project itself.
+This install is for the manual steps below. [ADR-003](../../docs/decisions/adr-003-gdal-from-wheels.md)
+says how the project's own code gets GDAL, separately from it.
 
 1. Open the DataLumos URL above. Download `transmission-lines-1-geojson.zip` and `metadata.xml`. The site may ask you to sign in with a free ICPSR account.
 2. Unzip the GeoJSON into a scratch folder outside the repo.
