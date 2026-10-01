@@ -5,7 +5,5 @@ or in Housekeeping, not here.
 
 IDs are identity, not order: nothing here is renumbered, and the count is what matters.
 
-<!-- One item per bullet, with a generated ID and the dated line that says where it came from:
-- [ ] [t-<id>] What was deferred, what it costs to leave, and what would make it worth doing.
-      (From [s-<id>-<leg>]'s Landed note, YYYY-MM-DD.)
-Delete this comment when the first item lands. -->
+- [ ] [t-4db246] The User-Agent contact is a personal address. It lives outside the repo in `OBM_CONTACT` (see the spec's App config format), so nothing needs scrubbing, but every public service the build queries sees it. Worth doing once a Gargoyle Labs domain exists: set `OBM_CONTACT` to a project address there.
+      (Found in Phase 0 planning, 2026-10-01.)

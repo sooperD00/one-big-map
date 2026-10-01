@@ -789,7 +789,7 @@ These apply to the `maricopa` adapter and to every `overlap` and `proximity` lay
 `config/app.yaml`
 
 ```yaml
-contact: <URL or address for the User-Agent>
+contact: ${OBM_CONTACT}             # an email or URL, sent in the User-Agent to every public service
 cache_path: .cache/onebigmap.sqlite
 serve_stale_on_error: true
 timeouts_s: { connect: 5, read: 30, layer: 45, dossier: 90 }
@@ -803,6 +803,7 @@ adapters:
   regrid: { coverage: [] }
 ```
 
+- `contact` may be written as `${NAME}`, which the loader replaces with the environment variable `NAME`. Startup stops when `contact` is empty or names an unset variable. The committed file uses `${OBM_CONTACT}`, so no address is kept in the repo.
 - A layer that exceeds `timeouts_s.layer` returns `unavailable`. The dossier returns whatever finished by `timeouts_s.dossier`, with `unavailable` for the rest.
 - The snapshot's SHA-256 is checked at startup. A mismatch stops startup.
 
