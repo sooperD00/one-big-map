@@ -5,7 +5,7 @@ How all of this works — the vocabulary, the rules, and what to do at each step
 Work with no sprint yet waits in [housekeeping.md](housekeeping.md), and deferred work in
 [techdebt.md](techdebt.md).
 
-LLM MODEL = Claude Opus 5 Max Thinking
+LLM MODEL = Claude Opus 5.5 Max Effort
 
 ## Phases
 
