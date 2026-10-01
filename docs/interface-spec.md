@@ -180,7 +180,7 @@ class ParcelSource(Protocol):
     async def get_by_bbox(self, bbox: BBox, limit: int) -> Page: ...
     async def get_by_owner(self, county_fips: str, owner_query: str, limit: int) -> Page: ...
     async def get_by_deed(self, county_fips: str, deed_id: str, limit: int) -> Page: ...
-    async def get_recent_sales(self, county_fips: str, bbox: BBox, since: date, limit: int) -> Page: ...
+    async def get_recent_sales(self, county_fips: str, bbox: BBox, since: date, min_assessor_acres: float, limit: int) -> Page: ...
 ```
 
 | Situation | Behavior |
@@ -195,7 +195,7 @@ class ParcelSource(Protocol):
 | `get_by_point` | Every parcel that contains the point. Stacked condominium parcels share a footprint. No MVP route calls it; the viewer selects parcels from `/parcels` features |
 | `get_by_owner` | Every parcel whose raw owner name could match `owner_query`. Favors recall and may over-return. The engine classifies the results |
 | `get_by_deed` | Every parcel in the county whose `last_sale_deed_id` equals `deed_id`. Empty for an adapter whose source has no deed ids |
-| `get_recent_sales` | Every parcel in the bbox whose last sale is on or after `since`. May over-return; the engine re-filters |
+| `get_recent_sales` | Every parcel in the bbox whose last sale is on or after `since` and whose assessor acreage is at least `min_assessor_acres`, newest sale first. May over-return; the engine re-filters |
 
 **Routing.** The engine holds one adapter per county, taken from the region files. Id, owner, deed and sales lookups go to that county's adapter. Point and bbox lookups go to every loaded adapter, and the results are merged. The demo loads one.
 
@@ -218,7 +218,7 @@ Requests follow [ArcGIS REST conventions](#arcgis-rest-conventions). `outFields`
 | `get_by_bbox` | `geometry=<min_lon>,<min_lat>,<max_lon>,<max_lat>`, `geometryType=esriGeometryEnvelope` |
 | `get_by_owner` | `where=OWNER_NAME LIKE '<raw>%' OR OWNER_NAME LIKE '<key>%' OR OWNER_NAME LIKE 'THE <key>%'`. `<raw>` is the first two tokens of the uppercased raw query; `<key>` is the first two tokens of its match key (or the only token) |
 | `get_by_deed` | `where=DEED_NUMBER='<deed_id>'`, then the deed-date check below |
-| `get_recent_sales` | The bbox envelope, and `where=DEED_DATE >= DATE '<since>'` (a standardized-query date literal) |
+| `get_recent_sales` | The bbox envelope; `where=DEED_DATE >= DATE '<since>' AND LAND_SIZE >= <min_assessor_acres × 43,560>`, where `DATE '…'` is a standardized-query date literal and `LAND_SIZE` is in square feet; and `orderByFields=DEED_DATE DESC, OBJECTID`, so a hit cap drops the oldest sales |
 
 Single quotes inside values are doubled.
 
@@ -268,6 +268,7 @@ Observed on the live service on 2026-09-29. Recorded fixtures should reproduce t
 | Owners containing `REDACTED` | 1 |
 | Distinct `JURISDICTION` values | 26 cities and towns, `NO CITY/TOWN`, and null |
 | Split-letter APN | `101-09-018A` normalizes to `10109018A` |
+| Recent sales of 5+ acre parcels since 2021-10-01, in the bbox of a 16,000 m circle around the demo parcel's centroid | 759, measured 2026-10-01 |
 
 ## Adapter: `regrid` (stub)
 
@@ -571,16 +572,16 @@ Each threshold key named below is defined in [Threshold file format](#threshold-
 ### `comps`
 
 - **Steps.**
-  1. Call `ctx.parcels.get_recent_sales` over the bbox that contains a circle of `radius_m` around the subject's centroid, with `since` = `ctx.now` minus `lookback_years`, `limit=5000`.
-  2. Keep parcels whose centroid lies within `radius_m` of the subject's centroid, whose `last_sale_date` is on or after `since`, and whose `last_sale_price` is at least `min_price_usd`.
+  1. Call `ctx.parcels.get_recent_sales` over the bbox that contains a circle of `radius_m` around the subject's centroid, with `since` = `ctx.now` minus `lookback_years`, `min_assessor_acres` = `min_parcel_acres`, and `limit=5000`.
+  2. Keep parcels whose centroid lies within `radius_m` of the subject's centroid, whose `last_sale_date` is on or after `since`, whose `assessor_acres` is at least `min_parcel_acres`, and whose `last_sale_price` is at least `min_price_usd`.
   3. Group them by `last_sale_deed_id`. A parcel with no deed id is its own group.
-  4. For each deed, call `ctx.parcels.get_by_deed(county_fips, deed_id, limit=2000)`. Drop the group when its parcels disagree on sale date or price, or when any of them lacks `assessor_acres`. Otherwise the group's acres are the sum of `assessor_acres` over every parcel on the deed, including parcels outside the radius, and its price is the shared `last_sale_price`.
+  4. For each deed, call `ctx.parcels.get_by_deed(county_fips, deed_id, limit=2000)`. Drop the group when its parcels disagree on sale date or price, or when any of them lacks `assessor_acres`. Otherwise the group's acres are the sum of `assessor_acres` over every parcel on the deed, including parcels outside the radius, and its price is the shared `last_sale_price`. The size floor in steps 1 and 2 decides only which deeds are found: a deed is found when any one of its parcels clears it, and this step still sums every parcel on it.
   5. Drop groups smaller than `min_group_acres`.
   6. Each group's price per acre is its price ÷ its acres.
   7. The subject's own last sale, grouped the same way, is reported as `subject_sale` whether or not it falls in the lookback. Its deed is left out of the median.
 - **Value.** The median price per acre across the remaining groups. Statistic `median`, units `usd_per_acre`.
 - **Verdict.** `info`. `unknown` when no group remains. `unknown`, without querying, when the region sets `sale_prices_public: false`.
-- **Caveats.** Always: `Prices are each deed's total consideration divided by the deed's total assessor acres.` Always: `A deed's acreage counts only parcels whose last sale is still that deed. Parcels resold or split since are missing, which overstates price per acre.` When results were truncated, when groups were dropped, and when groups lack a deed id: one line each, with counts.
+- **Caveats.** Always: `Prices are each deed's total consideration divided by the deed's total assessor acres.` Always: `A deed's acreage counts only parcels whose last sale is still that deed. Parcels resold or split since are missing, which overstates price per acre.` Always: `Sales are found through parcels of <min_parcel_acres> acres or more; a deed made only of smaller parcels is not counted.` When results were truncated, when groups were dropped, and when groups lack a deed id: one line each, with counts.
 - **Documented keys.** `sale_count` (deed groups in the median), `sales` (list of `{deed_id, sale_date, price_usd, parcel_count, acres, usd_per_acre}`), `subject_sale` (same shape, or null), `radius_m`, `lookback_years`, `truncated`.
 
 Check value: the demo parcel's `subject_sale` is deed `20220509878`, 61 parcels, 33,445.6 acres, $50,000,000, $1,494.96 per acre ($1,495 displayed).
@@ -787,7 +788,7 @@ These apply to the `maricopa` adapter and to every `overlap` and `proximity` lay
 | `returnZ`, `returnM` | `false` |
 | `inSR` | `4326` on any geometry filter. Esri geometry puts longitude in x |
 | `spatialRel` | `esriSpatialRelIntersects` |
-| `orderByFields` | The layer's object-id field, whenever paging |
+| `orderByFields` | The layer's object-id field, whenever paging. `get_recent_sales` puts `DEED_DATE DESC` before it |
 | `resultRecordCount` | The layer's `maxRecordCount`, read from the layer's metadata at startup |
 | `resultOffset` | Advanced by the number of features received |
 
@@ -873,6 +874,7 @@ comps:
   lookback_years: 5
   min_price_usd: 1000
   min_group_acres: 40
+  min_parcel_acres: 5
   confidence: guess
 
 slope:

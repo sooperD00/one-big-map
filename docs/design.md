@@ -152,7 +152,7 @@ An assessor record carries the price of the deed that last transferred the parce
 
 The demo parcel is one of 61 parcels on a $50,000,000 deed covering 33,446 acres. Read per parcel, it sold for $78,125 an acre. The deed says $1,495. Grouping sales by recording number is what an appraiser does by hand, and without it the comps column is wrong by a factor of 52.
 
-Two limits stay visible on every answer. A deed's acreage comes from the parcels whose last sale is still that deed, so a parcel resold or split since drops out and the price per acre reads high. And candidate sales come from a sales query rather than a scan of every parcel in the radius, so a dense neighbourhood cannot crowd rural sales out of the sample.
+Two limits stay visible on every answer. A deed's acreage comes from the parcels whose last sale is still that deed, so a parcel resold or split since drops out and the price per acre reads high. Candidate sales come from a query limited to recent sales of parcels of at least `min_parcel_acres`, newest first, so house lots can't fill the sample. If the cap is still hit, the answer says so.
 
 ## Why `permits` ships empty
 
