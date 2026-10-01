@@ -28,7 +28,7 @@ done in. Re-order by moving a row: no sprint file changes when the order does.
 | | `[s-2dd81c]` | [Dossier assembly and cache](remaining/sprint-2dd81c-dossier-cache.md) | planned | [s-faab97] [s-8df673] [s-973fce] [s-b13a25] [s-4b092b] | — |
 | | `[s-8fc4a3]` | [HTTP API and CSV export](remaining/sprint-8fc4a3-api-export.md) | planned | [s-faab97] [s-973fce] [s-2dd81c] | — |
 | | `[s-7188b8]` | [Demo viewer](remaining/sprint-7188b8-viewer.md) | planned | [s-8fc4a3] | — |
-| | `[s-dd0946]` | [Demo pack](remaining/sprint-dd0946-demo-pack.md) | planned | [s-7188b8] | — |
+| | `[s-dd0946]` | [Demo pack](remaining/sprint-dd0946-demo-pack.md) | planned | [s-8df673] [s-2dd81c] [s-8fc4a3] [s-7188b8] | — |
 
 **depends on** names required entry gates only. Each sprint file carries the full gate line,
 recommended gates included, pointing at the leg that owns the work. Anything not named here may
