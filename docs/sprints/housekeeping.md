@@ -20,3 +20,5 @@ Delete this comment when the first item lands. -->
       - Use a uv-managed Python pinned in `.python-version`, never brew's Python (the gdal formula pulls in `python@3.14`).
       - Manual conversions are runbook steps Nicole runs. Code reads the output file, not the tool.
 - [ ] [h-31274e] Set `snapshots.transmission.path` and `snapshots.transmission.sha256` in `config/app.yaml`
+- [ ] [h-f5c195] kit: ADR-001's "Order and re-order" said `plan.md` "holds one table", but `plan.md` holds two, Order and Completed, and the handbook describes the completed log itself. Fixed in one-big-map's copy of ADR-001; the handbook template needs the same wording.
+      (Found in Phase 0 planning, 2026-10-01.)

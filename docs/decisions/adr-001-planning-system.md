@@ -168,7 +168,7 @@ Do not reconcile these against each other or against `git log`. They measure dif
 
 ## Order and re-order
 
-- `plan.md` holds one table: `NNN | id | name | status | depends on | reading list`.
+- `plan.md` holds two tables: the order, `NNN | id | name | status | depends on | reading list`, and below it the completed log, `NNN | id | name | handoff`.
 - Leave `NNN` blank until the sprint closes. It records the order things were actually done in, not the order they were planned in.
 - Put `[s-<id>]` tags in **depends on**. Anything not named there may be reordered freely, which is the reason to write the column at all.
 - Treat **status** as a convenience copy for reading the table at a glance. The folder is the quickest check, and a linter can check the two agree.
