@@ -7,7 +7,7 @@
 Adds the package and everything the adapters and layers import: the contract models, APN and owner normalization, measurement geometry with the ε band, the config loaders, and the layer protocol with the `species` and `permits` stubs.
 
 **Kind:** feature. The import graph orders the commits: contract models, then the pure string and geometry functions, then the config models, then the layer protocol that carries them all.
-**Legs:** a contract → b identity → c geometry → d config → e layer protocol and stubs. Each leg adds one class of thing a red suite can blame: model rules, string rules, geometry, YAML loading, the layer protocol.
+**Legs:** a contract → b identity → c geometry → d config → e layer protocol, ε verdicts and stubs. Each leg adds one class of thing a red suite can blame: model rules, string rules, geometry, YAML loading, the layer protocol.
 **Entry gate:** none. This is the first sprint.
 
 **Why now** Every other Phase 0 sprint imports this one, so nothing else can start until it lands.
@@ -129,23 +129,25 @@ Adds the package and everything the adapters and layers import: the contract mod
 - Three cross-checks need registries that don't exist yet: region ↔ adapter coverage in [s-8df673], and distance thresholds ↔ `search_radius_m` and layer paths ↔ `documented_keys` in [s-2dd81c].
 - README's tree has no home for the app, region and projection loaders. Put them where the code wants them, and update the tree at handoff.
 
-## leg e — layer protocol, rule text and the two stubs (feature) --- planned
+## leg e — layer protocol, ε verdicts, rule text and the two stubs (feature) --- planned
 
 **Done when**
 - [ ] `Layer`, `ProximityLayer` and `LayerContext` import from `onebigmap.layers.base` with the attributes the spec's Layer protocol lists, `documented_keys` and `search_radius_m` included.
 - [ ] The registry holds layers by `key` and rejects a duplicate.
 - [ ] The rule-text renderer reproduces the spec's three examples exactly: `mean_slope_pct 2.3 <= pass_max_pct 5.0`, `sfha_fraction 0.000 == 0`, and `sfha_fraction [0.000, 0.106] at ε 30.4 m spans 0, flag_max_fraction 0.020`.
+- [ ] The ε-band verdict runs a layer's verdict rule at both bounds, per step 4 of Positional uncertainty. When the two differ, as with `pass` at one bound and `fail` at the other, the verdict is `flag`, `boundary_uncertain` is true, and `caveats` gains `<layer>: verdict changes within ε = <ε> m`. The overlap and proximity kinds both use it.
 - [ ] `species` and `permits` answer through one stub implementation. Each answer validates as a `LayerAnswer` matching the spec: `not_evaluated`, `value` and `statistic` null, `source` `none`, `method` `not evaluated in this build`, `threshold_set` null, and `fetched_at` equal to `ctx.now`.
 - [ ] `species` carries the spec's `planned_source` text verbatim. `permits` names the jurisdiction in its caveat (`Permitting authority: BUCKEYE.`), says `unknown` when the Parcel has none, and carries `jurisdiction` and a null `planned_source`.
 
 **Commits**
 | # | | |
 |---|---|---|
-| 0 | ground truth | the spec's rule examples and the stubs' exact strings, copied into the tests before any code |
+| 0 | ground truth | the spec's rule examples, its ε flip example and the stubs' exact strings, copied into the tests before any code |
 | 1 | rule text | the renderer, on leg a's number formats |
-| 2 | protocol | `Layer`, `ProximityLayer`, `LayerContext` |
-| 3 | registry | layers by key |
-| 4 | stub kind | one implementation, with `species` and `permits` as parameter modules |
+| 2 | ε verdict | the rule at both bounds, and a flip becoming `flag` |
+| 3 | protocol | `Layer`, `ProximityLayer`, `LayerContext` |
+| 4 | registry | layers by key |
+| 5 | stub kind | one implementation, with `species` and `permits` as parameter modules |
 
 **Watch**
 - A stub's `fetched_at` is when the dossier was assembled. Take it from `ctx.now`, never the clock, or no test can pin it.
@@ -156,7 +158,6 @@ Adds the package and everything the adapters and layers import: the contract mod
 - The ArcGIS REST client, and the region ↔ adapter coverage check → [s-8df673]
 - The 640.48-acre check on the demo parcel, which needs its recorded geometry → [s-8df673]
 - Levenshtein distance for owner candidates → [s-973fce]
-- ε-band verdicts: the rule at both bounds, and a flip becoming `flag` → [s-b13a25]
 - Startup wiring: padding `bbox`, the search-radius and layer-path checks, the snapshot check at startup → [s-2dd81c]
 - Computing N>1 aggregates. The model exists, and Phase 0 returns `null` → Option B
 - Install and run instructions in the README → [s-8fc4a3]
