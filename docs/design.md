@@ -114,6 +114,8 @@ The worst verdict ranks only `pass`, `flag` and `fail`. An unanswered question i
 
 `source_date` and `fetched_at` answer different questions. Transmission geometry fetched this morning from a discontinued dataset is fresh in cache and years stale in fact. A UI showing one timestamp shows the wrong one.
 
+An answer served past its cache lifetime, because its source failed, says so in a field, `stale`, not only in a caveat. The UI has to show it, and a fact read out of a caveat's wording turns that wording into a hidden contract.
+
 The same reasoning puts a geometry hash in the cache key. Assessors re-draw parcels; a split or merge produces new geometry under a familiar APN, and a cache keyed on APN alone serves an answer about land that no longer exists in that shape.
 
 ## Why `rule` is a string
@@ -160,7 +162,9 @@ MVP returns `not_evaluated` with the jurisdiction named. Maricopa's parcel recor
 
 ## Why a region file
 
-Everything that changes between counties lives in one file: which adapter serves the county, what its APNs look like, which CRS measures it, how accurate its parcel lines are, whether its sale prices are public, and what its data terms allow.
+Everything that changes between counties lives in one file: which adapter serves the county, what its APNs look like, which CRS measures it, how accurate its parcel lines are, whether its sale prices are public, what its data terms allow, and the box its parcels sit in.
+
+That box is the extent of the parcels, not the county outline or the measurement CRS's area of use. It bounds what can be screened, so local data loads only what a screen can reach. Maricopa's county line runs a little south of any parcel, and a CRS's area of use can be far larger than the region it measures.
 
 County two is a new region file and, at worst, a new adapter. Utah is a non-disclosure state. Its region file sets `sale_prices_public: false`, and comps answers `unknown` there without anyone writing code.
 

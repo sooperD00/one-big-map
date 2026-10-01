@@ -299,7 +299,7 @@ Mapping from Regrid's published schema, for when it is built:
 
 ## The LayerAnswer record
 
-Every layer returns this and nothing else. The dossier assembler sets `from_cache`; the layer never does.
+Every layer returns this and nothing else. The dossier assembler sets `from_cache` and `stale`; the layer never does.
 
 ```json
 {
@@ -316,6 +316,7 @@ Every layer returns this and nothing else. The dossier assembler sets `from_cach
   "source_date": null,
   "fetched_at": "2026-09-30T19:04:11Z",
   "from_cache": false,
+  "stale": false,
   "resolution_m": 10,
   "positional_error_m": null,
   "positional_error_basis": null,
@@ -342,6 +343,7 @@ Every layer returns this and nothing else. The dossier assembler sets `from_cach
 | `source_date` | date or null | When the publisher last updated the data. Null when the publisher states none. Never filled with `fetched_at` |
 | `fetched_at` | datetime | See the table below |
 | `from_cache` | bool | True when the assembler served this answer from the cache |
+| `stale` | bool | True when the assembler served this answer past its cache lifetime because the source failed. `from_cache` is then true too |
 | `resolution_m` | number or null | Raster cell size. Null for vector sources |
 | `positional_error_m` | number or null | The constraint's horizontal error. ε is `detail.epsilon_m`. Null when the layer makes no geometric comparison |
 | `positional_error_basis` | enum or null | `published`, `map_scale` or `assumed`. Null when `positional_error_m` is null |
@@ -760,7 +762,7 @@ key = (layer, layer_version, parcel_id, geometry_hash, parcel_source, threshold_
 
 - A served record keeps its original `fetched_at`.
 - An edit to a threshold or region file changes its digest, with or without a version bump.
-- When `serve_stale_on_error` is on and a source fails, an expired entry is served instead of `unavailable`. The answer gets `from_cache: true` and the caveat `Served past its cache lifetime; the source was unavailable.`
+- When `serve_stale_on_error` is on and a source fails, an expired entry is served instead of `unavailable`. The answer gets `from_cache: true`, `stale: true` and the caveat `Served past its cache lifetime; the source was unavailable.`
 
 **Pre-warm.**
 
@@ -824,6 +826,7 @@ name: Maricopa County, Arizona
 counties: ["04013"]
 parcel_source: maricopa
 measurement_crs: EPSG:26949
+bbox: [-113.34, 32.69, -111.08, 34.05]   # CRS84; extent of the Assessor's parcel layer, rounded outward
 apn_pattern: '^[0-9]{8}[A-Z]?$'      # applied to normalized APNs
 parcel_positional_error_m: 5
 parcel_positional_error_basis: assumed
@@ -839,6 +842,7 @@ terms:
 - `parcel_source` names an adapter whose `coverage` includes every listed county.
 - `sale_prices_public: false` makes `comps` return `unknown` without querying.
 - `parcel_positional_error_m` enters ε for every overlap and distance answer on the region's parcels.
+- `bbox` is `[min_lon, min_lat, max_lon, max_lat]` in CRS84 and covers the region's parcels. At startup it is padded by the largest `search_radius_m` among the loaded layers, before anything is filtered by it.
 
 ## Threshold file format
 
