@@ -17,7 +17,7 @@ Read by the `transmission` layer. See `interface-spec.md`, Layer registry › `t
 | Archive | DataLumos project 240591, version V1 |
 | URL | https://www.datalumos.org/datalumos/project/240591/version/V1/view |
 | Archive published | 2025-11-24 |
-| Data period | 2025-02-19 |
+| HIFLD export date | 2025-02-19 |
 | Files used | `transmission-lines-1-geojson.zip` (37.7 MB), `metadata.xml` (30 KB) |
 | Coverage | United States, lines from 69 kV to 765 kV |
 | Catalog entry | https://portal.datarescueproject.org/datasets/hifld-open-transmission-lines/ |
@@ -26,31 +26,53 @@ Read by the `transmission` layer. See `interface-spec.md`, Layer registry › `t
 
 Fill this in when the file is built. Anyone rebuilding the file should get the same hash.
 
+A rebuild with the same GDAL version and the step 3 command reproduces this hash. With a different GDAL version, compare the feature count and latest SOURCEDATE instead.
+
 | | |
 | --- | --- |
-| Downloaded on | _(date)_ |
-| Downloaded by | _(name)_ |
-| GDAL version | _(output of `ogr2ogr --version`)_ |
-| Feature count | _(from step 4)_ |
-| Latest `SOURCEDATE` | _(from step 4; becomes the layer's `source_date`)_ |
-| SHA-256 | _(from step 5; also in `config/app.yaml`)_ |
+| Downloaded on | 10-01-2026 |
+| Downloaded by | sooperD00 |
+| GDAL version | GDAL 3.13.3 "Iowa City", released 2026/08/13 _(output of `ogr2ogr --version`)_ |
+| Feature count | 94,619 _(from step 4)_ |
+| Geometry | MultiLineString, no empty geometries |
+| Latest `SOURCEDATE` | 2024-09-26 _(from step 4; becomes the layer's `source_date`)_ |
+| Lines with no usable VOLTAGE | 14,248 (15%) _(from step 4)_ |
+| SHA-256 | `14a36263ef75317d0878f3d7bcc84029231104f2752cd424c9e3b9faf30e7681` _(from step 5; also in `config/app.yaml`)_ |
 
 ### Steps to rebuild
 
 Run from the repo root. Needs GDAL (`brew install gdal` on a Mac).
 
+0. `brew install gdal`. **GDAL** (Geospatial Data Abstraction Library) is the open-source C/C++ library almost all mapping software uses to read, write, and convert geographic data. The universal adapter of the GIS world: one API in front of hundreds of file formats. Reads nearly anything (with driver plug-ins), reprojects, converts between formats, and crosses between the halves (polygons <-> grid).
+
+| Half | Data type | Plain words | Example |
+|---|---|---|---|
+| GDAL proper | **raster** | a grid of pixels, each holding a value | elevation, satellite imagery, land cover |
+| OGR | **vector** | geometry: points, lines, polygons with attributes | parcel boundaries, roads, transmission lines |
+
+See [h-9cdc9a] "GDAL on this machine" for warnings about the separate GDAL install for
+python for the project itself.
+
 1. Open the DataLumos URL above. Download `transmission-lines-1-geojson.zip` and `metadata.xml`. The site may ask you to sign in with a free ICPSR account.
 2. Unzip the GeoJSON into a scratch folder outside the repo.
 3. Convert it to a GeoPackage. Keep the whole country; it's small, and it already covers other counties.
    ```
-   ogr2ogr -f GPKG data/snapshots/hifld-transmission-lines.gpkg <scratch>/<file>.geojson -nln transmission_lines
+   ogr2ogr -f GPKG data/snapshots/hifld-transmission-lines.gpkg <scratch>/<file>.geojson \
+  -nln transmission_lines -nlt MULTILINESTRING -overwrite \
+  --config OGR_CURRENT_DATE 2025-02-19T00:00:00Z
    ```
+`-nlt MULTILINESTRING` gives the layer one geometry type. The source mixes line types, and `PROMOTE_TO_MULTI` leaves the layer typed as Unknown. `OGR_CURRENT_DATE` pins the timestamp GeoPackage writes, so the hash is repeatable.
 4. Check the result.
    ```
-   ogrinfo -so data/snapshots/hifld-transmission-lines.gpkg transmission_lines
+   ogrinfo -so data/snapshots/hifld-transmission-lines.gpkg transmission_lines | grep -E "Geometry:|Feature Count"
+
+   ogrinfo data/snapshots/hifld-transmission-lines.gpkg -sql "SELECT ST_GeometryType(geom) AS t, COUNT(*) AS n FROM transmission_lines GROUP BY t"
+
    ogrinfo data/snapshots/hifld-transmission-lines.gpkg -sql "SELECT MAX(SOURCEDATE) FROM transmission_lines"
+
+   ogrinfo data/snapshots/hifld-transmission-lines.gpkg -sql "SELECT COUNT(*) FROM transmission_lines WHERE VOLTAGE IS NULL OR VOLTAGE <= 0"
    ```
-   Expect a feature count in the tens of thousands and these fields: `VOLTAGE`, `VOLT_CLASS`, `OWNER`, `STATUS`, `SOURCEDATE`, `SUB_1`, `SUB_2`. They may be lowercase; the service matches field names case-insensitively.
+   Expect `Multi Line String`, 94,619 features, a single MULTILINESTRING row, and a latest `SOURCEDATE` of 2024-09-26.
 5. Hash it.
    ```
    shasum -a 256 data/snapshots/hifld-transmission-lines.gpkg     # macOS
