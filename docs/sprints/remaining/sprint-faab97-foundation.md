@@ -6,6 +6,157 @@
 
 Adds the package and everything the adapters and layers import: the contract models, APN and owner normalization, measurement geometry with the ε band, the config loaders, and the layer protocol with the `species` and `permits` stubs.
 
-**Decision** (2026-10-01): spec edits, each made before the code it shapes.
-- Before the contract models: `LayerAnswer` gains `stale: bool`, set by the assembler the way it sets `from_cache`, and true only when `from_cache` is. The stale caveat stays, but nothing reads its wording.
-- Before the config loaders: region files gain `bbox: [min_lon, min_lat, max_lon, max_lat]`, in CRS84. For `maricopa-az` it's `[-113.34, 32.69, -111.08, 34.05]   # CRS84; extent of the Assessor's parcel layer, rounded outward`, converted from the extent the live parcel layer reports. The loader pads it by the largest `search_radius_m` (25 km, `transmission`'s) before anything is filtered by it.
+**Kind:** feature. The import graph orders the commits: contract models, then the pure string and geometry functions, then the config models, then the layer protocol that carries them all.
+**Legs:** a contract → b identity → c geometry → d config → e layer protocol and stubs. Each leg adds one class of thing a red suite can blame: model rules, string rules, geometry, YAML loading, the layer protocol.
+**Entry gate:** none. This is the first sprint.
+
+**Why now** Every other Phase 0 sprint imports this one, so nothing else can start until it lands.
+
+**Decision** (2026-10-01): both spec edits this sprint depends on have landed. `stale` is in the spec's [LayerAnswer record](../../interface-spec.md#the-layeranswer-record), with the reason in design.md's [Why two timestamps](../../design.md#why-two-timestamps). The region `bbox` is in [Region file format](../../interface-spec.md#region-file-format), with the reason in [Why a region file](../../design.md#why-a-region-file).
+
+## leg a — package scaffold and contract models (feature) --- planned
+
+**Done when**
+- [ ] A clean clone runs `uv sync` and `uv run pytest` green. `.python-version` pins 3.12, `uv python find` resolves a uv-managed interpreter rather than Homebrew's, and `uv.lock` is committed.
+- [ ] `.gitignore` covers `.venv/`, `.cache/`, `.env` and Python's caches, so a local `.env` holding `OBM_CONTACT` can't be committed.
+- [ ] Nothing in the repo sets `PROJ_DATA`, `PROJ_LIB` or `GDAL_DATA` (ADR-003).
+- [ ] `Parcel`, `MailAddress`, `LayerAnswer`, `Dossier` and the N>1 `aggregate` are Pydantic v2 models whose fields, types and nullability match the spec field for field.
+- [ ] Every rule the spec states for those objects has a test showing the model reject a record that breaks it. That covers the LayerAnswer table (`stale` only with `from_cache` included), Verdicts, the Parcel object, and Conventions: absent values are `null`, never `""`, and datetimes are UTC ending in `Z`.
+- [ ] The spec's LayerAnswer example validates and serializes back to equal JSON, and `parcel_id` serializes as `["04013", "50385011"]`.
+- [ ] `verdict_counts` always lists all eight verdicts, and `worst_verdict` ranks only `fail` over `flag` over `pass`, `null` when none of them is present.
+- [ ] Each unit in Number formats renders as the spec says, with no thousands separators. The spec's three rounding examples pass, and a value that rounds to zero prints no minus sign.
+- [ ] `BBox`, `Page`, `SourceUnavailable` and the `ParcelSource` protocol import from `onebigmap.parcels.base`, with the spec's six method signatures.
+
+**Commits**
+| # | | |
+|---|---|---|
+| 0 | ground truth | `uv --version` and the Python uv resolves for 3.12, recorded in the Landed note |
+| 1 | scaffold | pyproject, `.python-version`, `uv.lock`, src layout, pytest config, `.gitignore`, one smoke test |
+| 2 | enums and formats | the spec's enums and the number formatter |
+| 3 | parcel | `Parcel`, `MailAddress`, parcel identity |
+| 4 | layer answer | `LayerAnswer` and its rules |
+| 5 | dossier | `Dossier`, the aggregate, verdict counts and worst verdict |
+| 6 | parcel port | `BBox`, `Page`, `SourceUnavailable`, `ParcelSource` |
+
+**Watch**
+- `value` is a number, string, bool or null. Test that `true` stays a bool and `"2.3"` stays a string. In Python a `bool` is an `int`, so the rule that a numeric `value` carries `units` must not count `True` as numeric.
+- Pin the datetime JSON shape in a test, UTC ending in `Z`, rather than trusting the serializer's default, and reject naive datetimes.
+- Python's `format()` rounds half to even, on the binary value, and prints `-0.0`, so it gets all three of the spec's rounding examples wrong. Round the shortest decimal half away from zero, as `Decimal(repr(x))` with `ROUND_HALF_UP` does, and drop the sign from a zero.
+- Use a uv-managed Python, never Homebrew's; the gdal formula pulls in python@3.14 (ADR-003).
+
+## leg b — APN identity and owner-name normalization (feature) --- planned
+
+**Done when**
+- [ ] APN normalization turns `503-85-011` into `50385011` and `101-09-018a` into `10109018A`, per Parcel identity.
+- [ ] `normalize_owner()` implements `owner-norm@1` step by step, with at least one test per step and per row of the step 4 table, and returns `None` for a blank name.
+- [ ] `DOUGLAS RANCH LAND COMPANY LLC` normalizes to `DOUGLAS RANCH LAND CO LLC`, and `SMITH JOHN TR` and `SMITH JOHN` stay different.
+- [ ] The match key strips exactly `TR`, `TRS`, `TRUSTEE`, `TRUSTEES`, `ETAL`, `ETUX` and `EST`, as whole tokens.
+- [ ] `owner-norm@1` lives in one exported constant, for adapters to copy into `owner_norm_version`.
+
+**Commits**
+| # | | |
+|---|---|---|
+| 0 | ground truth | the spec's examples plus one case per step, written as the test table before any code |
+| 1 | APN | APN normalization |
+| 2 | owner-norm@1 | `normalize_owner()` and its version constant |
+| 3 | match key | role-token removal |
+
+**Watch**
+- Step 6 strips the token `THE`, not the letters: `THEODORE SMITH` stays whole.
+- Step 4 matches whole-token sequences after steps 2 and 3 have run, so `L.L.C.` arrives as `L L C`, and `COMPANYWIDE` stays as it is.
+- Hyphens and apostrophes inside a name survive. Step 5 strips only the ends.
+- Any change in output is a new version, `owner-norm@2`, because every Parcel records the version that produced it.
+
+## leg c — measurement geometry and the ε band (feature) --- planned
+
+**Done when**
+- [ ] Transforms run CRS84 ↔ a region's measurement CRS with `always_xy=True`, and areas come out in international acres: a 1,000 m square in EPSG:26949 measures 247.1 acres.
+- [ ] The spec's flood example reproduces. A 40-acre square parcel and a constraint covering a 12.1 m band along one edge, with errors of 5 m and 30 m, give ε 30.4 m, overlap fractions of 0.030 as mapped, 0.000 shrunk and 0.106 grown, and 1.2 overlapping acres.
+- [ ] Distance bounds follow the spec's step 3 with ε 13.2 m, from errors of 5 m and 12.2 m. A line 100 m out gives 100.0, 86.8 and 113.2. A line 5 m out gives 5.0, 0.0 and 18.2. A line crossing deep through the parcel gives 0 for all three. A line that clips the parcel only within ε of its edge gives 0.0, 0.0 and 13.2.
+- [ ] An overlap under 1 m² counts as 0.
+- [ ] The geometry hash follows the spec's recipe. It is 16 lowercase hex characters, unchanged by a different starting vertex, ring orientation, a Z coordinate, or jitter below 1e-7°.
+- [ ] The CRS84 envelope of a geometry grown by N metres, built with `transform_bounds`, contains the grown geometry.
+
+**Commits**
+| # | | |
+|---|---|---|
+| 0 | ground truth | the flood example and the four distance cases worked by hand, before any code |
+| 1 | transforms | CRS84 ↔ measurement CRS, GeoJSON ↔ shapely, acres |
+| 2 | geometry hash | the spec's recipe |
+| 3 | overlap bounds | as mapped, shrunk and grown by ε; the 1 m² floor |
+| 4 | distance bounds | the distance and its two bounds |
+| 5 | query envelopes | the CRS84 envelope of a geometry grown by N metres |
+
+**Watch**
+- Overlap buffers the constraint. Only the distance upper bound buffers the parcel, and only inward. Buffering the parcel for overlap answers a different question.
+- Buffer settings change answers. Use one setting everywhere, since changing it would change every overlap and proximity layer's `version`.
+- A negative buffer of a thin feature returns an empty geometry. That is a lower bound of 0, not an error.
+- Never measure in CRS84 or EPSG:3857. design.md's 928-acre section is what that produces.
+- pyproj's wheel ships its own PROJ database. Set no PROJ environment variables (ADR-003).
+
+## leg d — config files and their loaders (feature) --- planned
+
+**Done when**
+- [ ] `config/app.yaml` holds the spec's App config format with `contact: ${OBM_CONTACT}`, `snapshots.transmission.path: data/snapshots/hifld-transmission-lines.gpkg` and `sha256: 14a36263ef75317d0878f3d7bcc84029231104f2752cd424c9e3b9faf30e7681`.
+      (Pulled from Housekeeping, 2026-10-01.)
+- [ ] Loading `app.yaml` with `OBM_CONTACT` unset or empty fails with a message naming `OBM_CONTACT`. With it set, `contact` equals its value. No email address is committed anywhere.
+- [ ] The snapshot check passes on the real snapshot where it exists, and fails on a missing file and on a copy with one byte changed. Tests use small temporary files, never the snapshot.
+- [ ] `config/regions/maricopa-az.yaml`, `config/thresholds/solar-utility-scale.yaml` and `config/projections/land-screening-v1.yaml` hold the spec's examples, and the region carries `bbox: [-113.34, 32.69, -111.08, 34.05]`.
+- [ ] Each loader enforces, with a test apiece, the rules in its spec section that need no registry:
+  - missing and unknown keys
+  - `confidence` values, and `sourced` needing `citation`
+  - a county in at most one region
+  - `bbox` in order
+  - `apn_pattern` accepting `50385011` and `10109018A`
+  - `contact: true` on owner and mailing paths
+  - `parcel.*` paths checked against the Parcel model
+- [ ] Threshold and region digests are the first 12 hex characters of SHA-256 over the file's bytes, and a whitespace-only edit changes them.
+
+**Commits**
+| # | | |
+|---|---|---|
+| 0 | ground truth | `shasum -a 256` of the snapshot matches the record in `data/snapshots/README.md` |
+| 1 | app config | model, `${NAME}` for `contact`, the snapshot check, `config/app.yaml` |
+| 2 | region | model and checks, `config/regions/maricopa-az.yaml` |
+| 3 | thresholds | model, checks and digest, `config/thresholds/solar-utility-scale.yaml` |
+| 4 | projection | model, contact marking, `parcel.*` path checks, `config/projections/land-screening-v1.yaml` |
+
+**Watch**
+- Only `contact` takes `${NAME}`. Nothing else expands environment variables.
+- PyYAML reads an unquoted `04013` as the octal integer 2059, and `version: 1.0` as a float. Quote FIPS codes and versions, and reject non-strings.
+- Digests cover the file's bytes. Hash the bytes read from disk, not the parsed YAML.
+- `bbox` is stored unpadded. Padding needs the largest `search_radius_m`, which exists only once layers are registered, so startup wiring in [s-2dd81c] pads it.
+- Three cross-checks need registries that don't exist yet: region ↔ adapter coverage in [s-8df673], and distance thresholds ↔ `search_radius_m` and layer paths ↔ `documented_keys` in [s-2dd81c].
+- README's tree has no home for the app, region and projection loaders. Put them where the code wants them, and update the tree at handoff.
+
+## leg e — layer protocol, rule text and the two stubs (feature) --- planned
+
+**Done when**
+- [ ] `Layer`, `ProximityLayer` and `LayerContext` import from `onebigmap.layers.base` with the attributes the spec's Layer protocol lists, `documented_keys` and `search_radius_m` included.
+- [ ] The registry holds layers by `key` and rejects a duplicate.
+- [ ] The rule-text renderer reproduces the spec's three examples exactly: `mean_slope_pct 2.3 <= pass_max_pct 5.0`, `sfha_fraction 0.000 == 0`, and `sfha_fraction [0.000, 0.106] at ε 30.4 m spans 0, flag_max_fraction 0.020`.
+- [ ] `species` and `permits` answer through one stub implementation. Each answer validates as a `LayerAnswer` matching the spec: `not_evaluated`, `value` and `statistic` null, `source` `none`, `method` `not evaluated in this build`, `threshold_set` null, and `fetched_at` equal to `ctx.now`.
+- [ ] `species` carries the spec's `planned_source` text verbatim. `permits` names the jurisdiction in its caveat (`Permitting authority: BUCKEYE.`), says `unknown` when the Parcel has none, and carries `jurisdiction` and a null `planned_source`.
+
+**Commits**
+| # | | |
+|---|---|---|
+| 0 | ground truth | the spec's rule examples and the stubs' exact strings, copied into the tests before any code |
+| 1 | rule text | the renderer, on leg a's number formats |
+| 2 | protocol | `Layer`, `ProximityLayer`, `LayerContext` |
+| 3 | registry | layers by key |
+| 4 | stub kind | one implementation, with `species` and `permits` as parameter modules |
+
+**Watch**
+- A stub's `fetched_at` is when the dossier was assembled. Take it from `ctx.now`, never the clock, or no test can pin it.
+- In rule text a constant renders bare (`== 0`), while a keyed threshold takes its unit's format (`0.020`).
+- `answer()` stays async even for the stubs, because the assembler awaits every layer the same way.
+
+## Out of Scope
+- The ArcGIS REST client, and the region ↔ adapter coverage check → [s-8df673]
+- The 640.48-acre check on the demo parcel, which needs its recorded geometry → [s-8df673]
+- Levenshtein distance for owner candidates → [s-973fce]
+- ε-band verdicts: the rule at both bounds, and a flip becoming `flag` → [s-b13a25]
+- Startup wiring: padding `bbox`, the search-radius and layer-path checks, the snapshot check at startup → [s-2dd81c]
+- Computing N>1 aggregates. The model exists, and Phase 0 returns `null` → Option B
+- Install and run instructions in the README → [s-8fc4a3]
