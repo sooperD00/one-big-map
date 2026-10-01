@@ -1,0 +1,164 @@
+READING LIST — [s-faab97-a]: package scaffold and contract models
+Written 2026-10-01 against main at 53b0f8b. If main has moved much, regenerate it.
+Reading cost: about 12,000 tokens, a third each from the spec's contract sections and
+the sprint file, and a quarter from ADR-001.
+
+
+THE ONE RULE
+
+  This leg turns the spec's objects into types. It computes nothing about a parcel and
+  reads no config. If you find yourself normalizing a name, measuring a polygon or
+  loading YAML, stop: those are legs b, c and d.
+
+
+BEFORE YOU START
+
+  Run these four. If one comes back wrong, say which and stop.
+
+    git log --oneline -1                     53b0f8b, or a later commit on main
+    git status --porcelain                   empty
+    git ls-files pyproject.toml src tests    empty: this leg creates them
+    uv --version                             0.11.8 or later
+
+  Then, before writing any code: restate leg a's done-when list in your own words,
+  list anything ambiguous, contradictory or missing from the spec, and stop for the
+  maintainer.
+
+
+WHAT YOU ARE DOING
+
+  Leg a of the sprint file: its nine done-when items are the finish line. The sprint
+  file is the plan; this list only says what to read.
+
+
+READ THIS
+
+  docs/sprints/remaining/sprint-faab97-foundation.md      all 163 lines
+
+    Lines 17-46 are leg a, and they are the plan: nine done-when items and four
+    Watches. Read the Watches twice; each names a trap this leg can fall into.
+    Lines 1-16 are the header and the Decision block, whose links to Region file
+    format and Threshold file format are leg d's. Lines 47-163 are legs b-e and Out
+    of Scope, which tell you what is not yours. Nothing has happened in this sprint
+    yet.
+
+  docs/decisions/adr-001-planning-system.md      these sections
+
+    Vocabulary, including the Landed, Checklist marks and Entry gate paragraphs
+    Referring to a sprint
+    Tags in source
+    Reading lists
+    Run a sprint
+    Hand off a leg
+    Housekeeping and tech debt, plus the ID rule in IDs and file names
+
+    Skip the rest. Planning, closing and ordering belong to whoever plans and closes,
+    which is not this session.
+
+  docs/interface-spec.md      these lines only, about 280 of its 1,030
+
+    13-62       Conventions, Number formats with its rounding rule, Parcel identity
+    76-121      The Parcel object, MailAddress, Rules
+    161-199     Parcel source port: the protocol, Page, SourceUnavailable, BBox and the
+                two behavior tables. Routing and the adapter table after them are
+                [s-8df673]'s.
+    304-411     The LayerAnswer record, Units, Positional error basis, Detail keys,
+                Verdicts
+    715-744     The Dossier object
+
+  docs/decisions/adr-003-gdal-from-wheels.md      all 38 lines
+
+    Which interpreter the project runs on, and why nothing sets PROJ or GDAL
+    variables.
+
+  README.md      lines 27-88
+
+    Stack, and Repo structure: where src/onebigmap/contract/ and parcels/base.py go.
+
+  Files you will edit:
+
+    .gitignore                 5 lines. The DEVLOG and data/snapshots lines stay.
+    docs/sprints/remaining/sprint-faab97-foundation.md
+                               leg a's done-when marks, its heading's status and its
+                               Landed note, and the sprint's Status line. Legs b-e are
+                               not yours.
+    docs/sprints/housekeeping.md, docs/sprints/techdebt.md
+                               only to file what the leg sheds, appended, each with an
+                               ID from `python3 ~/repos/sprinter-kit/scripts/sprinter.py id`
+
+  Files you read but do not edit:
+
+    docs/interface-spec.md     the contract. Where a model and the spec disagree, the
+                               spec wins. Where the spec is silent, stop and ask;
+                               don't edit it.
+    README.md, ADR-001, ADR-003
+                               as above
+
+
+DO NOT READ
+
+  uv.lock                    generated once this leg resolves its dependencies. If
+                             you need to know what resolved, run `uv tree --depth 1`
+                             instead of opening it.
+  data/snapshots/hifld-transmission-lines.gpkg
+                             92 MB of binary, the largest file in the repo. Nothing in
+                             this leg touches it; leg d only hashes it.
+  data/snapshots/hifld-transmission-lines.metadata.xml
+                             30 KB of publisher metadata that no code reads.
+  docs/interface-spec.md outside the lines above
+                             owner normalization, geometry, config formats, the layer
+                             protocol, adapters, cache and HTTP belong to later legs
+                             and sprints. If a question leads there, name the section
+                             and ask.
+  docs/design.md, docs/implementation-plan.md, docs/architecture.svg
+                             the reasons and the Phase 0 scope. The spec and the sprint
+                             file carry everything this leg needs.
+  docs/sprints/plan.md, and the other eight sprint files in docs/sprints/remaining/
+                             the order and the later sprints. None of them binds this
+                             leg.
+  docs/DEVLOG/, test-vehicles/, and every .txt file except this one
+                             private notes, the maintainer's lab, and prompt material.
+
+  If you think you need something that is not on this list, ask, and say what
+  question you are trying to answer. Do not open it first and mention it after.
+
+
+WHAT THIS LIST CANNOT SEE
+
+  This machine, measured on 2026-10-01: uv 0.11.8, no Python 3.12 installed anywhere,
+  and Homebrew's 3.14.8 as the only Python, which is also what `python3` runs.
+  ADR-003 says which interpreter the project uses. Nothing in this leg needs
+  OBM_CONTACT or the snapshot.
+
+  Left open on purpose. The Watches give the constraints; the shape is yours, and what
+  you decide is worth a line in the Landed note:
+    - the module layout under src/onebigmap/contract/, and where the number formatter
+      lives. Leg e's rule text and the API sprint's CSV will import it.
+    - how GeoJSON geometry is typed
+    - whether parcel_id is a tuple or a small model
+    - Enum or Literal for the enums
+    - the distribution name in pyproject. The import name is onebigmap.
+
+  Gaps no document settles, for you to decide on purpose:
+    - Number formats has a kV row, but the Units list has no kV, and count has no
+      format row.
+    - Datetimes are UTC ending in Z, but the spec doesn't say whether fractional
+      seconds are allowed. Its examples have none.
+    - Conventions says absent values are null, never "" and never 0. A model can tell
+      "" from null; it can't tell an absent 0 from a real one.
+    - Layer kind and freshness class are enums too, but only the layer protocol in
+      leg e uses them.
+
+  A rule this leg needs that no document cites. This list was assembled by reading,
+  so it names what one reader noticed.
+
+
+WHEN YOU ARE DONE
+
+  ADR-001's "Hand off a leg" is the checklist. In this leg's terms: check the nine
+  done-when items at the code rather than at the plan, write leg a's Landed note in the
+  sprint file with the uv and Python versions the leg ran on and what you decided
+  above, set leg a's heading to `handed off <YYYY-MM-DD>`, file anything the leg shed
+  into housekeeping.md or techdebt.md with a generated ID, and confirm that
+  `git grep 'SPRINT-faab97-a'` comes back empty. Then stop: leg b's reading list is
+  written against the code as this leg left it.
