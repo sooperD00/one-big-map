@@ -22,3 +22,48 @@ Delete this comment when the first item lands. -->
       (Found in Phase 0 planning, 2026-10-01.)
 - [ ] [h-a8f367] kit: Plan commit order at most, never commit content, and only in the sprint file. The reading-list template's WHAT YOU ARE DOING asks for "<N> commits, in this order: <what it does>", and the example plans them down to commands (`uv python pin 3.12`, `git rm`). That repeats the sprint file's Commits table in a second home and plans decisions the coding session should make. Proposed: the reading list points at the sprint file, adding only what changed since the plan and any commit to slow down on; ADR-001 says a Commits table gives order at graph-node granularity, and only where the Kind makes the order a safety property or it isn't obvious: migration and bugfix, not refactor or upgrade.
       (Found in Phase 0 planning, 2026-10-01.)
+- [ ] [h-d82de3] kit: the handbook should send planning sessions to the stack notes. "Plan a
+      sprint" says nothing about gotchas that recur across projects, so a planning session
+      never reads them and they never reach a sprint's Watches. The reading list can only
+      carry what the Watches hold. Add to "Plan a sprint": "Read the stack notes for each
+      tool a leg touches, and copy each gotcha that applies into that leg's Watches, at the
+      commit where it bites. Cite the note's file and heading." In the kit, the notes'
+      location becomes a blank or an init option (~/repos/stack-notes is my path, not
+      everyone's), and the leg template's stack-notes read stays as the coding-side catch
+      for tools the plan missed. (Raised while setting up the first coding leg, 2026-10-02.)
+- [ ] [h-a2bebd] kit: the handbook should define the stack: prefix beside kit:. A tool gotcha
+      found mid-leg goes in housekeeping.md as [h-<id>] stack: <tool> — <gotcha>, written
+      for a public repo (no project names, paths or data). The leg keeps going; the gotcha
+      waits for a review, where it moves into ~/repos/stack-notes in the note format and
+      its line in the project is cleared. The kit review already greps for kit:; it adds
+      `grep -n '] stack:' ~/repos/*/docs/sprints/housekeeping.md` and handles both in one
+      sitting. Where it lands in the kit: one bullet under "Housekeeping and tech debt" in
+      the handbook, the format line in interface-spec.md, and the grep in README's
+      "Changing the kit". (Raised while setting up stack-notes, 2026-10-02.)
+- [ ] [h-26f14e] stack: sqlmodel-alembic — verify the ".exec() vs .execute()" note before a Watch
+      relies on it. The note says async sessions only have .execute(). That holds for
+      SQLAlchemy's AsyncSession (sqlalchemy.ext.asyncio), but SQLModel ships its own
+      AsyncSession (sqlmodel.ext.asyncio.session), which is believed to have .exec(). Check
+      which one this project imports, confirm the method against the installed SQLModel
+      version, then mark the note verified with that version, or correct it. Do this before
+      the first leg that writes async database code. (Raised while seeding stack-notes,
+      2026-10-02.)
+- [ ] [h-723c72] kit: rename reading lists from .txt to .md. One decision comes first: the .txt
+      extension is deliberate. The handbook's "Reading lists" section says "Keep the .txt
+      extension. Prompt material is .txt here, and sessions are told not to read .txt
+      unless a list is handed to them deliberately", and every prompt's read guard leans on
+      that rule. A .md list loses that protection, so first choose what replaces it: a path
+      rule ("never open docs/reading/ unless the prompt names the file") in the handbook
+      and in every prompt guard. Then rename and repoint everything, in one leg:
+      - sprinter-kit: the handbook's "Reading lists" section and its layout block,
+        templates/docs/reading/reading-list-template.txt, interface-spec.md (Files table,
+        plan.md row format), SKILL.md, README, design.md, and the example list in
+        examples/ (keep the copy verbatim; rename only, and say so in examples/README)
+      - each adopting project: its handbook copy, docs/reading/*, and the links in plan.md
+        (one-big-map now; application-pipeline's ADR-021 if it follows)
+      - the private devlog repo: every prompt's guard and read list, and leg-template.txt
+      Find them all with:
+        grep -rnE 'reading-list|\.txt' ~/repos/sprinter-kit ~/repos/one-big-map ~/repos/<devlog>
+      Done when that grep shows no reading-list .txt reference outside quoted history, and
+      each prompt's guard names the replacement rule. (Raised while setting up the first
+      coding leg, 2026-10-02.)

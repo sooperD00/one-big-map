@@ -112,6 +112,9 @@ docs/reading/reading-list-template.txt           copy it to start a list
 - Expect planning to be iterative: several sessions and tightenings, not one pass.
 - Stop planning a leg when its done-when list can be checked by someone who did not write it, its entry gates name their owners, and its reading list exists. Those three are the test, and they are the whole test.
 - Do not plan the decisions the code will make. Specify what constrains the work — interfaces, ordering, what must not move — and leave the rest to the keyboard. A sprint file nobody can hold in one head is over-specified, or it is two sprints.
+- Read the stack notes for each tool a leg touches, and copy each gotcha that 
+applies into that leg's Watches, at the commit where it bites. Cite the note's 
+file and heading.
 
 ## Reading lists
 
@@ -186,6 +189,7 @@ Do not reconcile these against each other or against `git log`. They measure dif
 - Nothing renumbers these lists. The count is reported, not maintained.
 - Source may cite an `[h-` or `[t-` item, under the rules in Tags in source. What it may not do is be the only record: the ID exists because the item is in a list, and the day it gets a sprint the reference becomes that sprint's marker.
 - File a change to the planning system itself (this record, its templates, the kit's scripts) in `housekeeping.md` as `[h-<id>] kit: <what and why>`. sprinter-kit's README says how those get reviewed.
+- File a gotcha about a tool (not about this project) in housekeeping.md as `[h-<id>] stack: <tool> — <gotcha>`, written for a public repo. A review moves it into the stack notes.
 
 **Consequences**
 - `plan.md` becomes the single point of failure. If it drifts, nothing resolves.
