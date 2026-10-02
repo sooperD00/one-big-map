@@ -25,14 +25,16 @@ Adds the package and everything the adapters and layers import: the contract mod
 - [ ] The spec's LayerAnswer example validates and serializes back to equal JSON, and `parcel_id` serializes as `["04013", "50385011"]`.
 - [ ] `verdict_counts` always lists all eight verdicts, and `worst_verdict` ranks only `fail` over `flag` over `pass`, `null` when none of them is present.
 - [ ] Each unit in Number formats renders as the spec says, with no thousands separators. The spec's three rounding examples pass, and a value that rounds to zero prints no minus sign.
+- [ ] Datetimes truncate to whole seconds on input, and `onebigmap.contract.utc_now()` returns an aware UTC datetime already in whole seconds, for leg e's `LayerContext.now`.
 - [ ] `BBox`, `Page`, `SourceUnavailable` and the `ParcelSource` protocol import from `onebigmap.parcels.base`, with the spec's six method signatures.
 
 **Commits**
 | # | | |
 |---|---|---|
-| 0 | ground truth | `uv --version` and the Python uv resolves for 3.12, recorded in the Landed note |
-| 1 | scaffold | pyproject, `.python-version`, `uv.lock`, src layout, pytest config, `.gitignore`, one smoke test |
-| 2 | enums and formats | the spec's enums and the number formatter |
+| 1a | scaffold, by the tools | the maintainer runs `uv init --lib --name onebigmap --python 3.12 --author-from none --no-readme`, `uv add pydantic` and `uv add --dev pytest`: pyproject, `.python-version`, `uv.lock` |
+| 0 | ground truth | after 1a, since `uv python find` needs `.python-version`: `uv --version` and the Python uv resolves for 3.12, recorded in the Landed note |
+| 1b | scaffold, by hand | pytest config, `python-preference`, `.gitignore`, one smoke test |
+| 2 | enums, fields and formats | the spec's enums, the shared field types and `utc_now()`, the number formatter |
 | 3 | parcel | `Parcel`, `MailAddress`, parcel identity |
 | 4 | layer answer | `LayerAnswer` and its rules |
 | 5 | dossier | `Dossier`, the aggregate, verdict counts and worst verdict |
@@ -43,6 +45,18 @@ Adds the package and everything the adapters and layers import: the contract mod
 - Pin the datetime JSON shape in a test, UTC ending in `Z`, rather than trusting the serializer's default, and reject naive datetimes.
 - Python's `format()` rounds half to even, on the binary value, and prints `-0.0`, so it gets all three of the spec's rounding examples wrong. Round the shortest decimal half away from zero, as `Decimal(repr(x))` with `ROUND_HALF_UP` does, and drop the sign from a zero.
 - Use a uv-managed Python, never Homebrew's; the gdal formula pulls in python@3.14 (ADR-003).
+
+**Decisions** (2026-10-02)
+- Layout: `onebigmap.contract` holds `enums`, `fields`, `formats`, `geojson`, `parcel`, `answer` and `dossier`, re-exported from the package. The formatter is `onebigmap.contract.formats.format_number`. The distribution name is `onebigmap`.
+- Every model inherits a base with `strict=True`, `extra="forbid"`, `frozen=True` and `allow_inf_nan=False`. JSON read back goes through `model_validate_json`, never `model_validate(json.loads(...))`; `contract/__init__.py` says so, with a test.
+- `[tool.uv] python-preference = "only-managed"` puts ADR-003's uv-managed Python into config.
+- Enums are `StrEnum`. Layer kind and freshness class are leg e's.
+- `parcel_id` is a `NamedTuple` `ParcelId`, so it serializes as a two-element array and works as a cache key.
+- GeoJSON is hand-typed: closed rings of at least 4 positions, 2D, inside CRS84 bounds. No winding or validity checks; leg c makes geometry valid before measuring.
+- `name@version` everywhere matches `^[a-z0-9][a-z0-9-]*@[A-Za-z0-9.\-]+$`, which is not semver.
+- A spec "number" keeps int or float as given, so the example's `resolution_m: 10` round-trips as 10.
+- `""` is rejected on declared fields. `detail` is free-form and not checked. `MailAddress` normalizes instead of rejecting, per the spec.
+- `verdict_counts` and `worst_verdict` are computed fields. On input they may be omitted, and if present must equal the derived values.
 
 ## leg b — APN identity and owner-name normalization (feature) --- planned
 

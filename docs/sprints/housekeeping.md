@@ -67,3 +67,12 @@ Delete this comment when the first item lands. -->
       Done when that grep shows no reading-list .txt reference outside quoted history, and
       each prompt's guard names the replacement rule. (Raised while setting up the first
       coding leg, 2026-10-02.)
+
+- [ ] [h-7c2af2] [s-2dd81c] should carry the Cache rule "A row that fails validation is treated
+      as a miss and refetched" (interface-spec.md, Cache, Rules) as a done-when item with a
+      test. The contract models forbid unknown keys and are strict, so any later field added
+      to LayerAnswer or Parcel (as `stale` was) makes rows written before it fail to load;
+      a cache that raises on them turns a schema change into an outage. Read rows with
+      `model_validate_json`, catch `ValidationError`, and refetch. Filed here rather than
+      written into [s-2dd81c] because this session can't read that sprint file. (Raised in
+      [s-faab97-a] planning, 2026-10-02.)

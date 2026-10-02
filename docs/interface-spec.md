@@ -17,7 +17,7 @@ The objects that cross boundaries in One Big Map: parcels, layer answers, dossie
 | Coordinates | `OGC:CRS84`: WGS 84, longitude then latitude. Used everywhere except the measurement step |
 | Measurement | Area, length, distance, overlap and buffers are computed in the region's measurement CRS. Never in CRS84, never in EPSG:3857 |
 | Units | Metres for every length and distance, including threshold keys. Acres are international acres: 1 acre = 4,046.8564224 m². Money is US dollars |
-| Time | Dates are `YYYY-MM-DD`. Datetimes are UTC, ISO 8601, ending in `Z` |
+| Time | Dates are `YYYY-MM-DD`. Datetimes are UTC, ISO 8601, in whole seconds, ending in `Z`: `2026-09-30T19:04:11Z`. Fractional seconds are truncated on input |
 | Absent values | `null`. Never `""`, never `0` |
 | Upstream field names | Matched case-insensitively |
 
@@ -32,8 +32,11 @@ Applied to `rule` text and to CSV cells. JSON carries full precision.
 | `m` | 1 decimal |
 | `acres` | 1 decimal |
 | `usd`, `usd_per_acre` | Whole dollars |
+| `count` | Whole number |
 | kV | Whole number |
 
+- No format uses thousands separators.
+- kV is not in the [Units](#units) list. It formats `line_voltage_kv` and the `min_voltage_kv` rule text only.
 - Rounding is half away from zero, on the value's shortest decimal form, the one Python's `repr` prints. `0.15` m renders as `0.2`, `2.25` percent as `2.3`, and a `usd_per_acre` of `1494.5` as `1495`.
 - A value that rounds to zero renders without a minus sign: `-0.04` m is `0.0`.
 
@@ -111,7 +114,7 @@ Produced by a parcel source adapter. Every adapter produces this shape regardles
 | `country` | string or null |
 | `care_of` | string or null |
 
-Internal whitespace is collapsed. Nothing else is changed. Addresses are not standardized or geocoded.
+The model normalizes each field: runs of whitespace, tabs and newlines included, collapse to one space, both ends are stripped, and an empty result becomes null. A MailAddress whose fields are all null is stored as `mail_address: null`. Nothing else is changed: no case changes and no abbreviation expansion. Addresses are not standardized or geocoded.
 
 ### Rules
 
@@ -338,8 +341,8 @@ Every layer returns this and nothing else. The dossier assembler sets `from_cach
 | `parcel_id` | `[county_fips, apn_normalized]` | The parcel this answer is about |
 | `question` | string | Plain-English question. Default export header |
 | `value` | number, string, bool, or null | Null when `verdict` is `unknown`, `unavailable`, `not_evaluated` or `not_applicable`, and when a proximity layer finds nothing within its search radius |
-| `units` | enum or null | From the units list below. Present whenever `value` is numeric |
-| `statistic` | enum or null | `mean`, `median`, `min`, `max`, `sum`, `fraction`, `count`, `categorical`, `boolean`. Null when `value` is null |
+| `units` | enum or null | From the units list below. Set exactly when `value` is numeric. A bool is not numeric |
+| `statistic` | enum or null | `mean`, `median`, `min`, `max`, `sum`, `fraction`, `count`, `categorical`, `boolean`. Null exactly when `value` is null |
 | `verdict` | enum | See [Verdicts](#verdicts) |
 | `threshold_set` | string or null | `name@version` of the threshold file this answer read. Null only when it read no threshold key |
 | `rule` | string or null | The comparison that decided the verdict, rendered as text. Not executable. Format in [Threshold file format](#threshold-file-format) |
@@ -350,7 +353,7 @@ Every layer returns this and nothing else. The dossier assembler sets `from_cach
 | `stale` | bool | True when the assembler served this answer past its cache lifetime because the source failed. `from_cache` is then true too |
 | `resolution_m` | number or null | Raster cell size. Null for vector sources |
 | `positional_error_m` | number or null | The constraint's horizontal error. ε is `detail.epsilon_m`. Null when the layer makes no geometric comparison |
-| `positional_error_basis` | enum or null | `published`, `map_scale` or `assumed`. Null when `positional_error_m` is null |
+| `positional_error_basis` | enum or null | `published`, `map_scale` or `assumed`. Null exactly when `positional_error_m` is null |
 | `method` | string | How `value` was derived from `source` |
 | `caveats` | list of string | Machine-generated flags |
 | `detail` | object | See [Detail keys](#detail-keys) |
@@ -407,7 +410,7 @@ Every figure is treated as a 90% value.
 | `not_applicable` | The question is meaningless for this parcel. No current layer returns it |
 
 - `worst_verdict` ranks `fail` over `flag` over `pass` and ignores the other five. It is null when no answer is `pass`, `flag` or `fail`.
-- A layer never raises on upstream failure. It catches the error and returns `unavailable`, with the error class in `caveats`.
+- A layer never raises on upstream failure. It catches the error and returns `unavailable`, with `method` set to `request failed: <error class>` and at least one caveat describing the failure.
 
 ## Positional uncertainty: the ε band
 
@@ -729,9 +732,20 @@ Each region file carries the terms of its parcel source.
 }
 ```
 
-- `parcels` is a list. N=1 is the common case.
-- `answers` holds one answer per layer per parcel. Each names its parcel in `parcel_id`.
+| Field | Type | Notes |
+| --- | --- | --- |
+| `parcels` | list of Parcel | At least one. N=1 is the common case |
+| `answers` | list of LayerAnswer | Each names its parcel in `parcel_id` |
+| `threshold_set` | string | `name@version` of the threshold file the dossier was assembled with |
+| `worst_verdict` | enum or null | Derived from `answers`. `pass`, `flag`, `fail` or null. See [Verdicts](#verdicts) |
+| `verdict_counts` | object | Derived from `answers`. Verdict → count, all eight verdicts |
+| `aggregate` | object or null | See below |
+| `assembled_at` | datetime | |
+
+- `answers` holds one answer per layer per parcel. The model rejects a second answer for the same layer and parcel; that every registered layer answers is the assembler's rule.
+- Each answer's `parcel_id` names a parcel in `parcels`. Each answer's `threshold_set` equals the dossier's, or is null.
 - `verdict_counts` always lists all eight verdicts. It and `worst_verdict` pool every answer in the dossier, across parcels.
+- `verdict_counts` and `worst_verdict` are derived from `answers`. On input they may be omitted; if present, they must equal the derived values.
 - `worst_verdict` is never displayed without `verdict_counts` beside it.
 - `aggregate` is null for N=1. For N>1 it is the object below. The demo build computes answers for every parcel and returns `aggregate` as null.
 
@@ -765,6 +779,7 @@ key = (layer, layer_version, parcel_id, geometry_hash, parcel_source, threshold_
 **Rules.**
 
 - A served record keeps its original `fetched_at`.
+- A row that fails validation is treated as a miss and refetched.
 - An edit to a threshold or region file changes its digest, with or without a version bump.
 - When `serve_stale_on_error` is on and a source fails, an expired entry is served instead of `unavailable`. The answer gets `from_cache: true`, `stale: true` and the caveat `Served past its cache lifetime; the source was unavailable.`
 
