@@ -1,0 +1,21 @@
+[project]
+name = "onebigmap"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.14"
+dependencies = [
+    "pydantic>=2.13.5",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.8,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv]
+# ADR-003: never Homebrew's Python, which is also 3.14 on development machines.
+python-preference = "only-managed"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]
