@@ -10,7 +10,7 @@
 - A `gdal` package built against Homebrew's GDAL breaks on `brew upgrade` and on deploy.
 - Deploy images won't have Homebrew's binaries, such as `ogr2ogr` and `gdalinfo`.
 - Wheels ship their own PROJ database, and the PROJ and GDAL environment variables would point them at a different one.
-- Homebrew's `gdal` formula pulls in python@3.14, not the project's 3.12.
+- Homebrew's Python changes version on `brew upgrade`.
 
 ## Get GDAL and PROJ in Code
 
@@ -23,6 +23,7 @@
 ## Run Python
 
 - Use a uv-managed Python pinned in `.python-version`, never Homebrew's.
+- `pyproject.toml` sets `[tool.uv] python-preference = "only-managed"`. Homebrew's Python is the same minor version as the project's, and under uv's default preference uv would use it when no managed one is installed.
 
 ## Do Manual Conversions by Hand
 

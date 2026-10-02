@@ -28,7 +28,7 @@ Workflow state, interconnection queue position, layout and yield modelling, mult
 
 | Concern | Choice | Why |
 | --- | --- | --- |
-| Language | Python 3.12 | |
+| Language | Python 3.14 | Newest release with wheels for every geo dependency |
 | Contract | Pydantic v2 | The `LayerAnswer` record *is* the model; validation and contract are the same object |
 | HTTP | httpx, async | The layers fan out concurrently |
 | Geometry | Shapely, pyproj | Overlap fractions, buffers, CRS transforms |

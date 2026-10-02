@@ -125,9 +125,10 @@ DO NOT READ
 
 WHAT THIS LIST CANNOT SEE
 
-  This machine, measured on 2026-10-01: uv 0.11.8, no Python 3.12 installed anywhere,
-  and Homebrew's 3.14.8 as the only Python, which is also what `python3` runs.
-  ADR-003 says which interpreter the project uses. Nothing in this leg needs
+  This machine, measured on 2026-10-01: uv 0.11.8, and Homebrew's 3.14.8 as the only
+  Python, which is also what `python3` runs. The project moved to 3.14 on 2026-10-02, so
+  Homebrew's interpreter now matches `.python-version`; ADR-003 says why uv must not use
+  it. Nothing in this leg needs
   OBM_CONTACT or the snapshot.
 
   Left open on purpose. The Watches give the constraints; the shape is yours, and what

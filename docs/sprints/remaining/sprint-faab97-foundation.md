@@ -17,7 +17,7 @@ Adds the package and everything the adapters and layers import: the contract mod
 ## leg a — package scaffold and contract models (feature) --- planned
 
 **Done when**
-- [ ] A clean clone runs `uv sync` and `uv run pytest` green. `.python-version` pins 3.12, `uv python find` resolves a uv-managed interpreter rather than Homebrew's, and `uv.lock` is committed.
+- [ ] A clean clone runs `uv sync` and `uv run pytest` green. `.python-version` pins 3.14, `uv python find` resolves a uv-managed interpreter rather than Homebrew's, and `uv.lock` is committed.
 - [ ] `.gitignore` covers `.venv/`, `.cache/`, `.env` and Python's caches, so a local `.env` holding `OBM_CONTACT` can't be committed.
 - [ ] Nothing in the repo sets `PROJ_DATA`, `PROJ_LIB` or `GDAL_DATA` (ADR-003).
 - [ ] `Parcel`, `MailAddress`, `LayerAnswer`, `Dossier` and the N>1 `aggregate` are Pydantic v2 models whose fields, types and nullability match the spec field for field.
@@ -31,9 +31,9 @@ Adds the package and everything the adapters and layers import: the contract mod
 **Commits**
 | # | | |
 |---|---|---|
-| 1a | scaffold, by the tools | the maintainer runs `uv init --lib --name onebigmap --python 3.12 --author-from none --no-readme`, `uv add pydantic` and `uv add --dev pytest`: pyproject, `.python-version`, `uv.lock` |
-| 0 | ground truth | after 1a, since `uv python find` needs `.python-version`: `uv --version` and the Python uv resolves for 3.12, recorded in the Landed note |
-| 1b | scaffold, by hand | pytest config, `python-preference`, `.gitignore`, one smoke test |
+| 1a | scaffold, by the tools | the maintainer runs `uv init --lib --name onebigmap --python 3.14 --author-from none --no-readme`, then `python-preference` goes into pyproject, then `uv add pydantic` and `uv add --dev pytest`: pyproject, `.python-version`, `uv.lock` |
+| 0 | ground truth | after 1a, since `uv python find` needs `.python-version`: `uv --version` and the Python uv resolves for 3.14, recorded in the Landed note |
+| 1b | scaffold, by hand | pytest config, `.gitignore`, one smoke test |
 | 2 | enums, fields and formats | the spec's enums, the shared field types and `utc_now()`, the number formatter |
 | 3 | parcel | `Parcel`, `MailAddress`, parcel identity |
 | 4 | layer answer | `LayerAnswer` and its rules |
@@ -44,11 +44,12 @@ Adds the package and everything the adapters and layers import: the contract mod
 - `value` is a number, string, bool or null. Test that `true` stays a bool and `"2.3"` stays a string. In Python a `bool` is an `int`, so the rule that a numeric `value` carries `units` must not count `True` as numeric.
 - Pin the datetime JSON shape in a test, UTC ending in `Z`, rather than trusting the serializer's default, and reject naive datetimes.
 - Python's `format()` rounds half to even, on the binary value, and prints `-0.0`, so it gets all three of the spec's rounding examples wrong. Round the shortest decimal half away from zero, as `Decimal(repr(x))` with `ROUND_HALF_UP` does, and drop the sign from a zero.
-- Use a uv-managed Python, never Homebrew's; the gdal formula pulls in python@3.14 (ADR-003).
+- Use a uv-managed Python, never Homebrew's (ADR-003). Homebrew's Python is also 3.14, so `python-preference = "only-managed"` must be in pyproject before `uv add` first creates `.venv`, or the venv is built on Homebrew's interpreter.
 
 **Decisions** (2026-10-02)
 - Layout: `onebigmap.contract` holds `enums`, `fields`, `formats`, `geojson`, `parcel`, `answer` and `dossier`, re-exported from the package. The formatter is `onebigmap.contract.formats.format_number`. The distribution name is `onebigmap`.
 - Every model inherits a base with `strict=True`, `extra="forbid"`, `frozen=True` and `allow_inf_nan=False`. JSON read back goes through `model_validate_json`, never `model_validate(json.loads(...))`; `contract/__init__.py` says so, with a test.
+- Python is 3.14, not 3.12: the newest release with wheels for the whole geo stack (rasterio, shapely, pyproj, pydantic-core, numpy), checked on macOS arm64 and Linux x86_64. 3.12 has had security fixes only since April 2025.
 - `[tool.uv] python-preference = "only-managed"` puts ADR-003's uv-managed Python into config.
 - Enums are `StrEnum`. Layer kind and freshness class are leg e's.
 - `parcel_id` is a `NamedTuple` `ParcelId`, so it serializes as a two-element array and works as a cache key.
