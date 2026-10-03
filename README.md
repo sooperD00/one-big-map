@@ -48,7 +48,7 @@ one-big-map/
 ├── config/
 │   ├── app.yaml                        # timeouts, cache path, snapshot paths and checksums
 │   ├── regions/
-│   │   └── maricopa-az.yaml            # counties, parcel adapter, measurement CRS, APN pattern, data terms
+│   │   └── maricopa-az.yaml            # county, parcel adapter, measurement CRS, APN pattern, data terms
 │   ├── thresholds/
 │   │   └── solar-utility-scale.yaml    # verdict rules, versioned, SME-editable
 │   └── projections/

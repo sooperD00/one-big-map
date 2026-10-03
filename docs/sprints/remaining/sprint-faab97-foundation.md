@@ -1,7 +1,7 @@
 # Engine foundation
 
 **ID**: `[s-faab97]`
-**Status**: planned
+**Status**: in progress
 **Phase**: Phase 0 — "One Parcel, Every Answer"
 
 Adds the package and everything the adapters and layers import: the contract models, APN and owner normalization, measurement geometry with the ε band, the config loaders, and the layer protocol with the `species` and `permits` stubs.
@@ -14,19 +14,20 @@ Adds the package and everything the adapters and layers import: the contract mod
 
 **Decision** (2026-10-01): the spec edits this sprint depends on have landed. `stale` is in the spec's [LayerAnswer record](../../interface-spec.md#the-layeranswer-record), with the reason in design.md's [Why two timestamps](../../design.md#why-two-timestamps). The region `bbox` is in [Region file format](../../interface-spec.md#region-file-format), with the reason in [Why a region file](../../design.md#why-a-region-file). The comps sales floor reaches two legs here: `get_recent_sales` takes `min_assessor_acres` in the [Parcel source port](../../interface-spec.md#parcel-source-port) (leg a), and the `comps` thresholds gain `min_parcel_acres` in [Threshold file format](../../interface-spec.md#threshold-file-format) (leg d), with the reason in [Why comps group by deed](../../design.md#why-comps-group-by-deed).
 
-## leg a — package scaffold and contract models (feature) --- planned
+## leg a — package scaffold and contract models (feature) --- handed off 2026-10-02
 
 **Done when**
 - [ ] A clean clone runs `uv sync` and `uv run pytest` green. `.python-version` pins 3.14, `uv python find` resolves a uv-managed interpreter rather than Homebrew's, and `uv.lock` is committed.
-- [ ] `.gitignore` covers `.venv/`, `.cache/`, `.env` and Python's caches, so a local `.env` holding `OBM_CONTACT` can't be committed.
-- [ ] Nothing in the repo sets `PROJ_DATA`, `PROJ_LIB` or `GDAL_DATA` (ADR-003).
-- [ ] `Parcel`, `MailAddress`, `LayerAnswer`, `Dossier` and the N>1 `aggregate` are Pydantic v2 models whose fields, types and nullability match the spec field for field.
-- [ ] Every rule the spec states for those objects has a test showing the model reject a record that breaks it. That covers the LayerAnswer table (`stale` only with `from_cache` included), Verdicts, the Parcel object, and Conventions: absent values are `null`, never `""`, and datetimes are UTC ending in `Z`.
-- [ ] The spec's LayerAnswer example validates and serializes back to equal JSON, and `parcel_id` serializes as `["04013", "50385011"]`.
-- [ ] `verdict_counts` always lists all eight verdicts, and `worst_verdict` ranks only `fail` over `flag` over `pass`, `null` when none of them is present.
-- [ ] Each unit in Number formats renders as the spec says, with no thousands separators. The spec's three rounding examples pass, and a value that rounds to zero prints no minus sign.
-- [ ] Datetimes truncate to whole seconds on input, and `onebigmap.contract.utc_now()` returns an aware UTC datetime already in whole seconds, for leg e's `LayerContext.now`.
-- [ ] `BBox`, `Page`, `SourceUnavailable` and the `ParcelSource` protocol import from `onebigmap.parcels.base`, with the spec's six method signatures.
+      Open: everything but the clean clone is checked. `.python-version` is `3.14`, `.venv` runs uv-managed CPython 3.14.4, `uv.lock` is in 74bdea6, and `uv run --locked pytest` gives 214 passed in the working tree. The clone wasn't run, because it installs and writes outside the repo, and the leg's code isn't committed yet. Verify after the leg's commits with `git clone <repo> "$TMPDIR/obm" && cd "$TMPDIR/obm" && uv sync && uv run pytest`.
+- [x] `.gitignore` covers `.venv/`, `.cache/`, `.env` and Python's caches, so a local `.env` holding `OBM_CONTACT` can't be committed.
+- [x] Nothing in the repo sets `PROJ_DATA`, `PROJ_LIB` or `GDAL_DATA` (ADR-003).
+- [x] `Parcel`, `MailAddress`, `LayerAnswer`, `Dossier` and the N>1 `aggregate` are Pydantic v2 models whose fields, types and nullability match the spec field for field.
+- [x] Every rule the spec states for those objects has a test showing the model reject a record that breaks it. That covers the LayerAnswer table (`stale` only with `from_cache` included), Verdicts, the Parcel object, and Conventions: absent values are `null`, never `""`, and datetimes are UTC ending in `Z`.
+- [x] The spec's LayerAnswer example validates and serializes back to equal JSON, and `parcel_id` serializes as `["04013", "50385011"]`.
+- [x] `verdict_counts` always lists all eight verdicts, and `worst_verdict` ranks only `fail` over `flag` over `pass`, `null` when none of them is present.
+- [x] Each unit in Number formats renders as the spec says, with no thousands separators. The spec's three rounding examples pass, and a value that rounds to zero prints no minus sign.
+- [x] Datetimes truncate to whole seconds on input, and `onebigmap.contract.utc_now()` returns an aware UTC datetime already in whole seconds, for leg e's `LayerContext.now`.
+- [x] `BBox`, `Page`, `SourceUnavailable` and the `ParcelSource` protocol import from `onebigmap.parcels.base`, with the spec's six method signatures.
 
 **Commits**
 | # | | |
@@ -41,7 +42,7 @@ Adds the package and everything the adapters and layers import: the contract mod
 | 6 | parcel port | `BBox`, `Page`, `SourceUnavailable`, `ParcelSource` |
 
 **Watch**
-- `value` is a number, string, bool or null. Test that `true` stays a bool and `"2.3"` stays a string. In Python a `bool` is an `int`, so the rule that a numeric `value` carries `units` must not count `True` as numeric.
+- `value` is a number, string or null; it can't be a bool (D5). Test that `true` is rejected and `"2.3"` stays a string. In Python a `bool` is an `int`, so anywhere else a bool meets a number, don't count `True` as numeric.
 - Pin the datetime JSON shape in a test, UTC ending in `Z`, rather than trusting the serializer's default, and reject naive datetimes.
 - Python's `format()` rounds half to even, on the binary value, and prints `-0.0`, so it gets all three of the spec's rounding examples wrong. Round the shortest decimal half away from zero, as `Decimal(repr(x))` with `ROUND_HALF_UP` does, and drop the sign from a zero.
 - Use a uv-managed Python, never Homebrew's (ADR-003). Homebrew's Python is also 3.14, so `python-preference = "only-managed"` must be in pyproject before `uv add` first creates `.venv`, or the venv is built on Homebrew's interpreter.
@@ -54,10 +55,28 @@ Adds the package and everything the adapters and layers import: the contract mod
 - Enums are `StrEnum`. Layer kind and freshness class are leg e's.
 - `parcel_id` is a `NamedTuple` `ParcelId`, so it serializes as a two-element array and works as a cache key.
 - GeoJSON is hand-typed: closed rings of at least 4 positions, 2D, inside CRS84 bounds. No winding or validity checks; leg c makes geometry valid before measuring.
-- `name@version` everywhere matches `^[a-z0-9][a-z0-9-]*@[A-Za-z0-9.\-]+$`, which is not semver.
+- `name@version` everywhere follows the grammar in the spec's Conventions (D10), which is not semver.
 - A spec "number" keeps int or float as given, so the example's `resolution_m: 10` round-trips as 10.
 - `""` is rejected on declared fields. `detail` is free-form and not checked. `MailAddress` normalizes instead of rejecting, per the spec.
-- `verdict_counts` and `worst_verdict` are computed fields. On input they may be omitted, and if present must equal the derived values.
+- `verdict_counts` and `worst_verdict` are computed fields. On input they may be omitted, and if present must equal the derived values. Two input-only fields (`alias`, `exclude=True`) carry what the input said to an `after` validator; a wrap validator can't, because on a strict model it makes JSON input validate as Python ([h-55b5f7]).
+- The ranking helper is `worst_of(verdicts)`, beside `count_verdicts(verdicts)`, since `worst_verdict` is the Dossier's field name. Both take verdicts, so leg e and the aggregate can reuse them.
+- Optional Parcel fields ("Required: no") default to null and may be omitted. Every LayerAnswer key is required, since the record has no Required column and every layer returns all of it.
+
+**Landed** (2026-10-02)
+- **Plan:** one scaffold commit, then contract models in import order, on Python 3.12.
+- **Happened:** The scaffold split around the maintainer's uv commands (1a by the tools, 0 recorded, 1b by hand), because generated lockfiles and build-system pins are the tools' to write. Turn 1 caught that 3.12 was inherited, not chosen, and the project moved to 3.14 before any code (78b8084). That made Homebrew's 3.14.8 a candidate interpreter, so `python-preference = "only-managed"` went in before the first `uv add`. Ground truth: uv 0.11.8, CPython 3.14.4 from `~/.local/share/uv/python/cpython-3.14-macos-aarch64-none`, pydantic 2.13.5 (pydantic-core 2.46.5), pytest 9.1.1. Eight spec gaps were settled in the spec before coding (5a0443e). The one surprise was in code: the planned wrap validator for the Dossier's derived fields broke JSON loading, which a probe on a `list[int]` model hadn't shown. The suite is 214 tests across eight files. Every model matches its spec table field for field, checked by a script that parses the tables out of the spec.
+- **Lesson:** Probe a library's behavior on the field types the real models use, not on a toy, and stop to ask why an inherited number is what it is. Both the 3.12 pin and the wrap validator looked settled until something asked.
+
+**Follow-up** (2026-10-03, from the contract review; each decision is in the spec)
+- [ ] D5: Drop `Statistic.MAX`, `Statistic.COUNT` and `Statistic.BOOLEAN`, and `Unit.USD` and `Unit.COUNT`, with their `_DECIMALS` rows and test rows.
+- [ ] D5: Type `value` as `float | int | NonEmptyStr | None`, so `true` is rejected, and turn the bool-value tests into rejection tests.
+- [ ] D8: Delete `formats.KV`, its `_DECIMALS` row and its test.
+- [ ] D6: Make `NonEmptyStr` `Annotated[str, StringConstraints(pattern=r"\S")]` and type every contract string with it. Test that `""` and `"   "` are rejected and `" a "` is accepted. `detail` stays exempt, and `MailAddress` keeps its own whitespace rule.
+- [ ] D10: Replace the `NameAtVersion` pattern with the spec's `name@version` grammar, exported as one constant, with its name half exported too for region ids, projection names and layer keys. Test the spec's accept and reject lists. Anywhere the constant meets Python's `re`, use `fullmatch`: there `$` also matches before a trailing newline.
+- [ ] D11: Keep `detail` as `dict[str, JsonValue]`, which it already is, and test that building an answer rejects `np.float32`, `np.int64`, a `date` and NaN in `detail`.
+- [ ] D4: Enforce in `LayerAnswer`: a number `value` has a statistic of `mean`, `median`, `min`, `sum` or `fraction` and non-null `units`; a string `value` has `categorical` and null `units`; a null `value` has both null. Test each.
+- [ ] D3: Annotate `computed_acres` and `assessor_acres` as `Annotated[float, Unit.ACRES]`, so leg d's projection loader can read their unit.
+- [ ] D1: Give `format_number` an optional decimals override for leg e's widening renderer. Test that it replaces the unit's decimals and still rounds half away from zero and drops the sign from zero.
 
 ## leg b — APN identity and owner-name normalization (feature) --- planned
 
@@ -120,7 +139,7 @@ Adds the package and everything the adapters and layers import: the contract mod
 - [ ] Each loader enforces, with a test apiece, the rules in its spec section that need no registry:
   - missing and unknown keys
   - `confidence` values, and `sourced` needing `citation`
-  - a county in at most one region
+  - no two region files naming the same county
   - `bbox` in order
   - `apn_pattern` accepting `50385011` and `10109018A`
   - `contact: true` on owner and mailing paths
@@ -143,6 +162,11 @@ Adds the package and everything the adapters and layers import: the contract mod
 - `bbox` is stored unpadded. Padding needs the largest `search_radius_m`, which exists only once layers are registered, so startup wiring in [s-2dd81c] pads it.
 - Three cross-checks need registries that don't exist yet: region ↔ adapter coverage in [s-8df673], and distance thresholds ↔ `search_radius_m` and layer paths ↔ `documented_keys` in [s-2dd81c].
 - README's tree has no home for the app, region and projection loaders. Put them where the code wants them, and update the tree at handoff.
+- A region is one county: `county_fips: "04013"`, a single quoted string, not a `counties` list (D2).
+- `min_voltage_kv` is an integer. The threshold loader rejects anything else (D8).
+- Check each threshold file's `name` and `version` against the spec's `name@version` grammar when it loads, so a bad name stops startup instead of failing mid-dossier when the first answer is built (D10).
+- The projection file carries `County FIPS` after `APN` (D2). Excel shows `04013` as `4013`. That's display only; the file holds `04013`.
+- The projection loader reads the unit of each exported `parcel.*` float path from the Parcel model's annotations, and stops startup on a float path with no unit. Integer paths need no unit (D3).
 
 ## leg e — layer protocol, ε verdicts, rule text and the two stubs (feature) --- planned
 
@@ -168,6 +192,18 @@ Adds the package and everything the adapters and layers import: the contract mod
 - A stub's `fetched_at` is when the dossier was assembled. Take it from `ctx.now`, never the clock, or no test can pin it.
 - In rule text a constant renders bare (`== 0`), while a keyed threshold takes its unit's format (`0.020`).
 - `answer()` stays async even for the stubs, because the assembler awaits every layer the same way.
+- Rule text widens on a false tie (D1): when a value would print equal to a threshold it doesn't equal, counting unprinted thresholds such as a constant `0`, every value and threshold in the string gains decimals together until none does. ε and constants keep their formats. Test these:
+  | Input | Renders |
+  | --- | --- |
+  | slope 5.04 against 5 | `mean_slope_pct 5.04 > pass_max_pct 5.00` |
+  | flood 0.0004 against constant 0 | `sfha_fraction 0.0004 > 0` |
+  | hydrology 0.04 m against constant 0 | `flagged_flowline_distance_m 0.04 > 0` |
+  | flood 0.0196 against 0.02 | `sfha_fraction 0.0196 <= flag_max_fraction 0.0200` |
+  | flood exactly 0.02 against 0.02 | `sfha_fraction 0.020 <= flag_max_fraction 0.020` (no change) |
+  | interval [0.0004, 0.106] | `sfha_fraction [0.0004, 0.1060] at ε 30.4 m spans flag_max_fraction 0.0200` |
+  | the spec's three examples | unchanged |
+- `Layer` declares `statistic` and `units`, and the kinds fill each answer from them. One parametrized test checks every layer's declared pair against the spec's Layer registry table (D4).
+- Documented-key types carry a unit on every float key, as `Annotated[float, Unit.…]`, so the projection loader can resolve it (D3).
 
 ## Out of Scope
 - The ArcGIS REST client, and the region ↔ adapter coverage check → [s-8df673]

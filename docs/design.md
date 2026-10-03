@@ -124,6 +124,10 @@ The consumer needs to display *why*, not re-execute it. Keeping the fired rule a
 
 The threshold file holds numbers and lists, not expressions. SMEs edit numbers; they should not have to learn a grammar, and a parser would be its own project. Each layer renders the comparison it made into the `rule` sentence.
 
+Rounding never reverses an order. It can only make two different numbers print the same, so rule text adds digits exactly when that happens. Verdicts stay on full precision. Evaluated on rounded values, a flood share under 0.0005 (up to 0.32 acres of a 640-acre section) would print `0.000` and pass `== 0`, and a change to a display format could change a verdict without a new threshold version.
+
+`rule` is the comparison that decided the verdict. Which features entered the comparison is in `method`. The 115 kV floor decides which lines count, not how far is too far.
+
 ## Why layers come in kinds
 
 Six of the nine live layers ask one of three geometric questions. How much of the parcel lies inside a polygon? How far is the parcel from a line? What does a raster say inside it? Each question gets one implementation, and the ε band lives in two of them rather than in five copies.
@@ -164,6 +168,8 @@ MVP returns `not_evaluated` with the jurisdiction named. Maricopa's parcel recor
 
 Everything that changes between counties lives in one file: which adapter serves the county, what its APNs look like, which CRS measures it, how accurate its parcel lines are, whether its sale prices are public, what its data terms allow, and the box its parcels sit in.
 
+A region is one county. APN formats, parcel accuracy and data terms all change at the county line, so a file holding two counties would need exceptions inside it.
+
 That box is the extent of the parcels, not the county outline or the measurement CRS's area of use. It bounds what can be screened, so local data loads only what a screen can reach. Maricopa's county line runs a little south of any parcel, and a CRS's area of use can be far larger than the region it measures.
 
 County two is a new region file and, at worst, a new adapter. Utah is a non-disclosure state. Its region file sets `sale_prices_public: false`, and comps answers `unknown` there without anyone writing code.
@@ -197,6 +203,8 @@ Scoping the pitch at the service boundary also solves an organizational problem.
 The projection file is a guess, assembled from what a developer named in conversation plus the report structure published by commercial screening tools. It has not been confirmed by anyone who keeps the real spreadsheet.
 
 **Show it wrong and ask what is missing.** A director will correct a draft in five minutes and cannot produce one in under an hour, because producing one means going to a land analyst and opening a file he does not own. Correction is the cheap ask. Generation is the expensive one.
+
+Each number's unit is declared by the code that produces it, so a column an analyst adds is formatted from a declared fact, not from its name.
 
 ### The one open question that is not cosmetic
 

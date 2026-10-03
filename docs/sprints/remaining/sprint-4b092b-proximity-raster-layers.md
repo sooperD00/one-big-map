@@ -22,3 +22,7 @@ Adds the proximity and raster kinds, and answers `hydrology` from NHD, `transmis
 **Decision** (2026-10-01):
 - A spec edit, made before the proximity kind is coded: the feature query sends the envelope of the parcel grown by `search_radius_m` + ε, computed in the measurement CRS and sent as CRS84. Convert the envelope with pyproj's `transform_bounds`, which densifies its edges, so the CRS84 box still contains the grown parcel.
 - `transmission` reads and indexes the snapshot as [ADR-002](../../decisions/adr-002-geopackage-snapshot-reader.md) decides.
+
+**Watch**
+- (leg c) Cast the 3DEP grid with `astype(np.float64)` and hand out Python numbers with `float(...)` and `int(...)`. Test that `value`, `detail` and `rule` hold only Python numbers. `format_number` raises `TypeError` on `np.float32`, so a missed conversion fails the first slope test (D11).
+- (legs a and b) `method` names the thresholds that select which features count: hydrology's `flag_classes`, transmission's voltage floor. Test that transmission's `method` contains `115 kV` (D8).

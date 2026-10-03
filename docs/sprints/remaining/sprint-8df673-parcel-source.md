@@ -20,3 +20,7 @@ Reads Maricopa parcels through the parcel port, with the shared ArcGIS REST clie
 **Why now** Every layer answers about a `Parcel`, and every live layer talks to ArcGIS REST through this sprint's client. Later sprints record their fixtures with its harness, around the demo-parcel geometry it records. Waiting also lets the live service drift from the fixture checks the spec observed on 2026-09-29.
 
 **Decision** (2026-10-01): a spec edit, made before the ArcGIS client is coded. A failed metadata read (`maxRecordCount`) doesn't stop startup. The read is retried when the source is first used, and while it keeps failing the source is unavailable: `SourceUnavailable` from an adapter, an `unavailable` answer from a layer.
+
+**Watch**
+- (leg b) Map a blank source value, empty or whitespace only, to null on every nullable field, and log and skip a record with a blank required field, like an APN mismatch. Put a `"   "` value in the fixtures (D6).
+- (leg b) Check each adapter's name against the spec's `name@version` grammar when adapters register, so a bad name stops startup (D10).

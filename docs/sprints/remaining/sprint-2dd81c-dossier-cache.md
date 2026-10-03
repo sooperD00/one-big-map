@@ -22,3 +22,6 @@ Assembles one dossier across all eleven layers under the spec's timeouts, caches
 - Every leg of [s-973fce], [s-b13a25] and [s-4b092b] before leg c: the nine live layers whose documented keys, search radii and snapshot loader the wiring checks and builds.
 
 **Why now** This is where eleven answers become one dossier, and where the demo's resilience lives: the cache, stale-on-error and `prewarm` keep a slow or failing upstream off the screen. The API, the viewer and the demo pack all wait on it.
+
+**Watch**
+- (leg c) The projection loader resolves the unit of every exported layer float path, from the layer's `units` for `value` and from the documented-key types for `detail`, and stops startup on a float path with no unit. Integer paths need no unit (D3).

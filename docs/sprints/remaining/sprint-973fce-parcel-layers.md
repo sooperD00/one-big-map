@@ -19,3 +19,6 @@ Answers `ownership`, `owner_portfolio` and `comps` from the parcel port, checked
 **Why now** Two of the demo's three seams live here: comps grouped by deed, and the owner's block with its candidates kept apart. The three layer sprints can run in any order. This one goes first because it reads only the parcel port, so it answers about the real demo parcel from the fixtures [s-8df673] records, with no new upstream.
 
 **Decision** (2026-10-01): `comps` finds its sales through parcels of at least `min_parcel_acres`, newest sale first. Measured on the live service the same day, the demo parcel's comps box held 7,464 recent sales, over the 5,000 cap, and 759 with the floor at 5 acres. The change has landed in the spec's [Parcel source port](../../interface-spec.md#parcel-source-port), [Adapter: `maricopa`](../../interface-spec.md#adapter-maricopa), [`comps`](../../interface-spec.md#comps) and [Threshold file format](../../interface-spec.md#threshold-file-format), with the reason in design.md's [Why comps group by deed](../../design.md#why-comps-group-by-deed).
+
+**Watch**
+- (leg b) `sale_date` inside `sales` and `subject_sale` is a `YYYY-MM-DD` string. `detail` holds JSON values only, so a `date` is rejected when the answer is built (D11).
