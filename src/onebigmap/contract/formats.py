@@ -8,18 +8,12 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from onebigmap.contract.enums import Unit
 
-KV = "kV"
-"""A format-only unit: `line_voltage_kv` and the `min_voltage_kv` rule text."""
-
 _DECIMALS: dict[str, int] = {
     Unit.FRACTION: 3,
     Unit.PERCENT: 1,
     Unit.METERS: 1,
     Unit.ACRES: 1,
-    Unit.USD: 0,
     Unit.USD_PER_ACRE: 0,
-    Unit.COUNT: 0,
-    KV: 0,
 }
 
 

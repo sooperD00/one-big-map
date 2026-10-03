@@ -28,9 +28,7 @@ class Unit(StrEnum):
     FRACTION = "fraction"
     METERS = "m"
     ACRES = "acres"
-    USD = "usd"
     USD_PER_ACRE = "usd_per_acre"
-    COUNT = "count"
 
 
 class Statistic(StrEnum):
@@ -39,12 +37,9 @@ class Statistic(StrEnum):
     MEAN = "mean"
     MEDIAN = "median"
     MIN = "min"
-    MAX = "max"
     SUM = "sum"
     FRACTION = "fraction"
-    COUNT = "count"
     CATEGORICAL = "categorical"
-    BOOLEAN = "boolean"
 
 
 class PositionalErrorBasis(StrEnum):

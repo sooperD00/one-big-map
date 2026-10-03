@@ -1,7 +1,7 @@
 import pytest
 
 from onebigmap.contract.enums import Unit
-from onebigmap.contract.formats import _DECIMALS, KV, format_number
+from onebigmap.contract.formats import _DECIMALS, format_number
 
 
 @pytest.mark.parametrize(
@@ -21,10 +21,8 @@ from onebigmap.contract.formats import _DECIMALS, KV, format_number
         (12.04, Unit.PERCENT, "12.0"),
         (1234.56, Unit.METERS, "1234.6"),
         (640.48, Unit.ACRES, "640.5"),
-        (1234567.0, Unit.USD, "1234567"),
+        (1234567.0, Unit.USD_PER_ACRE, "1234567"),
         (2500, Unit.USD_PER_ACRE, "2500"),
-        (3, Unit.COUNT, "3"),
-        (230, KV, "230"),
         (0, Unit.FRACTION, "0.000"),
     ],
 )
@@ -48,7 +46,7 @@ def test_rejects_a_non_finite_number(value):
         format_number(value, Unit.METERS)
 
 
-@pytest.mark.parametrize("unit", ["kv", "metres", "", "categorical"])
+@pytest.mark.parametrize("unit", ["kV", "kv", "usd", "count", "metres", "", "categorical"])
 def test_rejects_an_unknown_unit(unit):
     with pytest.raises(ValueError):
         format_number(1.0, unit)
@@ -56,6 +54,10 @@ def test_rejects_an_unknown_unit(unit):
 
 def test_every_unit_has_a_number_format():
     assert set(Unit) <= _DECIMALS.keys()
+
+
+def test_only_units_have_number_formats():
+    assert _DECIMALS.keys() == set(Unit)
 
 
 @pytest.mark.parametrize(
