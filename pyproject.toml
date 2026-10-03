@@ -1,7 +1,7 @@
 [project]
 name = "onebigmap"
 version = "0.1.0"
-description = "Add your description here"
+description = "Parcel screening engine: one parcel in, every layer's answer out"
 requires-python = ">=3.14"
 dependencies = [
     "pydantic>=2.13.5",
@@ -19,3 +19,9 @@ python-preference = "only-managed"
 dev = [
     "pytest>=9.1.1",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--import-mode=importlib", "--strict-markers", "-ra"]
+xfail_strict = true
+filterwarnings = ["error"]
