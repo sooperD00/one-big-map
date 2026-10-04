@@ -21,3 +21,14 @@ IDs are identity, not order: nothing here is renumbered, and the count is what m
       project, a host) out of stack-notes, sprinter-kit and application-pipeline, and agents
       commit to them from more than one place. Decide D3 first: whether agents may push to
       a public repo at all. (Raised while setting up stack-notes, 2026-10-02.)
+- [ ] [t-8d530b] A parcel with swapped lon/lat validates anywhere east of 90°W. The contract's
+      bounds catch a swap only when the true longitude is beyond ±90°, which pushes the
+      swapped latitude out of range. Maricopa sits near −112°, so the demo is safe, and the
+      spec pins axis order at every ArcGIS boundary (`f=geojson`, `inSR=4326`,
+      `always_xy=True`; see the spec's ArcGIS REST conventions). Worth doing once a region
+      east of 90°W or a non-ArcGIS adapter (`regrid`, bulk downloads) arrives: give that
+      adapter a fixture test that every vertex of its recorded parcels falls inside the
+      region's `bbox`. A swap is a code bug that flips every record, so one fixture catches
+      it. Bulk downloads take axis order from each file's `.prj`, so check those per parcel
+      at runtime too. Point the field guide's Geometry section at the guard. (Found in the
+      geojson.py review, 2026-10-03.)
