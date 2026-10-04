@@ -254,6 +254,21 @@ def test_detail_rejects_a_numpy_scalar(answer_json, name):
         built_with_detail(answer_json, {"x": getattr(np, name)(5)})
 
 
+@pytest.mark.parametrize("token", ["NaN", "Infinity", "-Infinity"])
+@pytest.mark.parametrize(
+    "shape",
+    ['{{"x": {token}}}', '{{"x": {{"y": [1, {token}]}}}}'],
+    ids=["top-level", "nested"],
+)
+def test_detail_rejects_a_non_finite_number_read_from_json(answer_json, token, shape):
+    # Pydantic's JSON parser reads these tokens; JSON itself has no such values.
+    text = json.dumps({**answer_json, "detail": "__DETAIL__"})
+    text = text.replace('"__DETAIL__"', shape.format(token=token))
+    with pytest.raises(ValidationError) as caught:
+        LayerAnswer.model_validate_json(text)
+    assert {error["loc"][0] for error in caught.value.errors()} == {"detail"}
+
+
 def test_detail_takes_a_date_as_a_string(answer_json):
     answer = built_with_detail(answer_json, {"sale_date": "2022-06-01"})
     assert answer.detail["sale_date"] == "2022-06-01"

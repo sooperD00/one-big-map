@@ -1,10 +1,11 @@
 """The LayerAnswer record (interface spec, The LayerAnswer record and Verdicts)."""
 
+import math
 import re
 from datetime import date
 from typing import Self
 
-from pydantic import JsonValue, model_validator
+from pydantic import JsonValue, field_validator, model_validator
 
 from onebigmap.contract.enums import PositionalErrorBasis, Statistic, Unit, Verdict
 from onebigmap.contract.fields import (
@@ -53,6 +54,22 @@ class LayerAnswer(ContractModel):
     caveats: list[NonEmptyStr]
     # Free-form beyond each layer's documented keys, so not checked for "".
     detail: dict[str, JsonValue]
+
+    @field_validator("detail")
+    @classmethod
+    def _detail_is_finite(cls, detail: dict[str, JsonValue]) -> dict[str, JsonValue]:
+        # JsonValue rejects NaN from Python input but takes a NaN or Infinity token
+        # from JSON input, which would then serialize as null. Neither is a JSON value.
+        pending: list[JsonValue] = [detail]
+        while pending:
+            item = pending.pop()
+            if isinstance(item, float) and not math.isfinite(item):
+                raise ValueError("detail holds JSON values only: no NaN or infinity")
+            if isinstance(item, dict):
+                pending.extend(item.values())
+            elif isinstance(item, list):
+                pending.extend(item)
+        return detail
 
     @model_validator(mode="after")
     def _rules(self) -> Self:
