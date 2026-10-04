@@ -5,6 +5,7 @@ from typing import Annotated, NamedTuple, Self
 
 from pydantic import BeforeValidator, field_validator, model_validator
 
+from onebigmap.contract.enums import Unit
 from onebigmap.contract.fields import (
     ApnNormalized,
     ContractModel,
@@ -52,8 +53,10 @@ class Parcel(ContractModel):
     apn_normalized: ApnNormalized
     apn_raw: NonEmptyStr
     geometry: Geometry
-    computed_acres: float
-    assessor_acres: float | None = None
+    # A float's unit sits in its field metadata, for the projection loader to read.
+    # A nullable float keeps the unit outside the union, or the metadata is lost.
+    computed_acres: Annotated[float, Unit.ACRES]
+    assessor_acres: Annotated[float | None, Unit.ACRES] = None
     owner_name_raw: NonEmptyStr | None = None
     owner_name_normalized: NonEmptyStr | None = None
     owner_norm_version: NameAtVersion

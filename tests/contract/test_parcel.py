@@ -3,6 +3,7 @@ import json
 import pytest
 from pydantic import ValidationError
 
+from onebigmap.contract.enums import Unit
 from onebigmap.contract.parcel import MailAddress, Parcel, ParcelId
 
 
@@ -282,3 +283,29 @@ def test_the_model_is_frozen(parcel_json):
     parcel = load(parcel_json)
     with pytest.raises(ValidationError):
         parcel.apn_raw = "503-85-012"
+
+
+# Units: a float field declares its unit in its metadata, where the projection loader
+# reads it.
+
+
+@pytest.mark.parametrize("field", ["computed_acres", "assessor_acres"])
+def test_acreage_fields_declare_acres(field):
+    assert Parcel.model_fields[field].metadata == [Unit.ACRES]
+
+
+def test_every_float_field_declares_a_unit():
+    floats = [
+        name
+        for name, info in Parcel.model_fields.items()
+        if info.annotation in (float, float | None)
+    ]
+    assert floats == ["computed_acres", "assessor_acres"]
+    for name in floats:
+        assert [m for m in Parcel.model_fields[name].metadata if isinstance(m, Unit)]
+
+
+def test_the_unit_changes_nothing_on_the_wire(parcel_json):
+    parcel = load(parcel_json)
+    assert parcel.computed_acres == 640.48 and parcel.assessor_acres == 640.0
+    assert json.loads(parcel.model_dump_json())["computed_acres"] == 640.48
