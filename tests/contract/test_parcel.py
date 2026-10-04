@@ -245,6 +245,15 @@ def test_swapped_axes_out_of_range_are_rejected(parcel_json):
     rejects(parcel_json)
 
 
+def test_a_longitude_out_of_range_is_rejected_on_its_own(parcel_json):
+    # Only the longitude breaks its bound, so this fails if Longitude loses its bounds.
+    # The swapped-axes test above breaks only latitude; projected metres break both.
+    parcel_json["geometry"]["coordinates"][0][1] = [-200.0, 33.4]
+    with pytest.raises(ValidationError) as caught:
+        load(parcel_json)
+    assert [error["loc"][-1] for error in caught.value.errors()] == [0]
+
+
 # MailAddress
 
 
