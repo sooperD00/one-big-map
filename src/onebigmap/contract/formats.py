@@ -17,12 +17,13 @@ _DECIMALS: dict[str, int] = {
 }
 
 
-def format_number(value: int | float, unit: str) -> str:
-    """Render `value` in `unit`'s format.
+def format_number(value: int | float, unit: str, *, decimals: int | None = None) -> str:
+    """Render `value` in `unit`'s format, or with `decimals` places when given.
 
     Rounds half away from zero on the value's shortest decimal form (its `repr`),
     which Python's `format()` does not, prints no thousands separators, and never
-    prints a minus sign on zero.
+    prints a minus sign on zero. `decimals` is for rule text that has to widen at a
+    false tie; CSV cells keep the unit's format.
     """
     if isinstance(value, bool) or not isinstance(value, int | float):
         raise TypeError(f"not a number: {value!r}")
@@ -32,6 +33,10 @@ def format_number(value: int | float, unit: str) -> str:
         places = _DECIMALS[unit]
     except KeyError:
         raise ValueError(f"no number format for unit {unit!r}") from None
+    if decimals is not None:
+        if isinstance(decimals, bool) or not isinstance(decimals, int) or decimals < 0:
+            raise ValueError(f"decimals must be a whole number of places: {decimals!r}")
+        places = decimals
     if isinstance(value, float):
         value = float(value)  # np.float64 subclasses float, but its NumPy 2 repr isn't a number
     rounded = Decimal(repr(value)).quantize(
