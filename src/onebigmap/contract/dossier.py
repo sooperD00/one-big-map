@@ -13,7 +13,7 @@ from pydantic import (
 
 from onebigmap.contract.answer import LayerAnswer
 from onebigmap.contract.enums import Verdict
-from onebigmap.contract.fields import ContractModel, NameAtVersion, NonEmptyStr, UtcDatetime
+from onebigmap.contract.fields import ContractModel, LayerKey, NameAtVersion, UtcDatetime
 from onebigmap.contract.parcel import Parcel
 
 RANKED_VERDICTS = (Verdict.FAIL, Verdict.FLAG, Verdict.PASS)
@@ -49,7 +49,7 @@ class Aggregate(ContractModel):
     total_assessor_acres: float | None
     total_computed_acres: float
     distinct_owners: NonNegativeInt
-    worst_verdict_by_layer: dict[NonEmptyStr, RankedVerdict | None]
+    worst_verdict_by_layer: dict[LayerKey, RankedVerdict | None]
 
 
 class Dossier(ContractModel):

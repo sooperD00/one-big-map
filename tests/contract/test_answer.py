@@ -244,6 +244,20 @@ def test_blank_strings_are_rejected(answer_json, key, blank):
     rejects(answer_json)
 
 
+@pytest.mark.parametrize(
+    "layer", ["Slope", "owner portfolio", "owner-portfolio-", "slope@1", "flood\n"]
+)
+def test_layer_is_a_registry_key(answer_json, layer):
+    answer_json["layer"] = layer
+    rejects(answer_json, "layer")
+
+
+@pytest.mark.parametrize("layer", ["owner_portfolio", "land_status", "slope"])
+def test_registry_keys_are_accepted(answer_json, layer):
+    answer_json["layer"] = layer
+    assert load(answer_json).layer == layer
+
+
 @pytest.mark.parametrize("blank", ["", "   "])
 def test_a_blank_caveat_is_rejected(answer_json, blank):
     answer_json["caveats"] = [blank]

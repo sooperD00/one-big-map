@@ -246,12 +246,13 @@ def test_aggregate_for_several_parcels(two_parcel_json):
     [
         {"worst_verdict_by_layer": {"slope": "info"}},
         {"worst_verdict_by_layer": {"": "pass"}},
+        {"worst_verdict_by_layer": {"Owner Portfolio": "pass"}},
         {"distinct_owners": -1},
         {"distinct_owners": 1.0},
         {"total_computed_acres": None},
         {"acres": 1.0},
     ],
-    ids=["unranked-verdict", "empty-layer-key", "negative-owners", "float-owners",
+    ids=["unranked-verdict", "empty-layer-key", "not-a-registry-key", "negative-owners", "float-owners",
          "null-computed-acres", "unknown-key"],
 )
 def test_aggregate_rules(two_parcel_json, changes):

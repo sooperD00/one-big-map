@@ -10,6 +10,7 @@ from pydantic import JsonValue, field_validator, model_validator
 from onebigmap.contract.enums import PositionalErrorBasis, Statistic, Unit, Verdict
 from onebigmap.contract.fields import (
     ContractModel,
+    LayerKey,
     NameAtVersion,
     NonEmptyStr,
     Number,
@@ -38,7 +39,7 @@ def is_numeric(value: object) -> bool:
 class LayerAnswer(ContractModel):
     """What every layer returns. Every key is present; absent values are null."""
 
-    layer: NonEmptyStr
+    layer: LayerKey
     parcel_id: ParcelId
     question: NonEmptyStr
     value: int | float | NonEmptyStr | None

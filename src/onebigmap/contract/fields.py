@@ -58,6 +58,9 @@ NAME_AT_VERSION_PATTERN = rf"^{_NAME}@{_VERSION}$"
 
 NameAtVersion = Annotated[str, StringConstraints(pattern=NAME_AT_VERSION_PATTERN)]
 
+LayerKey = Annotated[str, StringConstraints(pattern=NAME_PATTERN)]
+"""A layer registry key, such as `owner_portfolio`: the grammar's name half."""
+
 CountyFips = Annotated[str, StringConstraints(pattern=r"^[0-9]{5}$")]
 
 ApnNormalized = Annotated[str, StringConstraints(pattern=r"^[A-Z0-9]+$")]
