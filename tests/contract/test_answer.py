@@ -1,4 +1,5 @@
 import json
+from datetime import date
 
 import pytest
 from pydantic import ValidationError
@@ -218,6 +219,44 @@ def test_detail_extras_are_free_form(answer_json):
     answer = load(answer_json)
     assert answer.detail["note"] == ""
     assert answer.detail["spaces"] == "   "
+
+
+# detail holds JSON values only. A layer that hands it a NumPy scalar or a date fails
+# when the answer is built, not later at serialization in the cache or the response.
+
+
+def built_with_detail(answer_json: dict, detail: dict) -> LayerAnswer:
+    # These values can't be written as JSON, so the record goes in through Python.
+    record = load(answer_json).model_dump()
+    return LayerAnswer.model_validate({**record, "detail": detail})
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        date(2022, 6, 1),
+        {"sale_date": date(2022, 6, 1)},
+        float("nan"),
+        float("inf"),
+    ],
+    ids=["date", "nested-date", "nan", "inf"],
+)
+def test_detail_rejects_a_non_json_value(answer_json, value):
+    with pytest.raises(ValidationError) as caught:
+        built_with_detail(answer_json, {"x": value})
+    assert {error["loc"][0] for error in caught.value.errors()} == {"detail"}
+
+
+@pytest.mark.parametrize("name", ["float32", "int64"])
+def test_detail_rejects_a_numpy_scalar(answer_json, name):
+    np = pytest.importorskip("numpy")
+    with pytest.raises(ValidationError):
+        built_with_detail(answer_json, {"x": getattr(np, name)(5)})
+
+
+def test_detail_takes_a_date_as_a_string(answer_json):
+    answer = built_with_detail(answer_json, {"sale_date": "2022-06-01"})
+    assert answer.detail["sale_date"] == "2022-06-01"
 
 
 @pytest.mark.parametrize("flag", ["false", 0])
