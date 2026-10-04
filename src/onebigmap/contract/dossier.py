@@ -1,0 +1,117 @@
+"""The Dossier object and its verdict summaries (interface spec, The Dossier object)."""
+
+from collections.abc import Iterable
+from typing import Annotated, Self
+
+from pydantic import (
+    AfterValidator,
+    Field,
+    NonNegativeInt,
+    computed_field,
+    model_validator,
+)
+
+from onebigmap.contract.answer import LayerAnswer
+from onebigmap.contract.enums import Verdict
+from onebigmap.contract.fields import ContractModel, NameAtVersion, NonEmptyStr, UtcDatetime
+from onebigmap.contract.parcel import Parcel
+
+RANKED_VERDICTS = (Verdict.FAIL, Verdict.FLAG, Verdict.PASS)
+"""Worst first. The other five verdicts are not ranked."""
+
+
+def worst_of(verdicts: Iterable[Verdict]) -> Verdict | None:
+    """`fail` over `flag` over `pass`. None when none of the three is present."""
+    present = set(verdicts)
+    return next((verdict for verdict in RANKED_VERDICTS if verdict in present), None)
+
+
+def count_verdicts(verdicts: Iterable[Verdict]) -> dict[Verdict, int]:
+    """A count for each of the eight verdicts, zeros included, in the spec's order."""
+    counts = dict.fromkeys(Verdict, 0)
+    for verdict in verdicts:
+        counts[verdict] += 1
+    return counts
+
+
+def _ranked(verdict: Verdict) -> Verdict:
+    if verdict not in RANKED_VERDICTS:
+        raise ValueError("only pass, flag or fail")
+    return verdict
+
+
+RankedVerdict = Annotated[Verdict, AfterValidator(_ranked)]
+
+
+class Aggregate(ContractModel):
+    """The N>1 summary. Phase 0 returns null; nothing computes this yet."""
+
+    total_assessor_acres: float | None
+    total_computed_acres: float
+    distinct_owners: NonNegativeInt
+    worst_verdict_by_layer: dict[NonEmptyStr, RankedVerdict | None]
+
+
+class Dossier(ContractModel):
+    """`verdict_counts` and `worst_verdict` are derived from `answers`.
+
+    On input they may be omitted; if present, they must equal the derived values, so a
+    dossier dumped to JSON loads back unchanged. The two `*_given` fields hold what the
+    input said, for that check only, and are never serialized. (A model-level wrap or
+    before validator can't do this job: on a strict model it makes JSON input validate
+    as Python input, which rejects date strings and coordinate arrays.)
+    """
+
+    parcels: Annotated[list[Parcel], Field(min_length=1)]
+    answers: list[LayerAnswer]
+    threshold_set: NameAtVersion
+    aggregate: Aggregate | None
+    assembled_at: UtcDatetime
+    worst_verdict_given: RankedVerdict | None = Field(
+        default=None, alias="worst_verdict", exclude=True, repr=False
+    )
+    verdict_counts_given: dict[Verdict, NonNegativeInt] | None = Field(
+        default=None, alias="verdict_counts", exclude=True, repr=False
+    )
+
+    @computed_field
+    @property
+    def worst_verdict(self) -> Verdict | None:
+        return worst_of(answer.verdict for answer in self.answers)
+
+    @computed_field
+    @property
+    def verdict_counts(self) -> dict[Verdict, int]:
+        return count_verdicts(answer.verdict for answer in self.answers)
+
+    @model_validator(mode="after")
+    def _derived_fields_agree(self) -> Self:
+        given = self.model_fields_set
+        if "worst_verdict_given" in given and self.worst_verdict_given != self.worst_verdict:
+            raise ValueError("worst_verdict must equal the value derived from answers")
+        if (
+            "verdict_counts_given" in given
+            and self.verdict_counts_given != self.verdict_counts
+        ):
+            raise ValueError("verdict_counts must equal the value derived from answers")
+        return self
+
+    @model_validator(mode="after")
+    def _answers_fit_the_dossier(self) -> Self:
+        parcel_ids = {parcel.parcel_id for parcel in self.parcels}
+        seen = set()
+        for answer in self.answers:
+            if answer.parcel_id not in parcel_ids:
+                raise ValueError(f"answer {answer.layer} names a parcel not in parcels")
+            key = (answer.layer, answer.parcel_id)
+            if key in seen:
+                raise ValueError(f"two answers for layer {answer.layer} on one parcel")
+            seen.add(key)
+            if answer.threshold_set not in (None, self.threshold_set):
+                raise ValueError(
+                    f"answer {answer.layer} read a different threshold_set than the dossier"
+                )
+        if len(self.parcels) == 1 and self.aggregate is not None:
+            raise ValueError("aggregate is null for a single parcel")
+        return self
+

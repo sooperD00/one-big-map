@@ -1,0 +1,264 @@
+import json
+
+import pytest
+from pydantic import ValidationError
+
+from onebigmap.contract.dossier import Dossier, count_verdicts, worst_of
+from onebigmap.contract.enums import Verdict
+
+ALL_EIGHT = [
+    "pass", "flag", "fail", "info", "unknown", "unavailable", "not_evaluated", "not_applicable"
+]
+
+
+def load(record: dict) -> Dossier:
+    return Dossier.model_validate_json(json.dumps(record))
+
+
+def rejects(record: dict, match: str | None = None) -> None:
+    with pytest.raises(ValidationError, match=match):
+        load(record)
+
+
+def stub(answer_json: dict, layer: str) -> dict:
+    """A not_evaluated answer, the shape leg e's stubs return."""
+    return {
+        **answer_json,
+        "layer": layer,
+        "value": None,
+        "units": None,
+        "statistic": None,
+        "verdict": "not_evaluated",
+        "threshold_set": None,
+        "rule": None,
+        "source": "none",
+        "method": "not evaluated in this build",
+        "detail": {},
+    }
+
+
+def flagged(answer_json: dict, layer: str) -> dict:
+    return {**answer_json, "layer": layer, "verdict": "flag"}
+
+
+@pytest.fixture
+def dossier_json(parcel_json, answer_json) -> dict:
+    return {
+        "parcels": [parcel_json],
+        "answers": [
+            answer_json,
+            flagged(answer_json, "flood"),
+            stub(answer_json, "species"),
+            stub(answer_json, "permits"),
+        ],
+        "threshold_set": "solar-utility-scale@0.4.0",
+        "aggregate": None,
+        "assembled_at": "2026-09-30T19:04:12Z",
+    }
+
+
+# worst_of and count_verdicts
+
+
+@pytest.mark.parametrize(
+    ("verdicts", "worst"),
+    [
+        ([], None),
+        (["info", "not_evaluated", "unknown", "unavailable", "not_applicable"], None),
+        (["pass", "info"], "pass"),
+        (["pass", "flag"], "flag"),
+        (["pass", "fail", "flag"], "fail"),
+        (["unavailable", "fail"], "fail"),
+    ],
+)
+def test_worst_of_ranks_only_fail_flag_pass(verdicts, worst):
+    assert worst_of(Verdict(v) for v in verdicts) == worst
+
+
+def test_count_verdicts_lists_all_eight_in_order():
+    assert list(count_verdicts([])) == ALL_EIGHT
+    assert set(count_verdicts([]).values()) == {0}
+
+
+def test_count_verdicts_counts():
+    counts = count_verdicts([Verdict.PASS, Verdict.PASS, Verdict.FLAG])
+    assert counts[Verdict.PASS] == 2 and counts[Verdict.FLAG] == 1 and counts[Verdict.FAIL] == 0
+
+
+# Derived fields
+
+
+def test_counts_and_worst_are_derived(dossier_json):
+    dumped = json.loads(load(dossier_json).model_dump_json())
+    assert dumped["worst_verdict"] == "flag"
+    assert list(dumped["verdict_counts"]) == ALL_EIGHT
+    assert dumped["verdict_counts"] == {
+        "pass": 1, "flag": 1, "fail": 0, "info": 0,
+        "unknown": 0, "unavailable": 0, "not_evaluated": 2, "not_applicable": 0,
+    }
+
+
+def test_no_ranked_answer_gives_a_null_worst_verdict(dossier_json):
+    dossier_json["answers"] = dossier_json["answers"][2:]
+    assert load(dossier_json).worst_verdict is None
+
+
+def test_a_dumped_dossier_loads_back_unchanged(dossier_json):
+    dumped = load(dossier_json).model_dump_json()
+    assert load(json.loads(dumped)).model_dump_json() == dumped
+
+
+def test_derived_fields_given_in_agreement_are_accepted(dossier_json):
+    dossier_json["worst_verdict"] = "flag"
+    assert load(dossier_json).worst_verdict is Verdict.FLAG
+
+
+def test_a_worst_verdict_that_disagrees_is_rejected(dossier_json):
+    dossier_json["worst_verdict"] = "pass"
+    rejects(dossier_json, "worst_verdict")
+
+
+def test_a_null_worst_verdict_that_disagrees_is_rejected(dossier_json):
+    dossier_json["worst_verdict"] = None
+    rejects(dossier_json, "worst_verdict")
+
+
+def test_input_only_fields_never_serialize(dossier_json):
+    dossier_json["worst_verdict"] = "flag"
+    dumped = json.loads(load(dossier_json).model_dump_json())
+    assert not any(key.endswith("_given") for key in dumped)
+
+
+def test_verdict_counts_that_disagree_are_rejected(dossier_json):
+    dumped = json.loads(load(dossier_json).model_dump_json())
+    dumped["verdict_counts"]["fail"] = 1
+    rejects(dumped, "verdict_counts")
+
+
+def test_verdict_counts_missing_a_verdict_are_rejected(dossier_json):
+    dumped = json.loads(load(dossier_json).model_dump_json())
+    del dumped["verdict_counts"]["not_applicable"]
+    rejects(dumped, "verdict_counts")
+
+
+def test_a_count_of_true_is_rejected(dossier_json):
+    dumped = json.loads(load(dossier_json).model_dump_json())
+    dumped["verdict_counts"]["pass"] = True
+    rejects(dumped)
+
+
+# Answers fit the dossier
+
+
+def test_at_least_one_parcel(dossier_json):
+    dossier_json.update(parcels=[], answers=[])
+    rejects(dossier_json)
+
+
+def test_an_answer_for_a_parcel_not_in_parcels_is_rejected(dossier_json):
+    dossier_json["answers"][0]["parcel_id"] = ["04013", "50385012"]
+    rejects(dossier_json, "not in parcels")
+
+
+def test_two_answers_for_one_layer_on_one_parcel_are_rejected(dossier_json):
+    dossier_json["answers"].append(dict(dossier_json["answers"][0]))
+    rejects(dossier_json, "two answers")
+
+
+def test_one_layer_may_answer_for_each_parcel(dossier_json, parcel_json, answer_json):
+    second = {**parcel_json, "apn_normalized": "50385012", "apn_raw": "503-85-012"}
+    dossier_json["parcels"].append(second)
+    dossier_json["answers"].append({**answer_json, "parcel_id": ["04013", "50385012"]})
+    assert len(load(dossier_json).answers) == 5
+
+
+@pytest.fixture
+def two_county_json(dossier_json, parcel_json, answer_json) -> dict:
+    """One APN in two counties: the collision the (county, APN) pair exists for."""
+    other_county = {**parcel_json, "county_fips": "04021"}
+    dossier_json["parcels"].append(other_county)
+    dossier_json["answers"].append({**answer_json, "parcel_id": ["04021", "50385011"]})
+    return dossier_json
+
+
+def test_one_apn_in_two_counties_is_two_parcels(two_county_json):
+    dossier = load(two_county_json)
+    assert [parcel.parcel_id for parcel in dossier.parcels] == [
+        ("04013", "50385011"),
+        ("04021", "50385011"),
+    ]
+    slope = [answer.parcel_id for answer in dossier.answers if answer.layer == "slope"]
+    assert slope == [("04013", "50385011"), ("04021", "50385011")]
+
+
+def test_the_same_apn_in_another_county_is_not_the_parcel(dossier_json):
+    # Only the county changes; the APN still matches the dossier's one parcel.
+    dossier_json["answers"][0]["parcel_id"] = ["04021", "50385011"]
+    rejects(dossier_json, "not in parcels")
+
+
+def test_an_answer_from_another_threshold_set_is_rejected(dossier_json):
+    dossier_json["answers"][0]["threshold_set"] = "solar-utility-scale@0.3.0"
+    rejects(dossier_json, "threshold_set")
+
+
+def test_aggregate_is_null_for_one_parcel(dossier_json):
+    dossier_json["aggregate"] = {
+        "total_assessor_acres": 640.0,
+        "total_computed_acres": 640.48,
+        "distinct_owners": 1,
+        "worst_verdict_by_layer": {"slope": "pass"},
+    }
+    rejects(dossier_json, "aggregate")
+
+
+# Aggregate
+
+
+@pytest.fixture
+def two_parcel_json(dossier_json, parcel_json) -> dict:
+    second = {**parcel_json, "apn_normalized": "50385012", "apn_raw": "503-85-012"}
+    dossier_json["parcels"].append(second)
+    return dossier_json
+
+
+def aggregate(**changes) -> dict:
+    return {
+        "total_assessor_acres": None,
+        "total_computed_acres": 1280.96,
+        "distinct_owners": 1,
+        "worst_verdict_by_layer": {"slope": "pass", "flood": "flag", "species": None},
+        **changes,
+    }
+
+
+def test_aggregate_may_be_null_for_several_parcels(two_parcel_json):
+    assert load(two_parcel_json).aggregate is None
+
+
+def test_aggregate_for_several_parcels(two_parcel_json):
+    two_parcel_json["aggregate"] = aggregate()
+    assert load(two_parcel_json).aggregate.worst_verdict_by_layer["species"] is None
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"worst_verdict_by_layer": {"slope": "info"}},
+        {"worst_verdict_by_layer": {"": "pass"}},
+        {"distinct_owners": -1},
+        {"distinct_owners": 1.0},
+        {"total_computed_acres": None},
+        {"acres": 1.0},
+    ],
+    ids=["unranked-verdict", "empty-layer-key", "negative-owners", "float-owners",
+         "null-computed-acres", "unknown-key"],
+)
+def test_aggregate_rules(two_parcel_json, changes):
+    two_parcel_json["aggregate"] = aggregate(**changes)
+    rejects(two_parcel_json)
+
+
+def test_assembled_at_must_be_utc(dossier_json):
+    dossier_json["assembled_at"] = "2026-09-30T19:04:12"
+    rejects(dossier_json, "naive")
