@@ -58,7 +58,7 @@ Adds the package and everything the adapters and layers import: the contract mod
 - `name@version` everywhere follows the grammar in the spec's Conventions (D10), which is not semver.
 - A spec "number" keeps int or float as given, so the example's `resolution_m: 10` round-trips as 10.
 - `""` is rejected on declared fields. `detail` is free-form and not checked. `MailAddress` normalizes instead of rejecting, per the spec.
-- `verdict_counts` and `worst_verdict` are computed fields. On input they may be omitted, and if present must equal the derived values. Two input-only fields (`alias`, `exclude=True`) carry what the input said to an `after` validator; a wrap validator can't, because on a strict model it makes JSON input validate as Python ([h-55b5f7]).
+- `verdict_counts` and `worst_verdict` are computed fields. On input they may be omitted, and if present must equal the derived values. Two input-only fields (`alias`, `exclude=True`) carry what the input said to an `after` validator; a wrap validator can't, because on a strict model it makes JSON input validate as Python (stack-notes, pydantic.md).
 - The ranking helper is `worst_of(verdicts)`, beside `count_verdicts(verdicts)`, since `worst_verdict` is the Dossier's field name. Both take verdicts, so leg e and the aggregate can reuse them.
 - Optional Parcel fields ("Required: no") default to null and may be omitted. Every LayerAnswer key is required, since the record has no Required column and every layer returns all of it.
 

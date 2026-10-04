@@ -68,26 +68,6 @@ Delete this comment when the first item lands. -->
       each prompt's guard names the replacement rule. (Raised while setting up the first
       coding leg, 2026-10-02.)
 
-- [ ] [h-55b5f7] stack: pydantic — on a strict model, a model-level `mode="wrap"` or
-      `mode="before"` validator makes `model_validate_json` validate its input as Python
-      objects, even when the validator passes the input through untouched. JSON strings
-      for `date`, `datetime` and enums, and arrays for tuples, then fail with type errors.
-      Seen on Pydantic 2.13.5. A field-level `BeforeValidator` on a `str` field is
-      harmless, since a string is the same in both modes. To accept and check an input key
-      that a computed field also outputs, declare an input-only field with
-      `alias="<name>", exclude=True` and compare in an `after` validator, using
-      `model_fields_set` to tell an explicit null from an omitted key.
-
-- [ ] [h-ba9546] stack: uv — when `.python-version` names the same minor version as a
-      system Python (Homebrew's, say), uv's default `python-preference = "managed"` uses
-      the system interpreter if no managed one is installed yet, and the first `uv add`
-      builds `.venv` on it. Set `[tool.uv] python-preference = "only-managed"` in
-      pyproject before the first `uv add` or `uv sync`; uv then downloads a managed build.
-      Taken from uv's documented preference order, not reproduced. Seen with uv 0.11.8.
-      When it's written up, extend stack-notes uv.md's "Pin the interpreter before the
-      first sync" note rather than adding a new one: pinning isn't enough when the system
-      Python has the same minor version.
-
 - [ ] [h-2c3eb1] Lint and format with Ruff. Add `ruff` as a dev dependency and set `[tool.ruff.lint] extend-select = ["I", "UP", "B", "DTZ"]` in `pyproject.toml`, keeping the formatter's defaults. `DTZ` flags naive datetimes such as a bare `datetime.now()`, which the spec forbids (UTC, ending in `Z`). Run `ruff format` once over the tree and commit that alone, then list its hash in `.git-blame-ignore-revs`, so the reformat never shares a diff with a real change. Done when `uv run ruff check` and `uv run ruff format --check` are clean. It waits because leg a is in progress and a reformat would land inside its commits. It lands as the next leg's first commit.
       (Found during [s-faab97-a], 2026-10-03.)
 - [ ] [h-f7478e] Type-check with pyright. Add `pyright` as a dev dependency and run it in its default `standard` mode. `strict` waits, because NumPy and shapely make it noisy. Pyright catches what the leg a review found by hand in D11, a NumPy float passed where a `float` is declared, and it checks Pydantic models with no plugin. It is the engine inside VS Code's Pylance, so the editor and the command line agree. The PyPI package runs pyright's npm build and fetches Node on first run if none is installed. Expect a backlog on leg a's code the first time. Fix each error, or silence it on its line with the rule name and a reason (`# pyright: ignore[reportArgumentType]  # why`), never with a bare `# type: ignore`. Done when `uv run pyright` reports 0 errors. Lands with [h-2c3eb1] in the next leg. Revisit Astral's ty when it reaches 1.0; in beta, its diagnostics can change between any two versions.
@@ -105,36 +85,3 @@ Delete this comment when the first item lands. -->
  versions, the ty 1.0 Recheck, pyright fetching Node) go in stack-notes, not the ADR.
  (Raised during [s-faab97-a], 2026-10-03.)
 
-- [ ] [h-bdd426] stack: python — `StrEnum` members compare as their string values, so
-      `sorted()`, `min()`, `max()` and `<` order them alphabetically and ignore definition
-      order. Iterate the enum for definition order, and rank with an explicit tuple.
-      Verified on Python 3.14.4.
-
-- [ ] [h-bcfabc] stack: numpy — NumPy 2's scalar `repr` is `np.float64(0.15)`, not
-      `0.15`, so `Decimal(repr(x))` raises `InvalidOperation`; convert with `float(x)`
-      first. `np.float32` and `np.int64` are not `float` or `int` subclasses, so
-      `isinstance` checks reject them. Verified on NumPy 2.5.3.
-
-- [ ] [h-d751de] stack: regex — `\d` matches any Unicode decimal digit (Arabic-Indic `٣`,
-      for one) in both Python's `re` and Rust's `regex`, which Pydantic uses for
-      `pattern`. Write `[0-9]` when you mean ASCII digits. Verified on Python 3.14.4 and
-      Pydantic 2.13.5.
-
-- [ ] [h-ebcbbc] stack: python — in Python's `re`, `$` also matches just before a trailing
-      newline, so `re.match(r"^a$", "a\n")` succeeds. Use `re.fullmatch` or `\Z`.
-      Pydantic's default Rust engine doesn't do this, so the same pattern behaves
-      differently in the two. Verified on Python 3.14.4 and Pydantic 2.13.5.
-
-- [ ] [h-c8bf3e] stack: python — `decimal.ROUND_HALF_UP` rounds half away from zero
-      (`-2.5` → `-3`), despite the name. Rounding toward +∞ is `ROUND_CEILING`
-      (`-2.5` → `-2`). Verified on Python 3.14.4.
-
-- [ ] [h-c84776] stack: python — `str(timedelta(hours=-7))` prints `-1 day, 17:00:00`.
-      Format a UTC offset from the datetime with `f"{dt:%:z}"` (Python 3.12+), which
-      prints `-07:00`. Verified on Python 3.14.4.
-
-- [ ] [h-d258ee] stack: pydantic — a strict `float` field silently converts `np.float32`
-      (`5.04` becomes `5.039999961853027`). A `dict[str, Any]` field accepts NumPy
-      scalars and fails later, at `model_dump_json`, with `PydanticSerializationError`.
-      `dict[str, JsonValue]` rejects them when the model is built. Verified on Pydantic
-      2.13.5 with NumPy 2.5.3.
