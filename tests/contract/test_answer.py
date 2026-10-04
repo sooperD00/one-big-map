@@ -1,0 +1,262 @@
+import json
+
+import pytest
+from pydantic import ValidationError
+
+from onebigmap.contract.answer import LayerAnswer
+from onebigmap.contract.enums import Verdict
+from onebigmap.contract.parcel import ParcelId
+
+
+def load(record: dict) -> LayerAnswer:
+    return LayerAnswer.model_validate_json(json.dumps(record))
+
+
+def rejects(record: dict, match: str | None = None) -> None:
+    with pytest.raises(ValidationError, match=match):
+        load(record)
+
+
+def no_value(record: dict, verdict: str) -> dict:
+    record.update(verdict=verdict, value=None, units=None, statistic=None, rule=None)
+    return record
+
+
+def test_the_spec_example_round_trips(answer_json):
+    dumped = load(answer_json).model_dump_json()
+    assert json.loads(dumped) == answer_json
+
+
+def test_parcel_id_serializes_as_a_pair(answer_json):
+    answer = load(answer_json)
+    assert answer.parcel_id == ParcelId("04013", "50385011")
+    assert '"parcel_id":["04013","50385011"]' in answer.model_dump_json()
+
+
+def test_an_int_stays_an_int(answer_json):
+    answer = load(answer_json)
+    assert type(answer.resolution_m) is int
+    assert '"resolution_m":10,' in answer.model_dump_json()
+
+
+def test_every_key_is_required(answer_json):
+    for key in answer_json:
+        record = dict(answer_json)
+        del record[key]
+        rejects(record, "Field required")
+
+
+def test_unknown_keys_are_rejected(answer_json):
+    answer_json["confidence"] = 0.9
+    rejects(answer_json, "Extra inputs")
+
+
+# value: a number, string or null, kept as given. Never a bool.
+
+
+@pytest.mark.parametrize("flag", [True, False])
+def test_a_bool_value_is_rejected(answer_json, flag):
+    # True is an int in Python; strict types still keep it out of int and float.
+    answer_json.update(value=flag, units=None, statistic="categorical")
+    rejects(answer_json, "value")
+
+
+def test_a_numeric_string_stays_a_string(answer_json):
+    answer_json.update(value="2.3", units=None, statistic="categorical")
+    assert load(answer_json).value == "2.3"
+
+
+@pytest.mark.parametrize("value", [[2.3], {"mean": 2.3}, ""])
+def test_value_rejects_other_shapes(answer_json, value):
+    answer_json["value"] = value
+    rejects(answer_json)
+
+
+@pytest.mark.parametrize(
+    "verdict", ["unknown", "unavailable", "not_evaluated", "not_applicable"]
+)
+def test_value_is_null_for_the_no_value_verdicts(answer_json, verdict):
+    answer_json["verdict"] = verdict
+    rejects(answer_json, "null value")
+
+
+def test_info_may_carry_a_value(answer_json):
+    answer_json["verdict"] = "info"
+    assert load(answer_json).verdict is Verdict.INFO
+
+
+# units is set exactly when value is numeric
+
+
+def test_a_numeric_value_needs_units(answer_json):
+    answer_json["units"] = None
+    rejects(answer_json, "units")
+
+
+def test_a_string_value_takes_no_units(answer_json):
+    answer_json.update(value="AE", units="percent", statistic="categorical")
+    rejects(answer_json, "units")
+
+
+def test_a_null_value_takes_no_units(answer_json):
+    answer_json.update(value=None, statistic=None)
+    rejects(answer_json, "units")
+
+
+@pytest.mark.parametrize("units", ["kV", "metres", "PERCENT", "usd", "count"])
+def test_units_outside_the_list_are_rejected(answer_json, units):
+    answer_json["units"] = units
+    rejects(answer_json)
+
+
+# statistic is null exactly when value is null
+
+
+@pytest.mark.parametrize("statistic", ["max", "count", "boolean"])
+def test_dropped_statistics_are_rejected(answer_json, statistic):
+    answer_json["statistic"] = statistic
+    rejects(answer_json, "statistic")
+
+
+def test_a_value_needs_a_statistic(answer_json):
+    answer_json["statistic"] = None
+    rejects(answer_json, "statistic")
+
+
+def test_a_null_value_takes_no_statistic(answer_json):
+    answer_json.update(value=None, units=None)
+    rejects(answer_json, "statistic")
+
+
+# positional error and its basis are both null or both set
+
+
+def test_a_positional_error_needs_a_basis(answer_json):
+    answer_json["positional_error_m"] = 12.2
+    rejects(answer_json, "positional_error_basis")
+
+
+def test_a_basis_needs_a_positional_error(answer_json):
+    answer_json["positional_error_basis"] = "assumed"
+    rejects(answer_json, "positional_error_basis")
+
+
+def test_a_positional_error_with_its_basis_is_accepted(answer_json):
+    answer_json.update(positional_error_m=12.2, positional_error_basis="map_scale")
+    assert load(answer_json).positional_error_m == 12.2
+
+
+# stale only with from_cache
+
+
+def test_stale_needs_from_cache(answer_json):
+    answer_json["stale"] = True
+    rejects(answer_json, "stale")
+
+
+def test_stale_from_cache_is_accepted(answer_json):
+    answer_json.update(stale=True, from_cache=True)
+    assert load(answer_json).stale
+
+
+# unavailable
+
+
+def test_unavailable_with_its_method_and_a_caveat_is_accepted(answer_json):
+    no_value(answer_json, "unavailable")
+    answer_json.update(
+        method="request failed: ReadTimeout",
+        caveats=["slope: the elevation service timed out"],
+    )
+    assert load(answer_json).verdict is Verdict.UNAVAILABLE
+
+
+@pytest.mark.parametrize(
+    "method",
+    [
+        "request failed: ",
+        "request failed:ReadTimeout",
+        "Request failed: ReadTimeout",
+        "request failed: read timed out",
+        "timeout",
+    ],
+)
+def test_unavailable_needs_the_method_format(answer_json, method):
+    no_value(answer_json, "unavailable")
+    answer_json.update(method=method, caveats=["slope: the request failed"])
+    rejects(answer_json, "method")
+
+
+def test_unavailable_needs_a_caveat(answer_json):
+    no_value(answer_json, "unavailable")
+    answer_json.update(method="request failed: ReadTimeout", caveats=[])
+    rejects(answer_json, "caveat")
+
+
+# Conventions and types
+
+
+@pytest.mark.parametrize("blank", ["", "   "])
+@pytest.mark.parametrize(
+    "key", ["layer", "question", "value", "rule", "source", "method"]
+)
+def test_blank_strings_are_rejected(answer_json, key, blank):
+    answer_json[key] = blank
+    rejects(answer_json)
+
+
+@pytest.mark.parametrize("blank", ["", "   "])
+def test_a_blank_caveat_is_rejected(answer_json, blank):
+    answer_json["caveats"] = [blank]
+    rejects(answer_json)
+
+
+def test_detail_extras_are_free_form(answer_json):
+    answer_json["detail"]["note"] = ""
+    answer_json["detail"]["spaces"] = "   "
+    answer_json["detail"]["nested"] = {"a": [1, None, "x"]}
+    answer = load(answer_json)
+    assert answer.detail["note"] == ""
+    assert answer.detail["spaces"] == "   "
+
+
+@pytest.mark.parametrize("flag", ["false", 0])
+def test_from_cache_is_a_bool(answer_json, flag):
+    answer_json["from_cache"] = flag
+    rejects(answer_json)
+
+
+def test_fetched_at_must_be_utc(answer_json):
+    answer_json["fetched_at"] = "2026-09-30T12:04:11-07:00"
+    rejects(answer_json, "UTC")
+
+
+def test_threshold_set_is_name_at_version(answer_json):
+    answer_json["threshold_set"] = "solar-utility-scale"
+    rejects(answer_json)
+
+
+def test_parcel_id_is_checked(answer_json):
+    answer_json["parcel_id"] = ["4013", "503-85-011"]
+    rejects(answer_json)
+
+
+def test_parcel_id_is_a_pair(answer_json):
+    answer_json["parcel_id"] = ["04013", "50385011", "x"]
+    rejects(answer_json)
+
+
+def test_verdict_outside_the_eight_is_rejected(answer_json):
+    answer_json["verdict"] = "warn"
+    rejects(answer_json)
+
+
+@pytest.mark.parametrize("key", ["value", "resolution_m", "positional_error_m"])
+def test_a_non_finite_number_is_rejected(answer_json, key):
+    # JSON can't carry NaN, so the record goes in through Python.
+    record = load(answer_json).model_dump()
+    assert LayerAnswer.model_validate(record)
+    record[key] = float("nan")
+    with pytest.raises(ValidationError) as caught:
+        LayerAnswer.model_validate(record)
+    assert {error["loc"][0] for error in caught.value.errors()} == {key}

@@ -1,0 +1,78 @@
+"""The LayerAnswer record (interface spec, The LayerAnswer record and Verdicts)."""
+
+import re
+from datetime import date
+from typing import Self
+
+from pydantic import JsonValue, model_validator
+
+from onebigmap.contract.enums import PositionalErrorBasis, Statistic, Unit, Verdict
+from onebigmap.contract.fields import (
+    ContractModel,
+    NameAtVersion,
+    NonEmptyStr,
+    Number,
+    UtcDatetime,
+)
+from onebigmap.contract.parcel import ParcelId
+
+NO_VALUE_VERDICTS = frozenset(
+    {Verdict.UNKNOWN, Verdict.UNAVAILABLE, Verdict.NOT_EVALUATED, Verdict.NOT_APPLICABLE}
+)
+"""Verdicts whose answer carries a null `value`."""
+
+_UNAVAILABLE_METHOD = re.compile(r"request failed: \S+")
+
+
+def is_numeric(value: object) -> bool:
+    """True for an int or float. A bool is not numeric, though Python's bool is an int."""
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
+class LayerAnswer(ContractModel):
+    """What every layer returns. Every key is present; absent values are null."""
+
+    layer: NonEmptyStr
+    parcel_id: ParcelId
+    question: NonEmptyStr
+    value: int | float | NonEmptyStr | None
+    units: Unit | None
+    statistic: Statistic | None
+    verdict: Verdict
+    threshold_set: NameAtVersion | None
+    rule: NonEmptyStr | None
+    source: NonEmptyStr
+    source_date: date | None
+    fetched_at: UtcDatetime
+    from_cache: bool
+    stale: bool
+    resolution_m: Number | None
+    positional_error_m: Number | None
+    positional_error_basis: PositionalErrorBasis | None
+    method: NonEmptyStr
+    caveats: list[NonEmptyStr]
+    # Free-form beyond each layer's documented keys, so not checked for "".
+    detail: dict[str, JsonValue]
+
+    @model_validator(mode="after")
+    def _rules(self) -> Self:
+        if self.verdict in NO_VALUE_VERDICTS and self.value is not None:
+            raise ValueError(f"a {self.verdict} answer has a null value")
+        if (self.units is not None) != is_numeric(self.value):
+            raise ValueError("units is set exactly when value is numeric")
+        if (self.statistic is None) != (self.value is None):
+            raise ValueError("statistic is null exactly when value is null")
+        if (self.positional_error_basis is None) != (self.positional_error_m is None):
+            raise ValueError(
+                "positional_error_basis is null exactly when positional_error_m is null"
+            )
+        if self.stale and not self.from_cache:
+            raise ValueError("a stale answer is served from the cache")
+        if self.verdict is Verdict.UNAVAILABLE:
+            if not _UNAVAILABLE_METHOD.fullmatch(self.method):
+                raise ValueError(
+                    "an unavailable answer's method is 'request failed: <error class>'"
+                )
+            if not self.caveats:
+                raise ValueError("an unavailable answer has a caveat describing the failure")
+        return self
