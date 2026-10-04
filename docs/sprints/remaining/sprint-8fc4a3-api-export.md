@@ -23,4 +23,4 @@ Serves `/dossier`, `/portfolio`, `/parcels` and `/export` exactly as the spec's 
 - In Phase 0, `/parcels` and `/portfolio` need the live parcel source and return 503 without it. Only `/dossier` falls back to the cache; the demo's pre-flight covers the other two.
 
 **Watch**
-- (leg b) The CSV writer formats each float by its resolved unit and each integer as its digits (D3).
+- (leg b) The CSV writer formats each number by its resolved unit, and each integer with no unit as its digits (D3).

@@ -40,7 +40,10 @@ Applied to `rule` text and to CSV cells. JSON carries full precision.
 | `usd_per_acre` | Whole dollars |
 
 - No format uses thousands separators.
-- A float renders by its unit. Parcel fields declare theirs in the Parcel table, `value` takes its layer's `units`, and each `detail` key declares its unit in its layer's Documented keys. The projection loader looks up the unit of every exported float path at startup. A float path with no unit stops startup.
+- A number with a unit renders by its unit, integer or float: `pass_max_pct` `5` renders `5.0`, and `format_number(0, "fraction")` renders `0.000`.
+- An integer with no unit renders as its digits.
+- A float with no unit has no format, and rendering one raises.
+- Parcel fields declare their units in the Parcel table, `value` takes its layer's `units`, and each `detail` key declares its unit in its layer's Documented keys. The projection loader looks up the unit of every exported float path at startup. A float path with no unit stops startup.
 - In `rule` text, a value never renders equal to a threshold it doesn't equal. A threshold here is any threshold in the layer's verdict rule, printed or not, including a constant `0`. When a value would, every value and threshold in the string gains decimals together, one at a time, until none does. ε and constants keep their own formats. CSV cells keep the fixed formats.
 - Rounding is half away from zero, on the value's shortest decimal form, the one Python's `repr` prints. `0.15` m renders as `0.2`, `2.25` percent as `2.3`, and a `usd_per_acre` of `1494.5` as `1495`.
 - A value that rounds to zero renders without a minus sign: `-0.04` m is `0.0`.
