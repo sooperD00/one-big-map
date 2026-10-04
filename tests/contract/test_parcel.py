@@ -1,0 +1,284 @@
+import json
+
+import pytest
+from pydantic import ValidationError
+
+from onebigmap.contract.parcel import MailAddress, Parcel, ParcelId
+
+
+def load(record: dict) -> Parcel:
+    return Parcel.model_validate_json(json.dumps(record))
+
+
+def rejects(record: dict, match: str | None = None) -> None:
+    with pytest.raises(ValidationError, match=match):
+        load(record)
+
+
+def test_a_valid_parcel_round_trips(parcel_json):
+    parcel = load(parcel_json)
+    assert json.loads(parcel.model_dump_json()) == parcel_json
+
+
+def test_parcel_id_is_the_pair(parcel_json):
+    parcel = load(parcel_json)
+    assert parcel.parcel_id == ParcelId("04013", "50385011")
+    assert parcel.parcel_id == ("04013", "50385011")
+
+
+def test_optional_fields_may_be_omitted(parcel_json):
+    for key in (
+        "assessor_acres",
+        "owner_name_raw",
+        "owner_name_normalized",
+        "mail_address",
+        "jurisdiction",
+        "zoning",
+        "plss",
+        "last_sale_date",
+        "last_sale_price",
+        "last_sale_deed_id",
+    ):
+        del parcel_json[key]
+    parcel = load(parcel_json)
+    assert parcel.assessor_acres is None and parcel.mail_address is None
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "county_fips",
+        "apn_normalized",
+        "apn_raw",
+        "geometry",
+        "computed_acres",
+        "owner_norm_version",
+        "owner_redacted",
+        "source_name",
+        "source_fetched_at",
+    ],
+)
+def test_required_fields_are_required(parcel_json, key):
+    del parcel_json[key]
+    rejects(parcel_json, "Field required")
+
+
+def test_unknown_keys_are_rejected(parcel_json):
+    parcel_json["acreage"] = 640.0
+    rejects(parcel_json, "Extra inputs")
+
+
+# Parcel identity
+
+
+@pytest.mark.parametrize("fips", ["4013", "040130", "O4013", 4013])
+def test_county_fips_is_five_digits(parcel_json, fips):
+    parcel_json["county_fips"] = fips
+    rejects(parcel_json)
+
+
+@pytest.mark.parametrize("apn", ["503-85-011", "10109018a", "503 85 011", ""])
+def test_apn_normalized_is_uppercase_letters_and_digits(parcel_json, apn):
+    parcel_json["apn_normalized"] = apn
+    rejects(parcel_json)
+
+
+def test_apn_normalized_takes_a_split_letter(parcel_json):
+    parcel_json["apn_normalized"] = "10109018A"
+    assert load(parcel_json).apn_normalized == "10109018A"
+
+
+# Conventions: absent values are null, never "" and never whitespace only
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "apn_raw",
+        "owner_name_raw",
+        "owner_name_normalized",
+        "jurisdiction",
+        "zoning",
+        "plss",
+        "last_sale_deed_id",
+    ],
+)
+@pytest.mark.parametrize("blank", ["", "   "])
+def test_blank_strings_are_rejected(parcel_json, key, blank):
+    parcel_json[key] = blank
+    rejects(parcel_json)
+
+
+def test_owner_name_raw_keeps_its_spacing(parcel_json):
+    # "Unmodified": a name with content is never stripped.
+    parcel_json["owner_name_raw"] = " DOUGLAS RANCH LAND COMPANY LLC "
+    assert load(parcel_json).owner_name_raw == " DOUGLAS RANCH LAND COMPANY LLC "
+
+
+def test_source_fetched_at_must_be_utc(parcel_json):
+    parcel_json["source_fetched_at"] = "2026-09-30T19:04:11"
+    rejects(parcel_json, "naive")
+
+
+# Types stay what the spec says they are
+
+
+def test_owner_redacted_is_a_bool_not_a_string(parcel_json):
+    parcel_json["owner_redacted"] = "false"
+    rejects(parcel_json)
+
+
+@pytest.mark.parametrize("price", [1500000.5, "1500000", True])
+def test_last_sale_price_is_an_int(parcel_json, price):
+    parcel_json["last_sale_price"] = price
+    rejects(parcel_json)
+
+
+def test_computed_acres_rejects_a_string(parcel_json):
+    parcel_json["computed_acres"] = "640.48"
+    rejects(parcel_json)
+
+
+@pytest.mark.parametrize("name", ["maricopa", "Maricopa@1"])
+def test_source_name_is_name_at_version(parcel_json, name):
+    parcel_json["source_name"] = name
+    rejects(parcel_json)
+
+
+def test_owner_norm_version_is_name_at_version(parcel_json):
+    parcel_json["owner_norm_version"] = "1"
+    rejects(parcel_json)
+
+
+# Owners
+
+
+def test_a_redacted_owner_has_no_normalized_name(parcel_json):
+    parcel_json["owner_redacted"] = True
+    rejects(parcel_json, "redacted")
+
+
+def test_a_blank_owner_has_no_normalized_name(parcel_json):
+    parcel_json["owner_name_raw"] = None
+    rejects(parcel_json, "blank")
+
+
+def test_a_redacted_owner_may_keep_its_raw_text(parcel_json):
+    parcel_json["owner_redacted"] = True
+    parcel_json["owner_name_raw"] = "REDACTED"
+    parcel_json["owner_name_normalized"] = None
+    assert load(parcel_json).owner_name_normalized is None
+
+
+# Geometry: GeoJSON Polygon or MultiPolygon, CRS84, 2D
+
+
+def test_multipolygon_is_accepted(parcel_json):
+    ring = parcel_json["geometry"]["coordinates"][0]
+    parcel_json["geometry"] = {"type": "MultiPolygon", "coordinates": [[ring], [ring]]}
+    assert load(parcel_json).geometry.type == "MultiPolygon"
+
+
+def test_integer_coordinates_are_accepted(parcel_json):
+    parcel_json["geometry"]["coordinates"] = [
+        [[-112, 33], [-111, 33], [-111, 34], [-112, 33]]
+    ]
+    assert load(parcel_json).geometry.coordinates[0][0] == (-112.0, 33.0)
+
+
+def test_clockwise_rings_are_accepted(parcel_json):
+    parcel_json["geometry"]["coordinates"] = [
+        list(reversed(parcel_json["geometry"]["coordinates"][0]))
+    ]
+    load(parcel_json)
+
+
+def test_a_self_intersecting_ring_is_accepted(parcel_json):
+    bowtie = [[-112.6, 33.4], [-112.59, 33.41], [-112.59, 33.4], [-112.6, 33.41], [-112.6, 33.4]]
+    parcel_json["geometry"]["coordinates"] = [bowtie]
+    load(parcel_json)
+
+
+@pytest.mark.parametrize(
+    "geometry",
+    [
+        {"type": "Point", "coordinates": [-112.6, 33.4]},
+        {"type": "LineString", "coordinates": [[-112.6, 33.4], [-112.5, 33.4]]},
+        {"type": "Polygon", "coordinates": []},
+        {"type": "MultiPolygon", "coordinates": []},
+        {"type": "MultiPolygon", "coordinates": [[]]},
+    ],
+    ids=["point", "linestring", "polygon-no-rings", "multi-no-polygons", "multi-empty-polygon"],
+)
+def test_other_geometries_are_rejected(parcel_json, geometry):
+    parcel_json["geometry"] = geometry
+    rejects(parcel_json)
+
+
+def test_a_z_coordinate_is_rejected(parcel_json):
+    parcel_json["geometry"]["coordinates"][0][0] = [-112.60, 33.40, 300.0]
+    parcel_json["geometry"]["coordinates"][0][-1] = [-112.60, 33.40, 300.0]
+    rejects(parcel_json)
+
+
+def test_an_open_ring_is_rejected(parcel_json):
+    parcel_json["geometry"]["coordinates"][0][-1] = [-112.61, 33.40]
+    rejects(parcel_json, "ring")
+
+
+def test_a_ring_of_three_positions_is_rejected(parcel_json):
+    parcel_json["geometry"]["coordinates"] = [[[-112.6, 33.4], [-112.5, 33.4], [-112.6, 33.4]]]
+    rejects(parcel_json)
+
+
+def test_projected_metres_are_rejected(parcel_json):
+    # EPSG:26949 coordinates where CRS84 belongs.
+    ring = [[213000.0, 270000.0], [214000.0, 270000.0], [214000.0, 271000.0], [213000.0, 270000.0]]
+    parcel_json["geometry"]["coordinates"] = [ring]
+    rejects(parcel_json)
+
+
+def test_swapped_axes_out_of_range_are_rejected(parcel_json):
+    ring = [[33.4, -112.6], [33.4, -112.5], [33.5, -112.5], [33.4, -112.6]]
+    parcel_json["geometry"]["coordinates"] = [ring]
+    rejects(parcel_json)
+
+
+# MailAddress
+
+
+def test_mail_address_collapses_whitespace():
+    address = MailAddress(line1="  100 W  EXAMPLE\tST\nAPT  4 ", city="PHOENIX")
+    assert address.line1 == "100 W EXAMPLE ST APT 4"
+
+
+def test_mail_address_changes_nothing_else():
+    address = MailAddress(line1="100 w Example St.", care_of="c/o  Jane")
+    assert address.line1 == "100 w Example St."
+    assert address.care_of == "c/o Jane"
+
+
+@pytest.mark.parametrize("blank", ["", "   ", "\t\n"])
+def test_mail_address_turns_blank_into_null(blank):
+    assert MailAddress(line2=blank, city="PHOENIX").line2 is None
+
+
+def test_an_all_null_mail_address_is_null_on_the_parcel(parcel_json):
+    parcel_json["mail_address"] = {"line1": " ", "city": "", "state": None}
+    assert load(parcel_json).mail_address is None
+
+
+def test_mail_address_rejects_unknown_keys(parcel_json):
+    parcel_json["mail_address"]["zip"] = "85001"
+    rejects(parcel_json, "Extra inputs")
+
+
+def test_mail_address_rejects_a_number(parcel_json):
+    parcel_json["mail_address"]["postal_code"] = 85001
+    rejects(parcel_json)
+
+
+def test_the_model_is_frozen(parcel_json):
+    parcel = load(parcel_json)
+    with pytest.raises(ValidationError):
+        parcel.apn_raw = "503-85-012"
