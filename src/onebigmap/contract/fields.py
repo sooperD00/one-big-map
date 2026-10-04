@@ -36,15 +36,27 @@ class ContractModel(BaseModel):
     )
 
 
-NonEmptyStr = Annotated[str, StringConstraints(min_length=1)]
+# Blank (empty or whitespace only) is absent, and absent is null. `\S` needs one
+# non-whitespace character anywhere, so " a " passes unchanged.
+NonEmptyStr = Annotated[str, StringConstraints(pattern=r"\S")]
 
-# Not semver: `owner-norm@1` and `maricopa@1` are versions too.
-# Not `\d`. Be explicit with `[0-9]` because Python and Rust regex 
+# The interface spec's `name@version` grammar (Conventions). Not semver: `owner-norm@1`
+# and `maricopa@1` are versions too.
+# Not `\d`. Be explicit with `[0-9]` because Python and Rust regex
 # match any Unicode digit, including Arabic-Indic and Devanagari digits.
-# `^…$` anchors are required: Pydantic regex searches anywhere in a string.
-NameAtVersion = Annotated[
-    str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]*@[A-Za-z0-9.\-]+$")
-]
+# `^…$` anchors are required: Pydantic regex searches anywhere in a string. With
+# Python's `re`, use `fullmatch`, because there `$` also matches before a trailing
+# newline.
+_NAME = r"[a-z0-9]+(?:[-_][a-z0-9]+)*"
+_VERSION = r"[A-Za-z0-9]+(?:[.+-][A-Za-z0-9]+)*"
+
+NAME_PATTERN = rf"^{_NAME}$"
+"""The name half alone: region ids, projection names and layer keys."""
+
+NAME_AT_VERSION_PATTERN = rf"^{_NAME}@{_VERSION}$"
+"""The whole grammar, as the spec writes it."""
+
+NameAtVersion = Annotated[str, StringConstraints(pattern=NAME_AT_VERSION_PATTERN)]
 
 CountyFips = Annotated[str, StringConstraints(pattern=r"^[0-9]{5}$")]
 

@@ -1,9 +1,12 @@
+import re
 from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 from pydantic import ValidationError
 
 from onebigmap.contract.fields import (
+    NAME_AT_VERSION_PATTERN,
+    NAME_PATTERN,
     ContractModel,
     NameAtVersion,
     NonEmptyStr,
@@ -71,23 +74,45 @@ def test_utc_now_is_aware_utc_in_whole_seconds():
     assert Stamp(at=now).at == now
 
 
+# name@version: the spec's grammar (Conventions), with its accept and reject lists.
+
+SPEC_GRAMMAR = r"^[a-z0-9]+(?:[-_][a-z0-9]+)*@[A-Za-z0-9]+(?:[.+-][A-Za-z0-9]+)*$"
+
+
+def test_the_pattern_is_the_specs_grammar():
+    assert NAME_AT_VERSION_PATTERN == SPEC_GRAMMAR
+
+
 @pytest.mark.parametrize(
-    "name", ["owner-norm@1", "maricopa@1", "solar-utility-scale@0.4.0"]
+    "name",
+    [
+        "solar-utility-scale@0.4.0",
+        "owner-norm@1",
+        "maricopa@1",
+        "maricopa_bulk@1",  # underscores, as adapter and layer keys use them
+        "x@1.0.0+ab12",  # + for build data, such as a snapshot hash
+        "maricopa@2026-10-01",
+    ],
 )
-def test_name_at_version_accepts_the_specs_examples(name):
+def test_name_at_version_accepts(name):
     assert Named(name=name).name == name
 
 
 @pytest.mark.parametrize(
     "name",
     [
+        "maricopa@.",  # punctuation-only version
+        "a--b@1",  # doubled hyphen
+        "a-@1",  # trailing hyphen
+        "-maricopa@1",  # leading hyphen
         "Maricopa@1",  # uppercase name
+        "a@1.",  # version ends in punctuation
+        "a@",  # empty version
         "maricopa",  # no version
-        "maricopa@",  # empty version
         "@1",  # empty name
-        "-maricopa@1",  # name starts with a hyphen
         "maricopa@1@2",  # two @
         "maricopa@1 ",  # whitespace
+        "maricopa@1\n",  # Pydantic's Rust regex: $ doesn't match before a newline
         "",
     ],
 )
@@ -96,9 +121,34 @@ def test_name_at_version_rejects(name):
         Named(name=name)
 
 
-def test_empty_string_is_rejected():
+def test_the_pattern_with_pythons_re_needs_fullmatch():
+    # Python's $ matches before a trailing newline; fullmatch doesn't.
+    assert re.match(NAME_AT_VERSION_PATTERN, "maricopa@1\n")
+    assert not re.fullmatch(NAME_AT_VERSION_PATTERN, "maricopa@1\n")
+
+
+@pytest.mark.parametrize("name", ["owner_portfolio", "maricopa-az", "land-screening-v1"])
+def test_the_name_half_accepts_keys_and_ids(name):
+    assert re.fullmatch(NAME_PATTERN, name)
+
+
+@pytest.mark.parametrize("name", ["owner_portfolio@1", "Maricopa", "a__b", ""])
+def test_the_name_half_rejects(name):
+    assert not re.fullmatch(NAME_PATTERN, name)
+
+
+# NonEmptyStr: blank (empty or whitespace only) is rejected; anything else is kept as given
+
+
+@pytest.mark.parametrize("blank", ["", " ", "   ", "\t\n", "\u00a0"])
+def test_a_blank_string_is_rejected(blank):
     with pytest.raises(ValidationError):
-        Text(text="")
+        Text(text=blank)
+
+
+@pytest.mark.parametrize("text", [" a ", "a", "  503-85-011"])
+def test_a_string_with_content_is_kept_unchanged(text):
+    assert Text(text=text).text == text
 
 
 def test_a_plain_str_field_rejects_an_empty_string():
