@@ -164,7 +164,9 @@ Adds the package and everything the adapters and layers import: the contract mod
 - README's tree has no home for the app, region and projection loaders. Put them where the code wants them, and update the tree at handoff.
 - A region is one county: `county_fips: "04013"`, a single quoted string, not a `counties` list (D2).
 - `min_voltage_kv` is an integer. The threshold loader rejects anything else (D8).
-- Check each threshold file's `name` and `version` against the spec's `name@version` grammar when it loads, so a bad name stops startup instead of failing mid-dossier when the first answer is built (D10).
+- Check each threshold file's `name` and `version` against the spec's `name@version` grammar when it loads, so a bad name stops startup instead of failing mid-dossier when the first answer is built (D10). Region ids and projection names use the grammar's name half, `NAME_PATTERN` in `onebigmap.contract.fields`, so check them at load too.
+- The contract's `ContractModel` is strict, and `yaml.safe_load` output validates in Python mode: a list doesn't become a `tuple` (the region `bbox`), and a string doesn't become a `StrEnum` member. If the config models inherit `ContractModel`, type those fields `list[...]` or `Literal[...]`, or load through a JSON round trip; if they don't, say why in leg d's decisions.
+      (Pulled from Housekeeping, 2026-10-03.)
 - The projection file carries `County FIPS` after `APN` (D2). Excel shows `04013` as `4013`. That's display only; the file holds `04013`.
 - The projection loader reads the unit of each exported `parcel.*` float path from the field's metadata (`Parcel.model_fields[name].metadata`), and stops startup on a float path with no unit. Integer paths need no unit (D3). The nullable `assessor_acres` is `Annotated[float | None, Unit.ACRES]`, with the unit outside the union. A loader that unwraps `float | None` itself finds no metadata there, so read `FieldInfo.metadata`, not the inner type.
 
@@ -203,6 +205,8 @@ Adds the package and everything the adapters and layers import: the contract mod
   | interval [0.0004, 0.106] | `sfha_fraction [0.0004, 0.1060] at ε 30.4 m spans flag_max_fraction 0.0200` |
   | the spec's three examples | unchanged |
 - `Layer` declares `statistic` and `units`, and the kinds fill each answer from them. One parametrized test checks every layer's declared pair against the spec's Layer registry table (D4).
+- Build `LayerContext.now` with `onebigmap.contract.utc_now()`. Datetimes in the contract truncate to whole seconds, so a `ctx.now` taken from the clock carries microseconds, and a stub's `fetched_at == ctx.now` fails for a reason nobody will guess.
+      (Pulled from Housekeeping, 2026-10-03.)
 - Documented-key types carry a unit on every float key, as `Annotated[float, Unit.…]`, so the projection loader can resolve it (D3). A nullable key such as `distance_m` ("float or null") is `Annotated[float | None, Unit.METERS]`. Written `Annotated[float, Unit.METERS] | None`, the unit sits inside the union, Pydantic's field metadata comes back empty, and the loader can't find it. Leg a's `test_every_float_field_declares_a_unit` shows the check.
 
 ## Out of Scope

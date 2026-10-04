@@ -77,20 +77,6 @@ Delete this comment when the first item lands. -->
       written into [s-2dd81c] because this session can't read that sprint file. (Raised in
       [s-faab97-a] planning, 2026-10-02.)
 
-- [ ] [h-7b2adc] Leg e of [s-faab97] needs a Watch: "Build `LayerContext.now` with
-      `onebigmap.contract.utc_now()`." Datetimes in the contract truncate to whole seconds,
-      so a `ctx.now` taken from the clock carries microseconds and a stub's
-      `fetched_at == ctx.now` fails for a reason nobody will guess. A planning-agent edit;
-      filed so it doesn't rely on memory. (Raised in [s-faab97-a], 2026-10-02.)
-
-- [ ] [h-db912b] Leg d of [s-faab97] needs a Watch on strict models fed from YAML. The
-      contract's `ContractModel` is strict, and `yaml.safe_load` output validates in Python
-      mode: a list does not become a `tuple` (the region `bbox`), and a string does not
-      become a `StrEnum` member. If the config models inherit `ContractModel`, type those
-      fields `list[...]` or `Literal[...]`, or load through a JSON round trip; if they don't,
-      say why in leg d's decisions. A planning-agent edit. (Raised in [s-faab97-a],
-      2026-10-02.)
-
 - [ ] [h-55b5f7] stack: pydantic — on a strict model, a model-level `mode="wrap"` or
       `mode="before"` validator makes `model_validate_json` validate its input as Python
       objects, even when the validator passes the input through untouched. JSON strings
