@@ -22,6 +22,11 @@ NO_VALUE_VERDICTS = frozenset(
 )
 """Verdicts whose answer carries a null `value`."""
 
+NUMERIC_STATISTICS = frozenset(
+    {Statistic.MEAN, Statistic.MEDIAN, Statistic.MIN, Statistic.SUM, Statistic.FRACTION}
+)
+"""Statistics a number `value` may carry. A string `value` is `categorical`."""
+
 _UNAVAILABLE_METHOD = re.compile(r"request failed: \S+")
 
 
@@ -75,10 +80,23 @@ class LayerAnswer(ContractModel):
     def _rules(self) -> Self:
         if self.verdict in NO_VALUE_VERDICTS and self.value is not None:
             raise ValueError(f"a {self.verdict} answer has a null value")
-        if (self.units is not None) != is_numeric(self.value):
-            raise ValueError("units is set exactly when value is numeric")
-        if (self.statistic is None) != (self.value is None):
-            raise ValueError("statistic is null exactly when value is null")
+        # Each layer declares one (statistic, units) pair; these are the rules that
+        # hold for every layer.
+        if self.value is None:
+            if self.statistic is not None or self.units is not None:
+                raise ValueError("a null value has a null statistic and null units")
+        elif is_numeric(self.value):
+            if self.statistic not in NUMERIC_STATISTICS:
+                raise ValueError(
+                    "a number value has a statistic of mean, median, min, sum or fraction"
+                )
+            if self.units is None:
+                raise ValueError("a number value has units")
+        else:
+            if self.statistic is not Statistic.CATEGORICAL:
+                raise ValueError("a string value has the statistic categorical")
+            if self.units is not None:
+                raise ValueError("a string value has null units")
         if (self.positional_error_basis is None) != (self.positional_error_m is None):
             raise ValueError(
                 "positional_error_basis is null exactly when positional_error_m is null"

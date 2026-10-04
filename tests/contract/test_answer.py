@@ -86,7 +86,45 @@ def test_info_may_carry_a_value(answer_json):
     assert load(answer_json).verdict is Verdict.INFO
 
 
-# units is set exactly when value is numeric
+# value, statistic and units: a number has a numeric statistic and units; a string is
+# categorical with null units; null has both null.
+
+
+@pytest.mark.parametrize(
+    ("value", "statistic", "units"),
+    [
+        (2.3, "mean", "percent"),
+        (1494.96, "median", "usd_per_acre"),
+        (0.0, "min", "m"),
+        (640, "sum", "acres"),
+        (0.03, "fraction", "fraction"),
+        ("BLM", "categorical", None),
+        (None, None, None),
+    ],
+)
+def test_the_specs_pairs_are_accepted(answer_json, value, statistic, units):
+    answer_json.update(value=value, statistic=statistic, units=units)
+    assert load(answer_json).statistic == statistic
+
+
+# The nonsense combinations the review found passing (check C2), and their kin.
+@pytest.mark.parametrize(
+    ("value", "statistic", "units", "match"),
+    [
+        (2.3, "categorical", "percent", "number value has a statistic"),
+        ("AE", "mean", None, "string value has the statistic categorical"),
+        ("AE", "fraction", "fraction", "string value has the statistic categorical"),
+        (2.3, "mean", None, "number value has units"),
+        (2.3, None, "percent", "number value has a statistic"),
+        ("AE", "categorical", "percent", "string value has null units"),
+        (None, "mean", None, "null value"),
+        (None, None, "m", "null value"),
+    ],
+)
+def test_nonsense_combinations_are_rejected(answer_json, value, statistic, units, match):
+    answer_json.update(value=value, statistic=statistic, units=units)
+    rejects(answer_json, match)
+
 
 
 def test_a_numeric_value_needs_units(answer_json):
