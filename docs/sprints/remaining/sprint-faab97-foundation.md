@@ -166,7 +166,7 @@ Adds the package and everything the adapters and layers import: the contract mod
 - `min_voltage_kv` is an integer. The threshold loader rejects anything else (D8).
 - Check each threshold file's `name` and `version` against the spec's `name@version` grammar when it loads, so a bad name stops startup instead of failing mid-dossier when the first answer is built (D10).
 - The projection file carries `County FIPS` after `APN` (D2). Excel shows `04013` as `4013`. That's display only; the file holds `04013`.
-- The projection loader reads the unit of each exported `parcel.*` float path from the Parcel model's annotations, and stops startup on a float path with no unit. Integer paths need no unit (D3).
+- The projection loader reads the unit of each exported `parcel.*` float path from the field's metadata (`Parcel.model_fields[name].metadata`), and stops startup on a float path with no unit. Integer paths need no unit (D3). The nullable `assessor_acres` is `Annotated[float | None, Unit.ACRES]`, with the unit outside the union. A loader that unwraps `float | None` itself finds no metadata there, so read `FieldInfo.metadata`, not the inner type.
 
 ## leg e — layer protocol, ε verdicts, rule text and the two stubs (feature) --- planned
 
@@ -203,7 +203,7 @@ Adds the package and everything the adapters and layers import: the contract mod
   | interval [0.0004, 0.106] | `sfha_fraction [0.0004, 0.1060] at ε 30.4 m spans flag_max_fraction 0.0200` |
   | the spec's three examples | unchanged |
 - `Layer` declares `statistic` and `units`, and the kinds fill each answer from them. One parametrized test checks every layer's declared pair against the spec's Layer registry table (D4).
-- Documented-key types carry a unit on every float key, as `Annotated[float, Unit.…]`, so the projection loader can resolve it (D3).
+- Documented-key types carry a unit on every float key, as `Annotated[float, Unit.…]`, so the projection loader can resolve it (D3). A nullable key such as `distance_m` ("float or null") is `Annotated[float | None, Unit.METERS]`. Written `Annotated[float, Unit.METERS] | None`, the unit sits inside the union, Pydantic's field metadata comes back empty, and the loader can't find it. Leg a's `test_every_float_field_declares_a_unit` shows the check.
 
 ## Out of Scope
 - The ArcGIS REST client, and the region ↔ adapter coverage check → [s-8df673]
