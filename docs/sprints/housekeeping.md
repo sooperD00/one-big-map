@@ -68,15 +68,6 @@ Delete this comment when the first item lands. -->
       each prompt's guard names the replacement rule. (Raised while setting up the first
       coding leg, 2026-10-02.)
 
-- [ ] [h-7c2af2] [s-2dd81c] should carry the Cache rule "A row that fails validation is treated
-      as a miss and refetched" (interface-spec.md, Cache, Rules) as a done-when item with a
-      test. The contract models forbid unknown keys and are strict, so any later field added
-      to LayerAnswer or Parcel (as `stale` was) makes rows written before it fail to load;
-      a cache that raises on them turns a schema change into an outage. Read rows with
-      `model_validate_json`, catch `ValidationError`, and refetch. Filed here rather than
-      written into [s-2dd81c] because this session can't read that sprint file. (Raised in
-      [s-faab97-a] planning, 2026-10-02.)
-
 - [ ] [h-55b5f7] stack: pydantic — on a strict model, a model-level `mode="wrap"` or
       `mode="before"` validator makes `model_validate_json` validate its input as Python
       objects, even when the validator passes the input through untouched. JSON strings
@@ -97,12 +88,6 @@ Delete this comment when the first item lands. -->
       first sync" note rather than adding a new one: pinning isn't enough when the system
       Python has the same minor version.
 
-- [ ] [h-8f03ef] The parcel source port's two behavior tables (nothing found, outside
-      coverage, `SourceUnavailable`, `truncated`) have no tests: [s-faab97-a] tests the
-      port's types and signatures only, since nothing implements it yet. They belong
-      with the first adapter, likely [s-8df673]; whoever plans that sprint checks whether
-      its done-when list covers them and moves this item there if it doesn't. (Raised in
-      [s-faab97-a], 2026-10-02.)
 - [ ] [h-2c3eb1] Lint and format with Ruff. Add `ruff` as a dev dependency and set `[tool.ruff.lint] extend-select = ["I", "UP", "B", "DTZ"]` in `pyproject.toml`, keeping the formatter's defaults. `DTZ` flags naive datetimes such as a bare `datetime.now()`, which the spec forbids (UTC, ending in `Z`). Run `ruff format` once over the tree and commit that alone, then list its hash in `.git-blame-ignore-revs`, so the reformat never shares a diff with a real change. Done when `uv run ruff check` and `uv run ruff format --check` are clean. It waits because leg a is in progress and a reformat would land inside its commits. It lands as the next leg's first commit.
       (Found during [s-faab97-a], 2026-10-03.)
 - [ ] [h-f7478e] Type-check with pyright. Add `pyright` as a dev dependency and run it in its default `standard` mode. `strict` waits, because NumPy and shapely make it noisy. Pyright catches what the leg a review found by hand in D11, a NumPy float passed where a `float` is declared, and it checks Pydantic models with no plugin. It is the engine inside VS Code's Pylance, so the editor and the command line agree. The PyPI package runs pyright's npm build and fetches Node on first run if none is installed. Expect a backlog on leg a's code the first time. Fix each error, or silence it on its line with the rule name and a reason (`# pyright: ignore[reportArgumentType]  # why`), never with a bare `# type: ignore`. Done when `uv run pyright` reports 0 errors. Lands with [h-2c3eb1] in the next leg. Revisit Astral's ty when it reaches 1.0; in beta, its diagnostics can change between any two versions.
