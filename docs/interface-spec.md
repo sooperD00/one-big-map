@@ -95,8 +95,8 @@ Produced by a parcel source adapter. Every adapter produces this shape regardles
 | `apn_normalized` | string | yes | See [Parcel identity](#parcel-identity) |
 | `apn_raw` | string | yes | As the source displays it |
 | `geometry` | GeoJSON Polygon or MultiPolygon | yes | CRS84, 2D. Adapters drop Z and M |
-| `computed_acres` | float | yes | Planar area of `geometry` in the region's measurement CRS. Unit `acres` |
-| `assessor_acres` | float or null | no | The source's own acreage figure. A tax-roll number, not a deed or survey. Unit `acres` |
+| `computed_acres` | float | yes | Planar area of `geometry` in the region's measurement CRS. Unit `acres`. Greater than 0 |
+| `assessor_acres` | float or null | no | The source's own acreage figure. A tax-roll number, not a deed or survey. Unit `acres`. Greater than 0 when present |
 | `owner_name_raw` | string or null | no | Unmodified. Null when the source has none |
 | `owner_name_normalized` | string or null | no | `normalize_owner(owner_name_raw)`. Null when the owner is blank or redacted |
 | `owner_norm_version` | string | yes | The `normalize_owner` version that produced the field above, e.g. `owner-norm@1` |
@@ -129,6 +129,7 @@ The model normalizes each field: runs of whitespace, tabs and newlines included,
 
 - `assessor_acres` and `computed_acres` are both reported and never reconciled.
 - Adapters map a blank source value to null on every nullable field. A record with a blank required field is logged and skipped, like an APN mismatch.
+- A source record whose geometry has zero area is logged and skipped, like an APN mismatch. So `get_by_id` returns `None` for it, and the API answers 404.
 - The `ownership` answer carries a caveat when they differ by more than `acreage_gap_caveat_fraction` of `assessor_acres`.
 - Blank and redacted owners never enter owner matching, and are never filled in from another source.
 

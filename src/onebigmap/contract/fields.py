@@ -12,7 +12,7 @@ the rules built in.
 """
 
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, get_args, get_origin
 
 from pydantic import (
     AfterValidator,
@@ -22,6 +22,9 @@ from pydantic import (
     PlainSerializer,
     StringConstraints,
 )
+from pydantic.fields import FieldInfo
+
+from onebigmap.contract.enums import Unit
 
 
 class ContractModel(BaseModel):
@@ -100,3 +103,25 @@ UtcDatetime = Annotated[
 def utc_now() -> datetime:
     """The current time as the contract stores it: aware UTC, whole seconds."""
     return datetime.now(UTC).replace(microsecond=0)
+
+
+def unit_of(target: FieldInfo | object) -> Unit | None:
+    """The one `Unit` declared on a model field or a bare `Annotated` type, or None.
+
+    Pass a field (`Parcel.model_fields["computed_acres"]`) or a type
+    (`Annotated[float, Field(gt=0), Unit.ACRES]`). The unit is found by type, not by
+    position, because constraints such as `Gt(gt=0)` share the metadata in whatever
+    order they were declared. A type written `Annotated[float, Unit.X] | None` is a
+    union, not an `Annotated`, so its unit is hidden and this returns None: write
+    `Annotated[float | None, Unit.X]`. Two units on one field raise ValueError.
+    """
+    if isinstance(target, FieldInfo):
+        metadata = target.metadata
+    elif get_origin(target) is Annotated:
+        metadata = get_args(target)[1:]
+    else:
+        metadata = []
+    units = [item for item in metadata if isinstance(item, Unit)]
+    if len(units) > 1:
+        raise ValueError(f"more than one unit declared: {units}")
+    return units[0] if units else None

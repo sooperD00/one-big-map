@@ -1,8 +1,9 @@
 import re
 from datetime import UTC, datetime, timedelta, timezone
+from typing import Annotated
 
 import pytest
-from pydantic import ValidationError
+from pydantic import Field, ValidationError
 
 from onebigmap.contract.fields import (
     NAME_AT_VERSION_PATTERN,
@@ -11,8 +12,10 @@ from onebigmap.contract.fields import (
     NameAtVersion,
     NonEmptyStr,
     UtcDatetime,
+    unit_of,
     utc_now,
 )
+from onebigmap.contract.enums import Unit
 
 
 class Stamp(ContractModel):
@@ -161,3 +164,48 @@ def test_the_datetime_rules_appear_in_the_json_schema():
     schema = Stamp.model_json_schema()["properties"]["at"]
     assert schema["format"] == "date-time"
     assert schema["description"] == "UTC, whole seconds, ending in Z (2026-09-30T19:04:11Z)"
+
+
+# unit_of: the one Unit on a field or an Annotated type, found by type, not position.
+
+
+class Measured(ContractModel):
+    unit_first: Annotated[float, Unit.ACRES, Field(gt=0)]
+    unit_last: Annotated[float, Field(gt=0), Unit.METERS]
+    nullable: Annotated[float | None, Field(gt=0), Unit.FRACTION] = None
+    hidden: Annotated[float, Unit.PERCENT] | None = None
+    unitless: float = 1.0
+
+
+@pytest.mark.parametrize(
+    ("field", "unit"),
+    [
+        ("unit_first", Unit.ACRES),
+        ("unit_last", Unit.METERS),
+        ("nullable", Unit.FRACTION),
+        ("unitless", None),
+        ("hidden", None),  # inside a union, the unit is lost: write Annotated[float | None, …]
+    ],
+)
+def test_unit_of_a_field(field, unit):
+    assert unit_of(Measured.model_fields[field]) == unit
+
+
+@pytest.mark.parametrize(
+    ("annotation", "unit"),
+    [
+        (Annotated[float, Unit.ACRES, Field(gt=0)], Unit.ACRES),
+        (Annotated[float, Field(gt=0), Unit.ACRES], Unit.ACRES),
+        (Annotated[float | None, Unit.METERS], Unit.METERS),
+        (Annotated[float, Field(gt=0)], None),
+        (float, None),
+        (Annotated[float, Unit.PERCENT] | None, None),
+    ],
+)
+def test_unit_of_an_annotated_type(annotation, unit):
+    assert unit_of(annotation) == unit
+
+
+def test_two_units_raise():
+    with pytest.raises(ValueError, match="more than one unit"):
+        unit_of(Annotated[float, Unit.ACRES, Unit.METERS])

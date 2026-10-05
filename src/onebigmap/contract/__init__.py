@@ -10,7 +10,7 @@ arrays it uses for tuples. `model_validate` is for Python objects of the right t
 from onebigmap.contract.answer import LayerAnswer
 from onebigmap.contract.dossier import Aggregate, Dossier, count_verdicts, worst_of
 from onebigmap.contract.enums import PositionalErrorBasis, Statistic, Unit, Verdict
-from onebigmap.contract.fields import utc_now
+from onebigmap.contract.fields import unit_of, utc_now
 from onebigmap.contract.formats import format_number
 from onebigmap.contract.geojson import MultiPolygon, Polygon
 from onebigmap.contract.parcel import MailAddress, Parcel, ParcelId
@@ -30,6 +30,7 @@ __all__ = [
     "Verdict",
     "count_verdicts",
     "format_number",
+    "unit_of",
     "utc_now",
     "worst_of",
 ]

@@ -24,6 +24,7 @@ import pytest
 from pydantic import ValidationError
 
 from onebigmap.contract.enums import Unit
+from onebigmap.contract.fields import unit_of
 from onebigmap.contract.parcel import MailAddress, Parcel, ParcelId
 
 
@@ -357,7 +358,8 @@ def test_the_model_is_frozen(parcel_json):
 
 @pytest.mark.parametrize("field", ["computed_acres", "assessor_acres"])
 def test_acreage_fields_declare_acres(field):
-    assert Parcel.model_fields[field].metadata == [Unit.ACRES]
+    """Found by unit_of, by type: the metadata also holds Gt(gt=0)."""
+    assert unit_of(Parcel.model_fields[field]) is Unit.ACRES
 
 
 def _is_a_number(schema: dict) -> bool:
@@ -374,10 +376,35 @@ def test_every_float_field_declares_a_unit():
     floats = [name for name, schema in properties.items() if _is_a_number(schema)]
     assert floats == ["computed_acres", "assessor_acres"]
     for name in floats:
-        assert [m for m in Parcel.model_fields[name].metadata if isinstance(m, Unit)]
+        assert unit_of(Parcel.model_fields[name]) is not None, name
 
 
 def test_the_unit_changes_nothing_on_the_wire(parcel_json):
     parcel = load(parcel_json)
     assert parcel.computed_acres == 640.48 and parcel.assessor_acres == 640.0
     assert json.loads(parcel.model_dump_json())["computed_acres"] == 640.48
+
+
+# Acreage is a divisor (overlap_fraction, acreage_gap_fraction), so it's greater than 0.
+
+
+@pytest.mark.parametrize("key", ["computed_acres", "assessor_acres"])
+@pytest.mark.parametrize("acres", [0.0, 0, -1.0])
+def test_acreage_is_greater_than_zero(parcel_json, key, acres):
+    parcel_json[key] = acres
+    rejects(parcel_json, "greater than 0")
+
+
+def test_assessor_acres_may_still_be_null(parcel_json):
+    parcel_json["assessor_acres"] = None
+    assert load(parcel_json).assessor_acres is None
+
+
+def test_a_zero_area_ring_fails_on_computed_acres(parcel_json):
+    """Four identical points pass geojson.py's shape checks, and measure 0 acres. The
+    adapter skips such a record; if one gets this far, computed_acres stops it."""
+    parcel_json["geometry"]["coordinates"] = [[[-112.6, 33.4]] * 4]
+    parcel_json["computed_acres"] = 0.0
+    with pytest.raises(ValidationError) as caught:
+        load(parcel_json)
+    assert [error["loc"] for error in caught.value.errors()] == [("computed_acres",)]

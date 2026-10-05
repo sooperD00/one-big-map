@@ -28,3 +28,4 @@ Reads Maricopa parcels through the parcel port, with the shared ArcGIS REST clie
 - (leg b) Map a blank source value, empty or whitespace only, to null on every nullable field, and log and skip a record with a blank required field, like an APN mismatch. Put a `"   "` value in the fixtures (D6).
 - (leg b) Check each adapter's name against the spec's `name@version` grammar when adapters register, so a bad name stops startup (D10).
 - (leg b) Test that every fixture parcel's `owner_name_normalized` equals `normalize_owner(owner_name_raw)`. The Parcel model enforces two of the spec's three owner rules: no normalized name when the owner is blank or redacted. The third needs [s-faab97-b]'s `normalize_owner`, which the contract doesn't import.
+- (leg b) Skip a record whose geometry has zero area with a log line, and don't fail the page. The Parcel model rejects `computed_acres` of 0, so such a record can't be built.
