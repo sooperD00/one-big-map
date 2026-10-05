@@ -71,11 +71,11 @@ Adds the package and everything the adapters and layers import: the contract mod
 - [ ] D5: Drop `Statistic.MAX`, `Statistic.COUNT` and `Statistic.BOOLEAN`, and `Unit.USD` and `Unit.COUNT`, with their `_DECIMALS` rows and test rows.
 - [ ] D5: Type `value` as `float | int | NonEmptyStr | None`, so `true` is rejected, and turn the bool-value tests into rejection tests.
 - [ ] D8: Delete `formats.KV`, its `_DECIMALS` row and its test.
-- [ ] D6: Make `NonEmptyStr` `Annotated[str, StringConstraints(pattern=r"\S")]` and type every contract string with it. Test that `""` and `"   "` are rejected and `" a "` is accepted. `detail` stays exempt, and `MailAddress` keeps its own whitespace rule.
+- [x] D6: Make `NonEmptyStr` `Annotated[str, StringConstraints(pattern=r"\S")]` and type every contract string with it. Test that `""` and `"   "` are rejected and `" a "` is accepted. `detail` stays exempt, and `MailAddress` keeps its own whitespace rule.
 - [ ] D10: Replace the `NameAtVersion` pattern with the spec's `name@version` grammar, exported as one constant, with its name half exported too for region ids, projection names and layer keys. Test the spec's accept and reject lists. Anywhere the constant meets Python's `re`, use `fullmatch`: there `$` also matches before a trailing newline.
 - [ ] D11: Keep `detail` as `dict[str, JsonValue]`, which it already is, and test that building an answer rejects `np.float32`, `np.int64`, a `date` and NaN in `detail`.
 - [ ] D4: Enforce in `LayerAnswer`: a number `value` has a statistic of `mean`, `median`, `min`, `sum` or `fraction` and non-null `units`; a string `value` has `categorical` and null `units`; a null `value` has both null. Test each.
-- [ ] D3: Annotate `computed_acres` and `assessor_acres` as `Annotated[float, Unit.ACRES]`, so leg d's projection loader can read their unit.
+- [x] D3: Annotate `computed_acres` and `assessor_acres` as `Annotated[float, Unit.ACRES]`, so leg d's projection loader can read their unit.
 - [ ] D1: Give `format_number` an optional decimals override for leg e's widening renderer. Test that it replaces the unit's decimals and still rounds half away from zero and drops the sign from zero.
 
 ## leg b — APN identity and owner-name normalization (feature) --- planned

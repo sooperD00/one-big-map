@@ -47,22 +47,27 @@ def test_parcel_id_is_the_pair(parcel_json):
     assert parcel.parcel_id == ("04013", "50385011")
 
 
+OPTIONAL = (
+    "assessor_acres",
+    "owner_name_raw",
+    "owner_name_normalized",
+    "mail_address",
+    "jurisdiction",
+    "zoning",
+    "plss",
+    "last_sale_date",
+    "last_sale_price",
+    "last_sale_deed_id",
+)
+
+
 def test_optional_fields_may_be_omitted(parcel_json):
-    for key in (
-        "assessor_acres",
-        "owner_name_raw",
-        "owner_name_normalized",
-        "mail_address",
-        "jurisdiction",
-        "zoning",
-        "plss",
-        "last_sale_date",
-        "last_sale_price",
-        "last_sale_deed_id",
-    ):
+    """Each omitted field reads back as null. Pydantic doesn't validate defaults, so a
+    default of "" would otherwise slip past the "null, never empty" rule."""
+    for key in OPTIONAL:
         del parcel_json[key]
     parcel = load(parcel_json)
-    assert parcel.assessor_acres is None and parcel.mail_address is None
+    assert {key: getattr(parcel, key) for key in OPTIONAL} == dict.fromkeys(OPTIONAL)
 
 
 @pytest.mark.parametrize(
@@ -94,12 +99,15 @@ def test_unknown_keys_are_rejected(parcel_json):
 
 @pytest.mark.parametrize("fips", ["4013", "040130", "O4013", 4013])
 def test_county_fips_is_five_digits(parcel_json, fips):
+    """"4013" is what Excel shows for 04013, "O4013" has a letter O, and the int 4013 is
+    an unquoted YAML value or a careless parse."""
     parcel_json["county_fips"] = fips
     rejects(parcel_json)
 
 
 @pytest.mark.parametrize("apn", ["503-85-011", "10109018a", "503 85 011", ""])
 def test_apn_normalized_is_uppercase_letters_and_digits(parcel_json, apn):
+    """Each case is a raw form. Raw forms belong in apn_raw; leg b normalizes them."""
     parcel_json["apn_normalized"] = apn
     rejects(parcel_json)
 
@@ -137,6 +145,8 @@ def test_owner_name_raw_keeps_its_spacing(parcel_json):
 
 
 def test_source_fetched_at_must_be_utc(parcel_json):
+    """A datetime with no offset is naive: its zone is unknown, so the contract refuses
+    to guess."""
     parcel_json["source_fetched_at"] = "2026-09-30T19:04:11"
     rejects(parcel_json, "naive")
 
@@ -151,12 +161,26 @@ def test_owner_redacted_is_a_bool_not_a_string(parcel_json):
 
 @pytest.mark.parametrize("price", [1500000.5, "1500000", True])
 def test_last_sale_price_is_an_int(parcel_json, price):
+    """True is here because Python's bool is an int. Strict mode refuses it."""
     parcel_json["last_sale_price"] = price
     rejects(parcel_json)
 
 
-def test_computed_acres_rejects_a_string(parcel_json):
-    parcel_json["computed_acres"] = "640.48"
+@pytest.mark.parametrize("key", ["computed_acres", "assessor_acres"])
+def test_acreage_rejects_a_string(parcel_json, key):
+    parcel_json[key] = "640.48"
+    rejects(parcel_json)
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["06/01/2022", 1654041600000, "2022-06-01T00:00:00Z"],
+    ids=["sale-date-text", "epoch-milliseconds", "datetime"],
+)
+def test_last_sale_date_is_a_date(parcel_json, value):
+    """Maricopa's raw SALE_DATE text, a DEED_DATE in epoch milliseconds, and a datetime.
+    The adapter converts each to YYYY-MM-DD; the contract takes only that."""
+    parcel_json["last_sale_date"] = value
     rejects(parcel_json)
 
 
@@ -175,11 +199,15 @@ def test_owner_norm_version_is_name_at_version(parcel_json):
 
 
 def test_a_redacted_owner_has_no_normalized_name(parcel_json):
+    """The fixture keeps its normalized name, so flipping owner_redacted alone breaks the
+    rule."""
     parcel_json["owner_redacted"] = True
     rejects(parcel_json, "redacted")
 
 
 def test_a_blank_owner_has_no_normalized_name(parcel_json):
+    """The fixture keeps its normalized name, so blanking the raw name leaves it with no
+    source."""
     parcel_json["owner_name_raw"] = None
     rejects(parcel_json, "blank")
 
@@ -208,6 +236,8 @@ def test_integer_coordinates_are_accepted(parcel_json):
 
 
 def test_clockwise_rings_are_accepted(parcel_json):
+    """Accepted on purpose; the geometry module repairs it. (See
+    docs/field-guide.md#geometry-geojson-crs84.)"""
     parcel_json["geometry"]["coordinates"] = [
         list(reversed(parcel_json["geometry"]["coordinates"][0]))
     ]
@@ -215,6 +245,8 @@ def test_clockwise_rings_are_accepted(parcel_json):
 
 
 def test_a_self_intersecting_ring_is_accepted(parcel_json):
+    """Accepted on purpose; the geometry module repairs it. (See
+    docs/field-guide.md#geometry-geojson-crs84.)"""
     bowtie = [[-112.6, 33.4], [-112.59, 33.41], [-112.59, 33.4], [-112.6, 33.41], [-112.6, 33.4]]
     parcel_json["geometry"]["coordinates"] = [bowtie]
     load(parcel_json)
@@ -237,6 +269,8 @@ def test_other_geometries_are_rejected(parcel_json, geometry):
 
 
 def test_a_z_coordinate_is_rejected(parcel_json):
+    """The first and last positions change together, so the ring stays closed and the
+    open-ring rule can't fire instead."""
     parcel_json["geometry"]["coordinates"][0][0] = [-112.60, 33.40, 300.0]
     parcel_json["geometry"]["coordinates"][0][-1] = [-112.60, 33.40, 300.0]
     rejects(parcel_json)
@@ -260,6 +294,7 @@ def test_projected_metres_are_rejected(parcel_json):
 
 
 def test_swapped_axes_out_of_range_are_rejected(parcel_json):
+    """Catches a swap only west of 90°W. See [t-8d530b]."""
     ring = [[33.4, -112.6], [33.4, -112.5], [33.5, -112.5], [33.4, -112.6]]
     parcel_json["geometry"]["coordinates"] = [ring]
     rejects(parcel_json)
@@ -309,6 +344,8 @@ def test_mail_address_rejects_a_number(parcel_json):
 
 
 def test_the_model_is_frozen(parcel_json):
+    """Pydantic raises ValidationError, not AttributeError, on assignment to a frozen
+    model."""
     parcel = load(parcel_json)
     with pytest.raises(ValidationError):
         parcel.apn_raw = "503-85-012"
@@ -323,12 +360,18 @@ def test_acreage_fields_declare_acres(field):
     assert Parcel.model_fields[field].metadata == [Unit.ACRES]
 
 
+def _is_a_number(schema: dict) -> bool:
+    if schema.get("type") == "number":
+        return True
+    return any(_is_a_number(option) for option in schema.get("anyOf", []))
+
+
 def test_every_float_field_declares_a_unit():
-    floats = [
-        name
-        for name, info in Parcel.model_fields.items()
-        if info.annotation in (float, float | None)
-    ]
+    """Floats are found from the JSON schema, not the annotation. A field written
+    `Annotated[float, Unit.X] | None` has an annotation that isn't `float | None`, so an
+    annotation check would skip it, and pass with its unit lost."""
+    properties = Parcel.model_json_schema()["properties"]
+    floats = [name for name, schema in properties.items() if _is_a_number(schema)]
     assert floats == ["computed_acres", "assessor_acres"]
     for name in floats:
         assert [m for m in Parcel.model_fields[name].metadata if isinstance(m, Unit)]
