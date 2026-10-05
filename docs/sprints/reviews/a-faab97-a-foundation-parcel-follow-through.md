@@ -1,16 +1,18 @@
 ## parcel.py review: follow-through (answers)
 
 Answers to `r-faab97-a-foundation-parcel-follow-through.md`, 2026-10-05. The suite is 337
-passed after these fixes (333 before). `parcel.py` is unchanged: every code change waits on
-decision #1.
+passed after these fixes (333 before). `parcel.py` was unchanged until decision #1.
+
+**Update, 2026-10-05:** the maintainer decided #1 (yes) and #5 (add it). Both are built:
+f80de8f for zero acres and `unit_of()`, and the spec-table test after it. The suite is 368 passed.
 
 ## parcel.py, test_parcel.py
 
 ### 1. Zero acres pass the contract (decide before leg c)
 - [x] Confirm the spec divides by both acreages. It does: `overlap_fraction` is "Overlapping area ÷ parcel area" (Overlap keys), and `acreage_gap_fraction` is "the absolute acreage difference ÷ `assessor_acres`" (`ownership`, Documented keys). One nuance: `overlap_fraction` divides by the geometry's area in the measurement CRS, which is what `computed_acres` reports, not by the field itself.
 - [x] Note the degenerate ring. Checked: a Polygon whose ring is four identical points validates.
-- [ ] Decide: the spec edit making both acreages > 0. **Waiting on the maintainer.** Nothing is built.
-- [ ] If yes: tell leg d's projection loader to find the unit by type (`isinstance(m, Unit)`), not by position. Not done, because it's conditional. Leg d's existing Watch says to read `FieldInfo.metadata` but not how to search it, so this sentence is worth adding either way.
+- [x] Decide: yes, both acreages > 0 (maintainer, 2026-10-05). The spec's Parcel table says "Greater than 0" for `computed_acres` and "Greater than 0 when present" for `assessor_acres`. Parcel Rules gains: "A source record whose geometry has zero area is logged and skipped, like an APN mismatch. So `get_by_id` returns `None` for it, and the API answers 404."
+- [x] If yes: leg d's units Watch now says "The projection loader gets units from `contract.unit_of()`, never by metadata position." `unit_of()` is new in `fields.py` and exported from `onebigmap.contract`: it finds the one `Unit` by `isinstance` in a field's metadata or a bare `Annotated` type's arguments, returns None without one, and raises on two. s-8df673 leg b's Watch: skip zero-area records with a log line, and don't fail the page.
 
 ### 2. Tick D3
 - [x] Ticked the D3 follow-up in s-faab97.
@@ -29,9 +31,9 @@ decision #1.
 - [x] s-faab97 D6: ticked, after checking `answer.py` and `dossier.py`. Every free-text string is `NonEmptyStr`; `layer` and the Aggregate's keys are `LayerKey`, and `threshold_set` is `NameAtVersion`, both of which need content. `detail` is the only plain `str`, and it's exempt by design.
 
 ### 1. Decide zero acres
-- [ ] Decide. **Waiting on the maintainer.**
-- [ ] If yes: `Field(gt=0)` beside `Unit.ACRES` on both fields, with tests that 0 is rejected for both and null still passes for `assessor_acres`. Not built.
-- [ ] If yes: change `test_acreage_fields_declare_acres` to check that `Unit.ACRES` is among the metadata. Not built; it compares the whole list today, so `gt=0` will break it until this changes.
+- [x] Decide: yes (maintainer, 2026-10-05).
+- [x] `Field(gt=0)` beside `Unit.ACRES` on both fields. Tests: `0.0`, `0` and `-1.0` rejected on both; null still passes on `assessor_acres`; the four-identical-points ring with `computed_acres` 0 fails, with the only error on `computed_acres`.
+- [x] `test_acreage_fields_declare_acres` checks `unit_of(field) is Unit.ACRES`. It broke on `gt=0`, as predicted, before the change. `test_every_float_field_declares_a_unit` uses `unit_of` too. `test_fields.py` tests `unit_of` with the unit declared before and after `Field(gt=0)`, on a nullable field, on a field with no unit, on the hidden `| None` form (None), on bare `Annotated` types, and with two units (raises).
 
 ### 2. The unit detector misses the mistake its own comment warns about
 - [x] `test_every_float_field_declares_a_unit` finds floats from the JSON schema (`"type": "number"`, directly or inside `anyOf`). It has a docstring saying why.
@@ -47,7 +49,7 @@ decision #1.
 
 ### 5. Is the spec-table check a committed test?
 - [x] Ran `git grep --untracked -n 'interface-spec' -- ':/tests'`. No hit: the Landed note's table check ran once in a scratch script, and nothing in the suite guards against spec drift.
-- [ ] Decide whether to commit it as a test. **Waiting on the maintainer.** My recommendation: yes. It's about 25 lines, it reads the five field tables from `docs/interface-spec.md`, and it would have caught any of this leg's spec edits that the models missed. The one cost is that a test reading a doc fails when the doc's table format changes.
+- [x] Decide: yes (maintainer, 2026-10-05). Added `tests/contract/test_spec_tables.py`. It reads the five field tables (Parcel, MailAddress, LayerAnswer, Dossier, Aggregate) and checks, per model: the JSON names match, including the Dossier's computed fields and not its input-only ones; a spec type with "or null" accepts None and one without doesn't; and the Parcel table's Required column matches the model. 11 tests. Checked against four drifted copies of the spec (a renamed field, `assessor_acres` made non-null, `zoning` made required, `stale` removed): each one fails.
 
 ### Already tracked
 - [x] D10: the `name@version` grammar tests landed with the D10 follow-up (19f7c1d, 2334a66).
