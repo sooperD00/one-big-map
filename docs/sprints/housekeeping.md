@@ -107,3 +107,4 @@ Delete this comment when the first item lands. -->
             and ADR text goes through the planning agent.
       - [ ] Add a "Reflection" section to the kit handbook. The template ships in the kit;
             the prompt lives with your private prompts.
+- [ ] [h-] kit: define a new `Kind`: models / contracts. See DEVLOG/sizing-appetite-modeling-and-design-gating-20261005.txt.
