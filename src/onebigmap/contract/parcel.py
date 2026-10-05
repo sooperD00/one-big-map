@@ -1,4 +1,10 @@
-"""The Parcel object, MailAddress and parcel identity (interface spec)."""
+"""The Parcel object, MailAddress and parcel identity (interface spec).
+
+Beacuse Python never enforces type hints. Pydantic reads them and enforces 
+them, but only inside models.
+
+(See docs/field-guide.md#parcels-assessor-data.)
+"""
 
 from datetime import date
 from typing import Annotated, NamedTuple, Self
@@ -18,7 +24,9 @@ from onebigmap.contract.geojson import Geometry
 
 
 class ParcelId(NamedTuple):
-    """`(county_fips, apn_normalized)`. Serializes as a two-element JSON array."""
+    """`(county_fips, apn_normalized)`. Serializes as a two-element JSON array.
+        APNs repeat across counties, so the ID is the pair (county_fips, apn_normalized)
+    """
 
     county_fips: CountyFips
     apn_normalized: ApnNormalized
@@ -35,7 +43,7 @@ AddressPart = Annotated[str | None, BeforeValidator(_collapse_whitespace)]
 
 class MailAddress(ContractModel):
     """Each part has whitespace runs collapsed, its ends stripped, and "" made null.
-
+    An address is never a join key, so it needs no raw copy.
     Nothing else changes: no case changes and no abbreviation expansion.
     """
 
@@ -49,6 +57,8 @@ class MailAddress(ContractModel):
 
 
 class Parcel(ContractModel):
+    """APN and owner will be join keys, so they keep raw/normalized pairs:
+    raw for display, normalized for joins"""
     county_fips: CountyFips
     apn_normalized: ApnNormalized
     apn_raw: NonEmptyStr
@@ -71,17 +81,23 @@ class Parcel(ContractModel):
     source_name: NameAtVersion
     source_fetched_at: UtcDatetime
 
+    # Not a field: built from the two stored fields on each read, so it never drifts.
+    # Computed each time you read it. Not stored and not in the JSON. A "formula" column.
     @property
     def parcel_id(self) -> ParcelId:
         return ParcelId(self.county_fips, self.apn_normalized)
 
+    # A rule on one field, run while the Parcel is still being built. (no `self` yet)
+    # An object can't turn itself into null, only its parent can
     @field_validator("mail_address")
     @classmethod
     def _all_null_address_is_null(cls, value: MailAddress | None) -> MailAddress | None:
         if value is not None and not any(value.model_dump().values()):
             return None
         return value
-
+    
+    # A rule across fields, run after every field passes.
+    # It gets the finished Parcel as self and returns it
     @model_validator(mode="after")
     def _blank_or_redacted_owner_has_no_normalized_name(self) -> Self:
         if self.owner_name_normalized is not None:

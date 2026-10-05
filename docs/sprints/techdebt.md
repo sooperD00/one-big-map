@@ -32,3 +32,10 @@ IDs are identity, not order: nothing here is renumbered, and the count is what m
       it. Bulk downloads take axis order from each file's `.prj`, so check those per parcel
       at runtime too. Point the field guide's Geometry section at the guard. (Found in the
       geojson.py review, 2026-10-03.)
+- [ ] [t-ac0171] Log upstream field drift in parcel adapters. Extra keys can't reach a Parcel:
+      adapters request an explicit `outFields` list and map fields by name, and the contract
+      rejects an extra key loudly. The quiet failure is a mapped field that comes back empty
+      for every record after an upstream change, which the adapter maps to null without
+      complaint. Worth doing before a second county or a long-running deployment: count nulls
+      per mapped field per page in the adapter, and log a warning when a usually-filled field
+      is null across a whole page. (Raised in the test_parcel.py review, 2026-10-05.)

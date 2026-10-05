@@ -1,3 +1,23 @@
+"""Contract tests for the Parcel object (interface spec, The Parcel object).
+
+This file tests the contract only. Every test starts from the valid `parcel_json`
+fixture in conftest.py, changes one thing, and checks that Parcel accepts or
+rejects the result. Because the baseline is valid, any error comes from the one
+change, so most rejection tests don't match a message.
+
+Fetching and cleaning are tested elsewhere. Adapters ([s-8df673]) turn upstream
+records into this shape, and leg b normalizes APNs and owner names. Here a
+malformed value is rejected, not repaired. MailAddress is the one model that
+normalizes, because the spec says so.
+
+`load` reads a record the way production does, from JSON text with
+`model_validate_json`. `rejects` asserts that loading raises. pytest runs only
+functions named test_*, so neither helper is a test.
+
+The required and optional field lists restate the spec on purpose. A list read
+from the model would pass whatever the model says.
+"""
+
 import json
 
 import pytest

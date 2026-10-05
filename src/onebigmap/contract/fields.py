@@ -1,10 +1,14 @@
 """The base model and field types every contract model shares.
 
-This file is turns conventions into a types, so a field can't break a rule by accident.
+This file turns conventions into a types, so a field can't break a rule by accident.
 
 These carry the interface spec's Conventions: absent values are null and never "",
 datetimes are UTC in whole seconds ending in Z, and `name@version` strings share one
 pattern.
+
+Fields are "columns." A field is name + type + nullability + default + rules.
+fields.py is like SQL's CREATE DOMAIN: a library of reusable column types with
+the rules built in.
 """
 
 from datetime import UTC, datetime

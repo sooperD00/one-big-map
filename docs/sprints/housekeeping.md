@@ -84,4 +84,26 @@ Delete this comment when the first item lands. -->
  the rule and give a reason. init adds it with --with python-checks. Tool facts
  versions, the ty 1.0 Recheck, pyright fetching Node) go in stack-notes, not the ADR.
  (Raised during [s-faab97-a], 2026-10-03.)
-
+- [ ] [h-7617ad] kit: Decide at kit review whether ADR-NNN's review files (r-/a- pairs, C/F/D IDs, docs/sprints/reviews/) belong in sprinter-kit as a standard ADR. (Raised while closing the contract review, 2026-10-05.)
+- [ ] [h-317d79] kit: Capture how ADR files should be named: Name the topic, not the verdict. For example, if a later ADR moves the files somewhere else, `review-files` still describes it. `tracked-review-files` would then be wrong.
+- [ ] [h-f44ef7] kit: Ship template docs/ESSAY.md and docs/field-guide.md with setup, each opening with one line on what goes in it. ESSAY.md: the argument this project makes (what people assume about the problem, what's true instead, and how the design follows). field-guide.md: domain terms, how they relate, and where they bite. (Raised 2026-10-05.)
+- [ ] [h-6c1d2c] kit: define and document an agent reflection process, with its own prompt
+      and output template. Today's case: a coding agent wrote weak tests, reflected on
+      them, and proposed text for a test-writing ADR. The loop works, but it runs ad hoc,
+      and its output lands wherever the chat happens to end. (Raised during leg review,
+      2026-10-05.)
+      - [ ] Decide the read scope first. A reflect pass needs your execution record
+            (DEVLOG, completed legs), and no agent reads those today. Write the exception
+            down, with the reason. Hand reflect its inputs through a reading list, so the
+            read guard stays as written.
+      - [ ] Name the two triggers: in-leg (a review finding the agent should explain) and
+            batch (the later reflect agent, run across r-/a- review pairs at kit review).
+      - [ ] Write the template. Each finding gets one entry: what happened, evidence (file
+            + leg id), why it happened, proposed change, destination, and a verdict slot
+            that only you fill (accept / reject / defer).
+      - [ ] Fix the destination list: ADR, prompt, hook, script, stack-notes, field guide,
+            kit. A finding with no destination goes to learnings, not the process.
+      - [ ] Write the prompt. It proposes and never edits. You route the accepted entries,
+            and ADR text goes through the planning agent.
+      - [ ] Add a "Reflection" section to the kit handbook. The template ships in the kit;
+            the prompt lives with your private prompts.

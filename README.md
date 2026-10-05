@@ -18,7 +18,13 @@ Three commitments hold that shape:
 2. **The parcel source is a plug.** The engine takes parcel geometry as input and never owns the source. Adopting this service does not mean re-buying data an organization already licenses.
 3. **Judgment lives in versioned config.** What counts as too steep belongs to a land analyst, not to a function. Thresholds sit in YAML, each rule tagged with how confident it is, and every verdict records which version produced it.
 
-The design problem underneath all three: these layers were compiled from different surveys, at different dates, at different resolutions, and they disagree about where things are. Overlaying them without tracking the disagreement produces answers that look precise and are not.
+The design problem underneath all three: these layers were compiled from different surveys, at different dates, at different resolutions, and they disagree about where things are. Overlaying them without tracking the disagreement produces answers that look precise and are not. [The essay](docs/ESSAY.md) works through that argument with numbers from the demo parcel.
+
+## Where it fits
+
+ArcGIS is the platform underneath, not the alternative. The Maricopa adapter reads the Assessor's ArcGIS REST service, most of the federal layers arrive the same way, and the service's GeoJSON loads into an ArcGIS Enterprise portal. ArcGIS doesn't hold the screening procedure: which layers to pull for a parcel, how to measure each one, which thresholds apply, and how much positional error each number carries. An analyst works through that procedure by hand today. This service encodes it, with the rules in versioned config where the analyst can read and change them.
+
+Commercial siting platforms sell this kind of screening as a subscription, with national coverage and a hosted interface. This service is for a team that wants the screening logic in its own repository: thresholds its analysts set, verdicts that show the arithmetic behind them, and parcel data from whichever source the team already trusts.
 
 ## Non-goals
 
@@ -56,6 +62,7 @@ one-big-map/
 ├── data/
 │   └── snapshots/                      # pinned source files, e.g. the HIFLD transmission lines
 ├── docs/
+│   ├── ESSAY.md                        # the argument the design follows from
 │   ├── architecture.svg
 │   ├── design.md                       # why it's shaped this way
 │   ├── implementation-plan.md          # Phase 0 scope, and options that could follow
