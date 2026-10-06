@@ -13,6 +13,7 @@ from onebigmap.contract.fields import (
     NameAtVersion,
     NonEmptyStr,
     UtcDatetime,
+    is_numeric,
     unit_of,
     utc_now,
 )
@@ -175,6 +176,40 @@ def test_the_datetime_rules_appear_in_the_json_schema():
     schema = Stamp.model_json_schema()["properties"]["at"]
     assert schema["format"] == "date-time"
     assert schema["description"] == "UTC, whole seconds, ending in Z (2026-09-30T19:04:11Z)"
+
+
+# is_numeric: the one rule wherever a bool meets a number. It answers for the type, not
+# for finiteness.
+
+
+@pytest.mark.parametrize(
+    ("value", "numeric"),
+    [
+        (1, True),
+        (1.0, True),
+        (float("nan"), True),
+        (True, False),  # a bool is an int in Python
+        (False, False),
+        ("1", False),
+        (None, False),
+    ],
+)
+def test_is_numeric(value, numeric):
+    assert is_numeric(value) is numeric
+
+
+@pytest.mark.parametrize(
+    ("name", "value", "numeric"),
+    [
+        ("float64", 1.5, True),  # subclasses float
+        ("float32", 1.5, False),
+        ("int64", 1, False),
+        ("bool_", True, False),
+    ],
+)
+def test_is_numeric_on_a_numpy_scalar(name, value, numeric):
+    np = pytest.importorskip("numpy")
+    assert is_numeric(getattr(np, name)(value)) is numeric
 
 
 # unit_of: the one Unit on a field or an Annotated type, found by type, not position.

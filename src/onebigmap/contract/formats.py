@@ -7,6 +7,7 @@ import math
 from decimal import ROUND_HALF_UP, Decimal
 
 from onebigmap.contract.enums import Unit
+from onebigmap.contract.fields import is_numeric
 
 _DECIMALS: dict[str, int] = {
     Unit.FRACTION: 3,
@@ -25,7 +26,7 @@ def format_number(value: int | float, unit: str, *, decimals: int | None = None)
     prints a minus sign on zero. `decimals` is for rule text that has to widen at a
     false tie; CSV cells keep the unit's format.
     """
-    if isinstance(value, bool) or not isinstance(value, int | float):
+    if not is_numeric(value):
         raise TypeError(f"not a number: {value!r}")
     if not math.isfinite(value):
         raise ValueError(f"not a finite number: {value!r}")

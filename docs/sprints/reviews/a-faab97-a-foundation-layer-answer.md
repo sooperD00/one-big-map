@@ -194,3 +194,41 @@ Neither is a checklist item.
 - [x] `Number` is gone from `fields.py`. What its comment said, that an int stays an int and a float stays a float, now opens the comment on `PositiveNumber`.
   - Checked: nothing in `src` or `tests` names it. In `docs` only this file and the checklist's F24 do, as history.
 - Suite: `450 passed`. The two new passes are the schema test's cases.
+
+## TURN 6: D13, D16 and three small fixes (2026-10-06)
+
+F26 and F27 went in tests first, so each was seen red before its source change turned it green.
+
+- [x] **F26.** `_UNAVAILABLE_METHOD` is `_REQUEST_FAILED`, under a comment saying it is the text of the `method` field on an `unavailable` answer. The pattern is `request failed: [A-Za-z_][A-Za-z0-9_]*`, still used with `fullmatch`. P8 is in the spec's Verdicts section.
+  - Tests: `test_unavailable_needs_the_method_format` gains the four rows. `test_unavailable_names_the_exception_class` accepts `SourceUnavailable` and `TimeoutError`.
+  - With the rows in and the old pattern still there, the four new rows failed and nothing else did: `4 failed, 450 passed`.
+  - expect held: the five rows already there are still rejected, and no existing test broke. `456 passed`.
+- [x] **F27.** D13. A check beside the `stale` rule rejects an `unavailable` answer with `from_cache` true: "an unavailable answer is never served from the cache".
+  - Tests: `test_unavailable_is_never_served_from_the_cache`, an otherwise valid `unavailable` record with `from_cache` true, fresh and stale.
+  - With the tests in and no rule, both failed: `2 failed, 456 passed`.
+  - expect held: no existing test failed. `458 passed`.
+- [x] **F28.** D16. `is_numeric` is in `fields.py`, moved as it was. `answer.py` imports it, and `format_number` uses it: `if not is_numeric(value):`.
+  - Tests in `test_fields.py`: `test_is_numeric` for the seven Python values, and `test_is_numeric_on_a_numpy_scalar` for the four NumPy ones. None was skipped.
+  - run held: the search finds one definition in `fields.py`, an import and a use in `answer.py`, an import and a use in `formats.py`, and the new tests. Nothing else.
+  - `469 passed`. With the move made and no new test, the suite read `458 passed`.
+- [x] **F29.** The `LayerAnswer` docstring gains one sentence, citing `[t-06dd86]`.
+  - expect held: the sentence is true as written. A probe on the model showed assignment raise `frozen_instance`, a blank caveat appended and a NaN put in `detail` with no error, and a changed answer built as a new record with `model_validate`. `t-06dd86` is in `techdebt.md`.
+- [x] **F30.** `rejects` in `test_answer.py` takes `match` as a required argument, under the one-line comment. The helpers in `test_parcel.py` and `test_dossier.py` are as they were.
+  - expect held: no test result changed, `469 passed`. A call with no match raises `TypeError: rejects() missing 1 required positional argument: 'match'`.
+- [x] **End of TURN 6.** `uv run pytest -q`: `469 passed`.
+  - expect held: no failures. The 19 new passes are F26's six cases, F27's two and F28's eleven.
+- **Beyond the checklist:** nine plants, one module served from memory at a time. Unplanted, all 469 pass.
+
+  | Plant | Fails |
+  |---|---|
+  | the pattern back to `\S+` | F26's four new rows |
+  | the pattern takes a dot | the `httpx.ReadTimeout` row |
+  | the pattern takes a leading digit | the `503` row |
+  | `fullmatch` → `match` | three rows: `read timed out`, `ReadTimeout('')` and `httpx.ReadTimeout` |
+  | delete the `raise` of "never served from the cache" | both of F27's cases |
+  | the cache rule only when `stale` | F27's fresh case |
+  | `is_numeric` without its bool check | F28's `True` and `False` rows, and three tests in `test_formats.py`, now that `format_number` shares the guard |
+  | `is_numeric` for floats only | ten tests, F28's `1` row among them |
+  | `format_number` without its guard | the three `test_formats.py` tests that feed it a bool |
+
+- **Seen on the way, not acted on:** F30's comment says never to pass a bare field name, and eleven calls in `test_answer.py` do: `units` three times, `statistic` three times, `positional_error_basis` twice, and `stale`, `method` and `caveat` once each. One of them, `test_dropped_statistics_are_rejected`, is a field's own enum rejecting, which is `rejects_at`'s job. The other ten each have a message with a phrase to match.

@@ -13,7 +13,8 @@ def load(record: dict) -> LayerAnswer:
     return LayerAnswer.model_validate_json(json.dumps(record))
 
 
-def rejects(record: dict, match: str | None = None) -> None:
+# Pass a phrase from the message you expect, never a bare field name.
+def rejects(record: dict, match: str) -> None:
     with pytest.raises(ValidationError, match=match):
         load(record)
 
@@ -426,6 +427,10 @@ def test_unavailable_with_its_method_and_a_caveat_is_accepted(answer_json):
         "Request failed: ReadTimeout",
         "request failed: read timed out",
         "timeout",
+        "request failed: ReadTimeout('')",
+        "request failed: 'features'",
+        "request failed: 503",
+        "request failed: httpx.ReadTimeout",
     ],
 )
 def test_unavailable_needs_the_method_format(answer_json, method):
@@ -434,10 +439,32 @@ def test_unavailable_needs_the_method_format(answer_json, method):
     rejects(answer_json, "method")
 
 
+@pytest.mark.parametrize("error_class", ["SourceUnavailable", "TimeoutError"])
+def test_unavailable_names_the_exception_class(answer_json, error_class):
+    no_value(answer_json, "unavailable")
+    answer_json.update(
+        method=f"request failed: {error_class}",
+        caveats=["slope: the request failed"],
+    )
+    assert load(answer_json).method == f"request failed: {error_class}"
+
+
 def test_unavailable_needs_a_caveat(answer_json):
     no_value(answer_json, "unavailable")
     answer_json.update(method="request failed: ReadTimeout", caveats=[])
     rejects(answer_json, "caveat")
+
+
+@pytest.mark.parametrize("stale", [False, True], ids=["fresh", "stale"])
+def test_unavailable_is_never_served_from_the_cache(answer_json, stale):
+    no_value(answer_json, "unavailable")
+    answer_json.update(
+        method="request failed: ReadTimeout",
+        caveats=["slope: the elevation service timed out"],
+        from_cache=True,
+        stale=stale,
+    )
+    rejects(answer_json, "never served from the cache")
 
 
 # Conventions and types

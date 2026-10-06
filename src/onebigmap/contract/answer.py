@@ -16,6 +16,7 @@ from onebigmap.contract.fields import (
     PositiveNumber,
     UtcDatetime,
     Version,
+    is_numeric,
 )
 from onebigmap.contract.parcel import ParcelId
 
@@ -38,16 +39,17 @@ NUMERIC_STATISTICS = frozenset(
 )
 """Statistics a number `value` may carry. A string `value` is `categorical`."""
 
-_UNAVAILABLE_METHOD = re.compile(r"request failed: \S+")
-
-
-def is_numeric(value: object) -> bool:
-    """True for an int or float. A bool is not numeric, though Python's bool is an int."""
-    return isinstance(value, int | float) and not isinstance(value, bool)
+# The text of the `method` field on an `unavailable` answer. The error class is the
+# exception's class name alone: no module path and no message.
+_REQUEST_FAILED = re.compile(r"request failed: [A-Za-z_][A-Za-z0-9_]*")
 
 
 class LayerAnswer(ContractModel):
-    """What every layer returns. Every key is present; absent values are null."""
+    """What every layer returns. Every key is present; absent values are null.
+
+    Frozen stops assignment to a field, not edits inside `detail` or `caveats`, so a
+    changed answer is a new record built with `model_validate` [t-06dd86].
+    """
 
     layer: LayerKey
     layer_version: Version
@@ -120,6 +122,8 @@ class LayerAnswer(ContractModel):
             )
         if self.stale and not self.from_cache:
             raise ValueError("a stale answer is served from the cache")
+        if self.verdict is Verdict.UNAVAILABLE and self.from_cache:
+            raise ValueError("an unavailable answer is never served from the cache")
         if self.verdict in RULE_VERDICTS and self.rule is None:
             raise ValueError("pass, flag and fail answers carry a rule")
         if self.verdict in NO_RULE_VERDICTS and self.rule is not None:
@@ -127,7 +131,7 @@ class LayerAnswer(ContractModel):
                 "info, unavailable, not_evaluated and not_applicable answers have a null rule"
             )
         if self.verdict is Verdict.UNAVAILABLE:
-            if not _UNAVAILABLE_METHOD.fullmatch(self.method):
+            if not _REQUEST_FAILED.fullmatch(self.method):
                 raise ValueError(
                     "an unavailable answer's method is 'request failed: <error class>'"
                 )

@@ -87,6 +87,11 @@ FileDigest = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{12}$")]
 PositiveNumber = Annotated[int, Field(gt=0)] | Annotated[float, Field(gt=0)]
 
 
+def is_numeric(value: object) -> bool:
+    """True for an int or float. A bool is not numeric, though Python's bool is an int."""
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
 # Two deliberate policies: a non-UTC offset is rejected, because it signals a
 # caller bug; sub-second precision is truncated, because the contract stores
 # whole seconds and dropping it loses nothing a reader needs.
