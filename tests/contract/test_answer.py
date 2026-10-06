@@ -319,6 +319,18 @@ def test_a_positional_error_is_greater_than_zero(answer_json, positional_error_m
     rejects_at(answer_json, "positional_error_m")
 
 
+@pytest.mark.parametrize("key", ["resolution_m", "positional_error_m"])
+def test_the_bound_appears_in_the_json_schema(key):
+    # JSON Schema says "greater than" as exclusiveMinimum. A bound on the int | float
+    # union as a whole comes out as "gt", which JSON Schema doesn't know.
+    schema = LayerAnswer.model_json_schema()["properties"][key]
+    assert schema["anyOf"] == [
+        {"exclusiveMinimum": 0, "type": "integer"},
+        {"exclusiveMinimum": 0, "type": "number"},
+        {"type": "null"},
+    ]
+
+
 # stale only with from_cache
 
 

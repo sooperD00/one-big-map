@@ -81,12 +81,9 @@ ApnNormalized = Annotated[str, StringConstraints(pattern=r"^[A-Z0-9]+$")]
 FileDigest = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{12}$")]
 """The first 12 hex characters of SHA-256 over a threshold or region file's bytes."""
 
-# A spec "number": an int stays an int and a float stays a float.
-Number = int | float
-
-# A number greater than 0. The bound sits on each member, so the JSON Schema says
-# `exclusiveMinimum` for both. On the union it would say `gt`, which JSON Schema
-# doesn't know.
+# A spec "number" greater than 0: an int stays an int and a float stays a float. The
+# bound sits on each member, so the JSON Schema says `exclusiveMinimum` for both. On
+# the union it would say `gt`, which JSON Schema doesn't know.
 PositiveNumber = Annotated[int, Field(gt=0)] | Annotated[float, Field(gt=0)]
 
 

@@ -184,3 +184,13 @@ Neither is a checklist item, and no test was added.
 - **Seen on the way, not acted on.**
   - Moving the bound from each member onto the union, `Annotated[int | float, Field(gt=0)]`, leaves all 448 tests green. Only the JSON Schema changes, and no test reads it. `test_the_datetime_rules_appear_in_the_json_schema` in `test_fields.py` is the precedent for a test that would.
   - `Number` has no user left. `answer.py` was its only importer, and the checklist puts `PositiveNumber` beside it, so it stays.
+
+## Between TURN 5 and TURN 6: two fixes the maintainer ordered (2026-10-06)
+
+Neither is a checklist item.
+
+- [x] `test_the_bound_appears_in_the_json_schema` in `test_answer.py` holds the schema of `resolution_m` and of `positional_error_m` to `exclusiveMinimum: 0` on the integer and on the number.
+  - Checked: with the bound moved onto the union, both cases fail. Before, that plant left all 448 tests green.
+- [x] `Number` is gone from `fields.py`. What its comment said, that an int stays an int and a float stays a float, now opens the comment on `PositiveNumber`.
+  - Checked: nothing in `src` or `tests` names it. In `docs` only this file and the checklist's F24 do, as history.
+- Suite: `450 passed`. The two new passes are the schema test's cases.
