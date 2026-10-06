@@ -39,3 +39,19 @@ IDs are identity, not order: nothing here is renumbered, and the count is what m
       complaint. Worth doing before a second county or a long-running deployment: count nulls
       per mapped field per page in the adapter, and log a warning when a usually-filled field
       is null across a whole page. (Raised in the test_parcel.py review, 2026-10-05.)
+- [ ] [t-b6ac9f] kit: the reviewer and the coder are the same model, so their errors are
+      correlated. A fresh review session removes anchoring on the plan, but not the
+      blind spots the two share from training: a mistake the model makes while writing
+      code is one it is likely to accept while reading it. Today's checks that don't share
+      those blind spots are a human blind read before each file, the spec, and the
+      standing tools (ruff, pyright, the test suite). Learn how much this matters before
+      choosing a fix:
+      - [x] At each COMPARE, record who found each finding: human, the review agent, the 
+      spec, or a tool. -> added to review prompt.
+      - When a bug escapes a leg that was marked done, record which of them could have
+        caught it, and why none did.
+      - After a few legs, decide from that record whether high-stakes legs get a
+        reviewer from a different model, or more checks that use no model at all
+        (property-based tests, mutation testing).
+      Done when the process names what makes a leg high-stakes, and what reviews it.
+      (Raised while designing the review prompt, 2026-10-05.)

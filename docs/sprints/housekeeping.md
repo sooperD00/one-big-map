@@ -108,3 +108,5 @@ Delete this comment when the first item lands. -->
       - [ ] Add a "Reflection" section to the kit handbook. The template ships in the kit;
             the prompt lives with your private prompts.
 - [ ] [h-4cdf4e] kit: define a new `Kind`: models / contracts. See DEVLOG/sizing-appetite-modeling-and-design-gating-20261005.txt.
+- [ ] [h-e48493] move docs/reading into docs/sprints/reading because they all match up with sprints; find references to that location across the .md and .txt files in one-big-map repo and fix the pointers and links.
+- [ ] [h-3a999a] kit: move docs/reading into docs/sprints/reading because they all match up with sprints; find references to that location across the .md and .txt files in one-big-map repo and fix the pointers and links.
