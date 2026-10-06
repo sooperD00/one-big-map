@@ -205,7 +205,7 @@ Nothing here blocks the demo. Each status says what the item must land before.
 
 ### TURN 1: docs
 
-- [ ] **P1.** (check before leg c) Edit the LayerAnswer section of
+- [x] **P1.** (check before leg c) Edit the LayerAnswer section of
       `docs/interface-spec.md`: one new row, four replaced rows, one new bullet, one
       new line in the example. The text is in the two P1 blocks below.
   - New row: put the `layer_version` row straight after the `layer` row.
@@ -216,28 +216,28 @@ Nothing here blocks the demo. Each status says what the item must land before.
   - Example: add `  "layer_version": "1",` straight after `  "layer": "slope",`.
   - expect: the table has 21 rows, and the example has 21 keys.
 
-- [ ] **P2.** (check before leg c) In the same file, under `### Units`, replace the
+- [x] **P2.** (check before leg c) In the same file, under `### Units`, replace the
       table with the P2 block below. It adds a Range column.
   - expect: no test reads this table, so nothing changes in the suite.
 
-- [ ] **P3.** (check before leg c) Edit `docs/sprints/remaining/sprint-faab97-foundation.md`
+- [x] **P3.** (check before leg c) Edit `docs/sprints/remaining/sprint-faab97-foundation.md`
       in three places, from the P3 blocks below.
   - Leg a: paste the Follow-up block after the 2026-10-03 Follow-up list (`:70-79`).
   - Leg c: add the bullet to the end of its Watch list (`:124-129`).
   - Leg e: add the three bullets to the end of its Watch list (`:193-210`).
 
-- [ ] **P4.** (check before leg e) In `docs/interface-spec.md`, in the paragraph that
+- [x] **P4.** (check before leg e) In `docs/interface-spec.md`, in the paragraph that
       starts "**`rule` text.**", paste the P4 sentences before "Numbers follow
       [Number formats](#number-formats)."
   - expect: the paragraph now shows five example strings.
 
-- [ ] **P5.** (check before leg e) Edit the Dossier section of
+- [x] **P5.** (check before leg e) Edit the Dossier section of
       `docs/interface-spec.md`, from the two P5 blocks below.
   - Table: put the two new rows straight after the `threshold_set` row.
   - Example: put the two new lines straight after the `"threshold_set"` line.
   - expect: the table has 9 rows, and the example has 9 keys.
 
-- [ ] **P6.** (check before leg e) Edit `docs/design.md` in two places, from the two
+- [x] **P6.** (check before leg e) Edit `docs/design.md` in two places, from the two
       P6 blocks below. Each block is one new paragraph.
   - Under "### 3. Judgment lives in config, not code", add the first block as its own
     paragraph, after the paragraph that ends "A verdict is reproducible or it is not
@@ -247,12 +247,12 @@ Nothing here blocks the demo. Each status says what the item must land before.
   - No spec edit goes with the CSV sentence. A projection can already name
     `<layer>.threshold_set` or `<layer>.layer_version`.
 
-- [ ] **P7.** (carry forward to [s-2dd81c] and [s-4b092b]) Add the P7 bullets to the
+- [x] **P7.** (carry forward to [s-2dd81c] and [s-4b092b]) Add the P7 bullets to the
       end of each sprint's Watch list:
       `docs/sprints/remaining/sprint-2dd81c-dossier-cache.md` (three bullets) and
       `docs/sprints/remaining/sprint-4b092b-proximity-raster-layers.md` (one).
 
-- [ ] **C9.** (tick a follow-up) Confirm the 2026-10-03 follow-ups landed, then tick
+- [x] **C9.** (tick a follow-up) Confirm the 2026-10-03 follow-ups landed, then tick
       D5 (both lines), D8, D10, D11, D4 and D1 at
       `docs/sprints/remaining/sprint-faab97-foundation.md:71-79`.
   - run: `git grep --untracked -nE '(MAX|COUNT|BOOLEAN|USD) =' -- ':/src/onebigmap/contract/enums.py'`
@@ -271,7 +271,7 @@ Nothing here blocks the demo. Each status says what the item must land before.
     spec's, accept and reject lists, and a `fullmatch` test (D10)
   - look: `tests/contract/test_formats.py:102-134` → expect five `decimals` tests (D1)
 
-- [ ] **P8.** (tick a follow-up) In `docs/interface-spec.md`, under `## Verdicts`,
+- [x] **P8.** (tick a follow-up) In `docs/interface-spec.md`, under `## Verdicts`,
       add this sentence to the end of the bullet that starts "A layer never raises on
       upstream failure": `` `<error class>` is the exception's class name alone, such
       as `ReadTimeout`: no module path and no message. ``
@@ -280,20 +280,20 @@ Nothing here blocks the demo. Each status says what the item must land before.
     change in F26 together if a dotted name such as `httpx.ReadTimeout` should pass.
   - For the agent: if P8 is still here, it stands. Do it.
 
-- [ ] **P9.** (tick a follow-up) Append the four P9 items to
+- [x] **P9.** (tick a follow-up) Append the four P9 items to
       `docs/sprints/housekeeping.md`: three `stack:` notes and one `kit:` item.
   - run first, for each ID: `git grep --untracked b5016f` (then `62d0cb`, `648b9a`,
     `26a1ca`)
     - expect: hits only in this review file. If an ID is in use elsewhere, make a
       new one with `openssl rand -hex 3`.
 
-- [ ] **P10.** (tech debt) Append the two P10 items to `docs/sprints/techdebt.md`.
+- [x] **P10.** (tech debt) Append the two P10 items to `docs/sprints/techdebt.md`.
       The first records that `frozen` is shallow. The second records D15a's deferral.
   - run first: `git grep --untracked 06dd86`, then `git grep --untracked 30b755`
     - expect: hits only in this review file. If an ID is in use elsewhere, make a
       new one with `openssl rand -hex 3`, and use it at F29 too.
 
-- [ ] End of TURN 1. Run `uv run pytest -q`.
+- [x] End of TURN 1. Run `uv run pytest -q`.
   - expect: `4 failed, 364 passed`. The four are
     `test_field_names_match_the_spec` and `test_nullability_matches_the_spec`, each
     for LayerAnswer and for Dossier. They stay red until TURN 3. Any other failure
@@ -434,12 +434,12 @@ All in `tests/contract/test_answer.py`. No source file changes. Each test is gre
 when written, because the model already behaves this way. M numbers are the planted
 defects in the `e-` file.
 
-- [ ] **F11.** (tick a follow-up) Beside `test_stale_from_cache_is_accepted` (`:196`),
+- [x] **F11.** (tick a follow-up) Beside `test_stale_from_cache_is_accepted` (`:196`),
       add a test that an ordinary cache hit loads: set `from_cache` true and leave
       `stale` false.
   - expect: it loads, with `from_cache` true and `stale` false. Catches M3.
 
-- [ ] **F12.** (tick a follow-up) Add a helper beside `rejects` (`:16`) that pins the
+- [x] **F12.** (tick a follow-up) Add a helper beside `rejects` (`:16`) that pins the
       field, and use it where a field's own type or pattern should reject.
 
   ```python
@@ -460,20 +460,20 @@ defects in the `e-` file.
   - expect: the 35 cases behind those eleven calls, and the two new rows, each fail
     at exactly the field named. Catches M2.
 
-- [ ] **F13.** (tick a follow-up) Test `source_date`, which no test sets today.
+- [x] **F13.** (tick a follow-up) Test `source_date`, which no test sets today.
   - Accept `"2024-11-05"`: the field equals `date(2024, 11, 5)`, and
     `model_dump_json()` contains `"source_date":"2024-11-05"`.
   - Reject at `source_date`: `"2024-11-05T00:00:00Z"`, `"11/05/2024"`,
     `1730764800000`, `"2024-13-01"`.
   - expect: as listed. Catches M4.
 
-- [ ] **F14.** (tick a follow-up) Test the basis as a closed list. Parametrize
+- [x] **F14.** (tick a follow-up) Test the basis as a closed list. Parametrize
       `test_a_positional_error_with_its_basis_is_accepted` (`:183`) over `published`,
       `map_scale` and `assumed`, and add a rejection of `"surveyed"` at
       `positional_error_basis`.
   - expect: three accepted, one rejected. Catches M5.
 
-- [ ] **F15.** (tick a follow-up) Add one parametrized test that a record of each kind
+- [x] **F15.** (tick a follow-up) Add one parametrized test that a record of each kind
       loads, then round-trips as JSON text and as Python objects. Kinds: categorical
       (`value="BLM"`, `statistic="categorical"`, `units=None`); a null value under
       `pass`; `unknown`, `not_evaluated` and `not_applicable` through `no_value()`;
@@ -485,7 +485,7 @@ defects in the `e-` file.
     `LayerAnswer.model_validate(answer.model_dump()) == answer`.
   - expect: all six pass. Catches M7 inside this file, and covers E8 and E15.
 
-- [ ] **F16.** (tick a follow-up) `test_a_non_finite_number_is_rejected` (`:360`)
+- [x] **F16.** (tick a follow-up) `test_a_non_finite_number_is_rejected` (`:360`)
       feeds NaN in as a Python object only, under a comment that says JSON can't
       carry it. Correct the comment, and add the same check for JSON text.
       `json.dumps` writes `NaN`, and Pydantic's parser reads it.
@@ -494,28 +494,28 @@ defects in the `e-` file.
     the way `:316-318` does. For `positional_error_m`, set a basis too.
   - expect: all twelve rejected at the field named.
 
-- [ ] **F17.** (tick a follow-up) Beside `test_an_int_stays_an_int` (`:37`), test that
+- [x] **F17.** (tick a follow-up) Beside `test_an_int_stays_an_int` (`:37`), test that
       `positional_error_m` of `30` with basis `assumed` stays an `int`, and that the
       JSON contains `"positional_error_m":30,`.
   - expect: passes. Catches M6.
 
-- [ ] **F18.** (tick a follow-up) Add `test_the_model_is_frozen` for LayerAnswer, as
+- [x] **F18.** (tick a follow-up) Add `test_the_model_is_frozen` for LayerAnswer, as
       `tests/contract/test_parcel.py:347` does for Parcel: assigning `answer.stale`
       raises `ValidationError`.
   - expect: passes.
 
-- [ ] End of TURN 2. Run `uv run pytest -q`.
+- [x] End of TURN 2. Run `uv run pytest -q`.
   - expect: the same four failures as TURN 1, and nothing else.
 
 ### TURN 3: D15, `layer_version` and the two digests
 
-- [ ] **F19.** (check before leg e) In `tests/contract/test_spec_tables.py`, add a
+- [x] **F19.** (check before leg e) In `tests/contract/test_spec_tables.py`, add a
       test that the `answer_json` fixture equals the spec's example: parse the first
       `json` block under `## The LayerAnswer record` and compare it with the fixture.
   - expect: red at first. The spec's example has `layer_version` since P1, and the
     fixture doesn't. This is the test that makes "verbatim" in `conftest.py:52` true.
 
-- [ ] **F20.** (check before leg e) Add the three fields.
+- [x] **F20.** (check before leg e) Add the three fields.
   - `src/onebigmap/contract/fields.py`, beside `NAME_PATTERN`: export
     `VERSION_PATTERN = rf"^{_VERSION}$"` with a docstring, a `Version` type on that
     pattern, and a `FileDigest` type on `^[0-9a-f]{12}$`.
@@ -533,7 +533,7 @@ defects in the `e-` file.
     missing field (17 of today's). With all five files changed, no failures, and
     F19 is green.
 
-- [ ] **F21.** (check before leg e) Test the new fields.
+- [x] **F21.** (check before leg e) Test the new fields.
   - `tests/contract/test_fields.py`, beside the name-half tests (`:134-140`):
     `re.fullmatch(VERSION_PATTERN, ...)` accepts `1`, `0.4.0`, `1+14a36263ef75` and
     `2026-10-01`, and rejects `""`, `1.`, `v 1`, `slope@1` and `"1\n"`.
@@ -543,11 +543,11 @@ defects in the `e-` file.
     `"0123456789a"`, `"0123456789abc"` and `"g123456789ab"`.
   - expect: as listed.
 
-- [ ] End of TURN 3. Run `uv run pytest -q` → expect no failures.
+- [x] End of TURN 3. Run `uv run pytest -q` → expect no failures.
 
 ### TURN 4: D12, `rule` tied to `verdict`
 
-- [ ] **F22.** (check before leg e) In `src/onebigmap/contract/answer.py`, add two
+- [x] **F22.** (check before leg e) In `src/onebigmap/contract/answer.py`, add two
       sets beside `NO_VALUE_VERDICTS` and two checks in `_rules`, after the `stale`
       rule.
   - `RULE_VERDICTS`: `pass`, `flag`, `fail`. Their answer has a `rule`.
@@ -562,7 +562,7 @@ defects in the `e-` file.
   - expect: `uv run pytest -q` shows exactly one failure,
     `test_info_may_carry_a_value`, which keeps the fixture's rule under `info`.
 
-- [ ] **F23.** (check before leg e) Update and add tests in
+- [x] **F23.** (check before leg e) Update and add tests in
       `tests/contract/test_answer.py`.
   - `test_info_may_carry_a_value` (`:84`): set `rule=None` with the verdict.
   - `test_value_is_null_for_the_no_value_verdicts` (`:76`): set `rule=None` too, so
@@ -578,7 +578,7 @@ defects in the `e-` file.
 
 ### TURN 5: D14, bounds
 
-- [ ] **F24.** (check before leg c) Bound the two metadata figures.
+- [x] **F24.** (check before leg c) Bound the two metadata figures.
   - `src/onebigmap/contract/fields.py`, beside `Number`:
     `PositiveNumber = Annotated[int, Field(gt=0)] | Annotated[float, Field(gt=0)]`.
   - `src/onebigmap/contract/answer.py`: `resolution_m: PositiveNumber | None` and
@@ -590,7 +590,7 @@ defects in the `e-` file.
     `positional_error_m` rejects `0` and `-5`, with a basis set. Use `rejects_at`.
   - expect: no existing test fails, and `test_an_int_stays_an_int` still passes.
 
-- [ ] **F25.** (check before leg c) Bound `value` by its unit, in the number branch
+- [x] **F25.** (check before leg c) Bound `value` by its unit, in the number branch
       of `_rules` (`answer.py:89-95`): not negative, and at most 1 when `units` is
       `fraction`.
   - Reject, one row per unit: `(-0.1, "mean", "percent")`,
@@ -603,7 +603,7 @@ defects in the `e-` file.
 
 ### TURN 6: D13, D16 and three small fixes
 
-- [ ] **F26.** (tick a follow-up) Needs P8. In `src/onebigmap/contract/answer.py:31`,
+- [x] **F26.** (tick a follow-up) Needs P8. In `src/onebigmap/contract/answer.py:31`,
       rename `_UNAVAILABLE_METHOD` to `_REQUEST_FAILED`, add a comment saying it is
       the text of the `method` field on an `unavailable` answer, and tighten the
       pattern to `request failed: [A-Za-z_][A-Za-z0-9_]*`. Keep `fullmatch`.
@@ -613,13 +613,13 @@ defects in the `e-` file.
     case for `SourceUnavailable` and `TimeoutError`.
   - expect: the five rows already there still fail. No existing test breaks.
 
-- [ ] **F27.** (check before [s-2dd81c] leg b) D13. In `_rules`, beside the `stale`
+- [x] **F27.** (check before [s-2dd81c] leg b) D13. In `_rules`, beside the `stale`
       rule, reject `unavailable` with `from_cache` true.
   - Tests: an otherwise valid `unavailable` record with `from_cache=True` is
     rejected, and so is the same record with `stale=True` added.
   - expect: no existing test fails.
 
-- [ ] **F28.** (tick a follow-up) D16. Move `is_numeric` from `answer.py:34` to
+- [x] **F28.** (tick a follow-up) D16. Move `is_numeric` from `answer.py:34` to
       `src/onebigmap/contract/fields.py`, import it in `answer.py`, and use it at
       `src/onebigmap/contract/formats.py:28`: `if not is_numeric(value):`.
   - Tests, in `tests/contract/test_fields.py`: `True` and `False` → no; `1` and
@@ -629,13 +629,13 @@ defects in the `e-` file.
     - expect: one definition in `fields.py`, an import and a use in `answer.py`, an
       import and a use in `formats.py`, and the new tests. Nothing else.
 
-- [ ] **F29.** (tech debt) Add one sentence to the `LayerAnswer` docstring
+- [x] **F29.** (tech debt) Add one sentence to the `LayerAnswer` docstring
       (`answer.py:40`): frozen stops assignment, not edits inside `detail` or
       `caveats`, and a changed answer is a new record built with `model_validate`.
       Cite `[t-06dd86]`.
   - expect: the comment is true as written, and P10 is in `techdebt.md`.
 
-- [ ] **F30.** (tick a follow-up) In `tests/contract/test_answer.py`, make `match`
+- [x] **F30.** (tick a follow-up) In `tests/contract/test_answer.py`, make `match`
       required in `rejects` (`:16`): `def rejects(record: dict, match: str) -> None:`.
       Add a one-line comment above it: pass a phrase from the message you expect,
       never a bare field name.
@@ -647,11 +647,11 @@ defects in the `e-` file.
     with no match, and leg a's 2026-10-06 Follow-up list now carries a line for them.
   - expect: no test changes result. A call with no match now fails with `TypeError`.
 
-- [ ] End of TURN 6. Run `uv run pytest -q` → expect no failures.
+- [x] End of TURN 6. Run `uv run pytest -q` → expect no failures.
 
 ### TURN 7: closing checks
 
-- [ ] **C10.** (tick a follow-up) Plant each defect below, run `uv run pytest -q`, and
+- [x] **C10.** (tick a follow-up) Plant each defect below, run `uv run pytest -q`, and
       put the line back. Finish with `git diff --stat`, which must show nothing you
       didn't mean to keep.
   - expect: every one fails at least one test.
@@ -667,11 +667,11 @@ defects in the `e-` file.
   | `is Verdict.UNAVAILABLE` → `in NO_VALUE_VERDICTS`, on the method rule | `answer.py` | F15, in `test_answer.py` itself |
   | delete the `raise` of each rule added in TURNs 4 to 6, one at a time | `answer.py` | that rule's reject test |
 
-- [ ] **C11.** (tick a follow-up) Run
+- [x] **C11.** (tick a follow-up) Run
       `uv run pytest tests/contract/test_answer.py --cov=onebigmap.contract.answer --cov-branch --cov-report=term-missing`.
   - expect: 100%, with nothing under Missing and 0 under BrPart.
 
-- [ ] **C12.** (tick a follow-up) Look for leftovers.
+- [x] **C12.** (tick a follow-up) Look for leftovers.
   - run: `git grep --untracked -n -e '_UNAVAILABLE_METHOD' -e 'match="value"' -e 'match="layer"' -- ':/src' ':/tests'`
     - expect: no hits. Positive control: the same command with `-e 'rejects_at'`
       finds the helper.
@@ -682,7 +682,7 @@ defects in the `e-` file.
     - expect: no hits. Positive control: the same pattern on
       `':/tests/contract/test_parcel.py'` finds 15 calls.
 
-- [ ] **P11.** (tick a follow-up) Tick the 2026-10-06 Follow-up items in
+- [x] **P11.** (tick a follow-up) Tick the 2026-10-06 Follow-up items in
       `docs/sprints/remaining/sprint-faab97-foundation.md`, and tick each item here.
   - Leave that list's last line unticked, the one about `test_parcel.py` and
     `test_dossier.py`. It isn't this checklist's work.

@@ -242,3 +242,38 @@ Not a checklist item, and no test was added.
   - `test_dropped_statistics_are_rejected` uses `rejects_at(answer_json, "statistic")`.
   - Checked: no call to `rejects` in that file is given a field name. With the model short of `layer_version`, so that the fixture carries a key it doesn't know, the three dropped-statistic cases fail. Before the fix they passed there.
 - Suite: `469 passed`.
+
+## TURN 7: closing checks (2026-10-06)
+
+- [x] **C10.** Each defect was planted and the suite run. The plants were served from memory through the import system, which the maintainer allowed, so the tree was never edited and `git diff --stat` showed nothing after the runs. Unplanted, all 469 pass.
+  - expect held: every plant fails at least one test, and the test the checklist names is among the failures each time.
+
+  | Plant | Failed | Among them |
+  |---|---|---|
+  | `is_numeric` without `and not isinstance(value, bool)` | 5 | `test_is_numeric[True-False]` (F28) |
+  | `NonEmptyStr` → `str` in `value` | 2 | `test_a_blank_categorical_value_is_rejected[   ]` (F12) |
+  | `stale and not from_cache` → `stale != from_cache` | 2 | `test_a_cache_hit_that_is_not_stale_is_accepted` (F11) |
+  | `source_date: date \| None` → `NonEmptyStr \| None` | 4 | `test_source_date_is_a_date` (F13) |
+  | `PositionalErrorBasis \| None` → `NonEmptyStr \| None` | 1 | `test_a_basis_outside_the_list_is_rejected` (F14) |
+  | `positional_error_m` → `Annotated[float, Field(gt=0)] \| None` | 2 | `test_an_int_positional_error_stays_an_int` (F17) |
+  | `is Verdict.UNAVAILABLE` → `in NO_VALUE_VERDICTS`, on the method rule | 32 | `test_each_kind_of_record_round_trips` for three kinds (F15), in `test_answer.py` itself |
+  | delete the `raise` of "carry a rule" (TURN 4) | 3 | `test_pass_flag_and_fail_need_a_rule`, all three |
+  | delete the `raise` of "have a null rule" (TURN 4) | 4 | `test_info_takes_no_rule` and the three beside it |
+  | delete the `raise` of "is not negative" (TURN 5) | 5 | the five negative rows |
+  | delete the `raise` of "is at most 1" (TURN 5) | 1 | the `1.5` row |
+  | delete the `raise` of "never served from the cache" (TURN 6) | 2 | both cases of `test_unavailable_is_never_served_from_the_cache` |
+
+  - The sixth plant needs `Annotated` and `Field`, which `answer.py` doesn't import, so the planted copy imported them too.
+- [x] **C11.** `uv run pytest tests/contract/test_answer.py --cov=onebigmap.contract.answer --cov-branch --cov-report=term-missing`.
+  - expect held: 100%. 67 statements with none missed, 44 branches with none partial, and nothing under Missing. 173 tests passed.
+- [x] **C12.** The three searches.
+  - First: no hits. Its positive control finds `def rejects_at` in `test_answer.py`.
+  - Second: hits in the spec, `answer.py`, `dossier.py`, `conftest.py`, `test_answer.py` and `test_dossier.py`, as expected. **One more file than listed:** `test_fields.py`, where the name `test_the_version_half_accepts_layer_versions` holds the string. That is F21's test, not a leftover.
+  - Third: no hits. Its positive control finds 15 calls in `test_parcel.py`.
+- [x] **P11.** In the sprint file, D12 to D16 and the F11 to F18 line are ticked, each checked at the code. The last line, about `test_parcel.py` and `test_dossier.py`, is left open. In the checklist all 39 boxes are ticked: P1 to P11, C9 to C12, F11 to F30 and the four "End of TURN" lines. The 19 boxes still open there are text to paste, inside the P3, P9 and P10 blocks.
+  - TURN 1's items were the first coding agent's. Before ticking them, each was confirmed in place. The LayerAnswer table has 21 rows and its example 21 keys. The Dossier table has 9 rows and its example 9 keys. The pasted sentences, Watches and filed IDs of P4, P6, P7, P8, P9 and P10 are each found once in the file the checklist names.
+- [x] **End of TURN 7.** `uv run pytest -q`: `469 passed`.
+- **Handled by design; verify.** The checklist lists three of these under "Already tracked, and handled by design". They have no box and belong to no turn.
+  - One cross-field error at a time (N9): held. A record breaking three cross-field rules reported one error, then the next once that was fixed, then the third, and then loaded.
+  - `pass` or `fail` with a null `value` (E1): held. "the verdict is evaluated as if the distance exceeded it" is the last line of the spec's Distance keys.
+  - A stale answer needs no particular caveat (N11): not checked. It needs `docs/design.md`, Why two timestamps, and this leg's reading list says not to open that file.
