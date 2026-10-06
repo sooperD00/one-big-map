@@ -1,14 +1,24 @@
 # for the dev
 DEVLOG/
+
 # pinned data files: rebuild from data/snapshots/README.md
 data/snapshots/*.gpkg
 data/snapshots/*.zip
+
 # Python and uv
 .venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+
 # the app's local cache
 .cache/
+
 # local secrets, such as OBM_CONTACT
 .env
+
+# coverage.py output
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
