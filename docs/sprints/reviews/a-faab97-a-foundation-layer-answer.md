@@ -108,3 +108,15 @@ The checklist was re-read at `5e5f24f`, which adds F30 to TURN 6, a third search
 - **Seen on the way, not acted on.** Both are tests that passed in a half-way state for the wrong reason. Neither is in the checklist.
   - `test_detail_rejects_a_numpy_scalar` holds `built_with_detail` inside a bare `pytest.raises(ValidationError)`, and `built_with_detail` loads the fixture first. So it passes whenever the fixture stops loading. Its neighbour `test_detail_rejects_a_non_json_value` asserts `loc == {"detail"}` and failed, as it should.
   - With the digests missing, `test_a_worst_verdict_that_disagrees_is_rejected` and its null twin in `test_dossier.py` still passed. Their match is the bare field name `worst_verdict`, which the clipped `input_value=` in a "Field required" error also holds ([h-648b9a]). The Follow-up line for that file counts calls with no match. A bare field name as the match is the same weakness.
+
+## Between TURN 3 and TURN 4: two fixes the maintainer ordered (2026-10-06)
+
+Both come from "Seen on the way" above. Neither is a checklist item, and no test was added.
+
+- [x] `test_detail_rejects_a_numpy_scalar` now asserts `loc == {"detail"}`, as its neighbour does.
+  - Checked: with the fixture carrying a key the model doesn't know, both cases fail. Before the fix both passed.
+- [x] `test_a_worst_verdict_that_disagrees_is_rejected` and its null twin now match `worst_verdict must equal`, a phrase from the model's message.
+  - Checked: with every dossier record short a required field, both fail. Before the fix both passed.
+- [x] Leg a's Follow-up line for `test_parcel.py` and `test_dossier.py` now covers a match on a bare field name as well. Four such calls are left in `test_dossier.py`: `verdict_counts` twice, `threshold_set` and `aggregate`. `test_parcel.py` has none.
+- Suite: `420 passed`.
+- **Seen on the way, not acted on:** `test_an_open_ring_is_rejected` in `test_parcel.py` matches `"ring"`, which the `String` and `string` in Pydantic's own messages also hold. It isn't a field name, so the widened line doesn't name it.

@@ -117,12 +117,12 @@ def test_derived_fields_given_in_agreement_are_accepted(dossier_json):
 
 def test_a_worst_verdict_that_disagrees_is_rejected(dossier_json):
     dossier_json["worst_verdict"] = "pass"
-    rejects(dossier_json, "worst_verdict")
+    rejects(dossier_json, "worst_verdict must equal")
 
 
 def test_a_null_worst_verdict_that_disagrees_is_rejected(dossier_json):
     dossier_json["worst_verdict"] = None
-    rejects(dossier_json, "worst_verdict")
+    rejects(dossier_json, "worst_verdict must equal")
 
 
 def test_input_only_fields_never_serialize(dossier_json):

@@ -385,8 +385,9 @@ def test_detail_rejects_a_non_json_value(answer_json, value):
 @pytest.mark.parametrize("name", ["float32", "int64"])
 def test_detail_rejects_a_numpy_scalar(answer_json, name):
     np = pytest.importorskip("numpy")
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError) as caught:
         built_with_detail(answer_json, {"x": getattr(np, name)(5)})
+    assert {error["loc"][0] for error in caught.value.errors()} == {"detail"}
 
 
 @pytest.mark.parametrize("token", ["NaN", "Infinity", "-Infinity"])

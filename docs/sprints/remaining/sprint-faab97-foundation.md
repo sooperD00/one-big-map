@@ -85,7 +85,7 @@ Adds the package and everything the adapters and layers import: the contract mod
 - [ ] D15: Add `layer_version` to `LayerAnswer`, and `threshold_digest` and `region_digest` to `Dossier`. Export the grammar's version half as `VERSION_PATTERN`. Update the spec's two examples and the fixtures, and test that the answer fixture equals the spec's example.
 - [ ] D16: Move `is_numeric` to `fields.py`, use it in `format_number`, and test it directly, NumPy scalars included.
 - [ ] Close the test gaps the review's mutation runs found: F11 to F18 in `docs/sprints/reviews/r-faab97-a-foundation-layer-answer.md`.
-- [ ] Give `tests/contract/test_parcel.py` and `tests/contract/test_dossier.py` the `rejects_at` helper, then make `match` required in their `rejects`. 15 and 3 calls pass no match today, so each passes for any error at all.
+- [ ] Give `tests/contract/test_parcel.py` and `tests/contract/test_dossier.py` the `rejects_at` helper, then make `match` required in their `rejects`. 15 and 3 calls pass no match today, so each passes for any error at all. Four more calls in `test_dossier.py` match on a bare field name (`verdict_counts` twice, `threshold_set` and `aggregate`), which an error's `loc` or its clipped `input_value=` can hold for another reason ([h-648b9a]). Give each a phrase from the message it expects.
 
 ## leg b — APN identity and owner-name normalization (feature) --- planned
 
