@@ -132,12 +132,12 @@ def test_value_rejects_other_shapes(answer_json, value):
     "verdict", ["unknown", "unavailable", "not_evaluated", "not_applicable"]
 )
 def test_value_is_null_for_the_no_value_verdicts(answer_json, verdict):
-    answer_json["verdict"] = verdict
+    answer_json.update(verdict=verdict, rule=None)
     rejects(answer_json, "null value")
 
 
 def test_info_may_carry_a_value(answer_json):
-    answer_json["verdict"] = "info"
+    answer_json.update(verdict="info", rule=None)
     assert load(answer_json).verdict is Verdict.INFO
 
 
@@ -266,6 +266,61 @@ def test_a_cache_hit_that_is_not_stale_is_accepted(answer_json):
     answer = load(answer_json)
     assert answer.from_cache is True
     assert answer.stale is False
+
+
+# rule: present for pass, flag and fail; null for info, unavailable, not_evaluated and
+# not_applicable; either for unknown
+
+# A rule to give a record after no_value() has nulled its own.
+SLOPE_RULE = "mean_slope_pct 2.3 <= pass_max_pct 5.0"
+
+
+@pytest.mark.parametrize("verdict", ["pass", "flag", "fail"])
+def test_pass_flag_and_fail_need_a_rule(answer_json, verdict):
+    answer_json.update(verdict=verdict, rule=None)
+    rejects(answer_json, "carry a rule")
+
+
+def test_info_takes_no_rule(answer_json):
+    answer_json["verdict"] = "info"
+    rejects(answer_json, "have a null rule")
+
+
+@pytest.mark.parametrize("verdict", ["not_evaluated", "not_applicable"])
+def test_not_evaluated_and_not_applicable_take_no_rule(answer_json, verdict):
+    no_value(answer_json, verdict)
+    answer_json["rule"] = SLOPE_RULE
+    rejects(answer_json, "have a null rule")
+
+
+def test_unavailable_takes_no_rule(answer_json):
+    no_value(answer_json, "unavailable")
+    # With its method and a caveat, so that the rule is the only thing wrong.
+    answer_json.update(
+        rule=SLOPE_RULE,
+        method="request failed: ReadTimeout",
+        caveats=["slope: the elevation service timed out"],
+    )
+    rejects(answer_json, "have a null rule")
+
+
+@pytest.mark.parametrize(
+    "rule", [SLOPE_RULE, None], ids=["with-a-rule", "without-a-rule"]
+)
+def test_unknown_takes_a_rule_or_none(answer_json, rule):
+    no_value(answer_json, "unknown")
+    answer_json["rule"] = rule
+    assert load(answer_json).rule == rule
+
+
+def test_a_null_value_under_pass_keeps_its_rule(answer_json):
+    # A proximity layer that finds nothing within its search radius still passes or
+    # fails, and its rule states the bound.
+    rule = "flagged_flowline_distance_m > search_radius_m 1000.0 >= 0"
+    answer_json.update(value=None, statistic=None, units=None, rule=rule)
+    answer = load(answer_json)
+    assert answer.verdict is Verdict.PASS
+    assert answer.rule == rule
 
 
 # unavailable

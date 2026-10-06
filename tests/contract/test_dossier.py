@@ -3,7 +3,13 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from onebigmap.contract.dossier import Dossier, count_verdicts, worst_of
+from onebigmap.contract.answer import RULE_VERDICTS
+from onebigmap.contract.dossier import (
+    RANKED_VERDICTS,
+    Dossier,
+    count_verdicts,
+    worst_of,
+)
 from onebigmap.contract.enums import Verdict
 
 ALL_EIGHT = [
@@ -75,6 +81,11 @@ def dossier_json(parcel_json, answer_json) -> dict:
 )
 def test_worst_of_ranks_only_fail_flag_pass(verdicts, worst):
     assert worst_of(Verdict(v) for v in verdicts) == worst
+
+
+def test_the_ranked_verdicts_are_the_ones_that_carry_a_rule():
+    # dossier.py imports answer.py and not the other way, so each keeps its own three.
+    assert set(RANKED_VERDICTS) == RULE_VERDICTS
 
 
 def test_count_verdicts_lists_all_eight_in_order():

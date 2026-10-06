@@ -120,3 +120,27 @@ Both come from "Seen on the way" above. Neither is a checklist item, and no test
 - [x] Leg a's Follow-up line for `test_parcel.py` and `test_dossier.py` now covers a match on a bare field name as well. Four such calls are left in `test_dossier.py`: `verdict_counts` twice, `threshold_set` and `aggregate`. `test_parcel.py` has none.
 - Suite: `420 passed`.
 - **Seen on the way, not acted on:** `test_an_open_ring_is_rejected` in `test_parcel.py` matches `"ring"`, which the `String` and `string` in Pydantic's own messages also hold. It isn't a field name, so the widened line doesn't name it.
+
+## TURN 4: D12, `rule` tied to `verdict` (2026-10-06)
+
+- [x] **F22.** In `answer.py`, `RULE_VERDICTS` and `NO_RULE_VERDICTS` sit beside `NO_VALUE_VERDICTS`, each with a docstring. `unknown` is in neither. Two checks follow the `stale` rule in `_rules`. Each message is a fixed sentence: "pass, flag and fail answers carry a rule" and "info, unavailable, not_evaluated and not_applicable answers have a null rule". The f-string message for the no-value verdicts, which the checklist says to leave, is as it was.
+  - `test_the_ranked_verdicts_are_the_ones_that_carry_a_rule` in `test_dossier.py` holds `set(RANKED_VERDICTS) == RULE_VERDICTS`.
+  - expect held: `1 failed, 420 passed`. The one failure was `test_info_may_carry_a_value`, rejected by the null-rule message.
+- [x] **F23.** In `test_answer.py`:
+  - `test_info_may_carry_a_value` and `test_value_is_null_for_the_no_value_verdicts` set `rule=None` with the verdict.
+  - Rejected, each on a phrase from its message: `test_pass_flag_and_fail_need_a_rule` (three verdicts), `test_info_takes_no_rule`, `test_not_evaluated_and_not_applicable_take_no_rule` (two) and `test_unavailable_takes_no_rule`. The last three verdicts are built with `no_value()`, and `unavailable` has its method and a caveat.
+  - Accepted: `test_unknown_takes_a_rule_or_none` (with and without), `test_a_null_value_under_pass_keeps_its_rule` with the flowline rule, and `info` with a null rule, which is `test_info_may_carry_a_value` as updated.
+  - expect held: no failures.
+  - **One wording that differed:** F23 says `rule=None` leaves each record in `test_value_is_null_for_the_no_value_verdicts` breaking one rule. That is true of three of the four. The `unavailable` record still has the fixture's method and no caveat, so it breaks those two rules as well. With the null-value rule removed, the other three load and `unavailable` is rejected on its method. The test fails all four ways, so it still does its job. Giving that row its method and a caveat would make the sentence true. It is as ordered.
+- [x] **End of TURN 4.** `uv run pytest -q`: `431 passed`.
+  - expect held: no failures. The 11 new passes are F22's one test and F23's ten cases.
+- **Beyond the checklist:** the two rules were planted against, as before, with `answer.py` served from memory. Unplanted, all 431 pass.
+
+  | Plant | Fails |
+  |---|---|
+  | delete the `raise` of "carry a rule" | `test_pass_flag_and_fail_need_a_rule`, all three |
+  | delete the `raise` of "have a null rule" | the four rejections: `info`, `not_evaluated`, `not_applicable`, `unavailable` |
+  | `unknown` joins `NO_RULE_VERDICTS` | `test_unknown_takes_a_rule_or_none[with-a-rule]` |
+  | `unknown` joins `RULE_VERDICTS` | `test_unknown_takes_a_rule_or_none[without-a-rule]`, F15's `unknown` round trip and the set test in `test_dossier.py` |
+  | `info` leaves `NO_RULE_VERDICTS` | `test_info_takes_no_rule` |
+  | `fail` leaves `RULE_VERDICTS` | its row of `test_pass_flag_and_fail_need_a_rule` and the set test |

@@ -24,6 +24,15 @@ NO_VALUE_VERDICTS = frozenset(
 )
 """Verdicts whose answer carries a null `value`."""
 
+RULE_VERDICTS = frozenset({Verdict.PASS, Verdict.FLAG, Verdict.FAIL})
+"""Verdicts a comparison decided. Their answer carries a `rule`."""
+
+NO_RULE_VERDICTS = frozenset(
+    {Verdict.INFO, Verdict.UNAVAILABLE, Verdict.NOT_EVALUATED, Verdict.NOT_APPLICABLE}
+)
+"""Verdicts no comparison decided. Their `rule` is null. `unknown` is in neither set:
+its `rule` is present when a comparison decided it, and null when none ran."""
+
 NUMERIC_STATISTICS = frozenset(
     {Statistic.MEAN, Statistic.MEDIAN, Statistic.MIN, Statistic.SUM, Statistic.FRACTION}
 )
@@ -106,6 +115,12 @@ class LayerAnswer(ContractModel):
             )
         if self.stale and not self.from_cache:
             raise ValueError("a stale answer is served from the cache")
+        if self.verdict in RULE_VERDICTS and self.rule is None:
+            raise ValueError("pass, flag and fail answers carry a rule")
+        if self.verdict in NO_RULE_VERDICTS and self.rule is not None:
+            raise ValueError(
+                "info, unavailable, not_evaluated and not_applicable answers have a null rule"
+            )
         if self.verdict is Verdict.UNAVAILABLE:
             if not _UNAVAILABLE_METHOD.fullmatch(self.method):
                 raise ValueError(
