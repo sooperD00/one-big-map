@@ -279,7 +279,7 @@ def test_a_z_coordinate_is_rejected(parcel_json):
 
 def test_an_open_ring_is_rejected(parcel_json):
     parcel_json["geometry"]["coordinates"][0][-1] = [-112.61, 33.40]
-    rejects(parcel_json, "ring")
+    rejects(parcel_json, "ring must end where it starts")
 
 
 def test_a_ring_of_three_positions_is_rejected(parcel_json):

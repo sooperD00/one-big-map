@@ -129,10 +129,22 @@ def test_value_rejects_other_shapes(answer_json, value):
 
 
 @pytest.mark.parametrize(
-    "verdict", ["unknown", "unavailable", "not_evaluated", "not_applicable"]
+    "changes",
+    [
+        {"verdict": "unknown"},
+        # With its method and a caveat, so that the value is the only thing wrong.
+        {
+            "verdict": "unavailable",
+            "method": "request failed: ReadTimeout",
+            "caveats": ["slope: the elevation service timed out"],
+        },
+        {"verdict": "not_evaluated"},
+        {"verdict": "not_applicable"},
+    ],
+    ids=["unknown", "unavailable", "not_evaluated", "not_applicable"],
 )
-def test_value_is_null_for_the_no_value_verdicts(answer_json, verdict):
-    answer_json.update(verdict=verdict, rule=None)
+def test_value_is_null_for_the_no_value_verdicts(answer_json, changes):
+    answer_json.update(changes, rule=None)
     rejects(answer_json, "null value")
 
 

@@ -144,3 +144,14 @@ Both come from "Seen on the way" above. Neither is a checklist item, and no test
   | `unknown` joins `RULE_VERDICTS` | `test_unknown_takes_a_rule_or_none[without-a-rule]`, F15's `unknown` round trip and the set test in `test_dossier.py` |
   | `info` leaves `NO_RULE_VERDICTS` | `test_info_takes_no_rule` |
   | `fail` leaves `RULE_VERDICTS` | its row of `test_pass_flag_and_fail_need_a_rule` and the set test |
+
+## Between TURN 4 and TURN 5: two fixes the maintainer ordered (2026-10-06)
+
+Neither is a checklist item, and no test was added.
+
+- [x] `test_value_is_null_for_the_no_value_verdicts` gives its `unavailable` record a method and a caveat, so F23's sentence is now true of all four: each record breaks one rule. The test is parametrized over the changes to make, and its four ids are as they were.
+  - Checked: with the null-value rule removed, all four records load. Before the fix the `unavailable` one was rejected on its method.
+- [x] `test_an_open_ring_is_rejected` in `test_parcel.py` matches `ring must end where it starts`, not `ring`.
+  - Checked: with the ring rule removed and a pattern error planted on `county_fips`, the test fails. Before the fix it passed there, on the `ring` in "String should match pattern".
+  - The Follow-up line is unchanged. It had no call to name once this one was fixed.
+- Suite: `431 passed`.
