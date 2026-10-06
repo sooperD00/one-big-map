@@ -68,15 +68,23 @@ Adds the package and everything the adapters and layers import: the contract mod
 - **Lesson:** Probe a library's behavior on the field types the real models use, not on a toy, and stop to ask why an inherited number is what it is. Both the 3.12 pin and the wrap validator looked settled until something asked.
 
 **Follow-up** (2026-10-03, from the contract review; each decision is in the spec)
-- [ ] D5: Drop `Statistic.MAX`, `Statistic.COUNT` and `Statistic.BOOLEAN`, and `Unit.USD` and `Unit.COUNT`, with their `_DECIMALS` rows and test rows.
-- [ ] D5: Type `value` as `float | int | NonEmptyStr | None`, so `true` is rejected, and turn the bool-value tests into rejection tests.
-- [ ] D8: Delete `formats.KV`, its `_DECIMALS` row and its test.
+- [x] D5: Drop `Statistic.MAX`, `Statistic.COUNT` and `Statistic.BOOLEAN`, and `Unit.USD` and `Unit.COUNT`, with their `_DECIMALS` rows and test rows.
+- [x] D5: Type `value` as `float | int | NonEmptyStr | None`, so `true` is rejected, and turn the bool-value tests into rejection tests.
+- [x] D8: Delete `formats.KV`, its `_DECIMALS` row and its test.
 - [x] D6: Make `NonEmptyStr` `Annotated[str, StringConstraints(pattern=r"\S")]` and type every contract string with it. Test that `""` and `"   "` are rejected and `" a "` is accepted. `detail` stays exempt, and `MailAddress` keeps its own whitespace rule.
-- [ ] D10: Replace the `NameAtVersion` pattern with the spec's `name@version` grammar, exported as one constant, with its name half exported too for region ids, projection names and layer keys. Test the spec's accept and reject lists. Anywhere the constant meets Python's `re`, use `fullmatch`: there `$` also matches before a trailing newline.
-- [ ] D11: Keep `detail` as `dict[str, JsonValue]`, which it already is, and test that building an answer rejects `np.float32`, `np.int64`, a `date` and NaN in `detail`.
-- [ ] D4: Enforce in `LayerAnswer`: a number `value` has a statistic of `mean`, `median`, `min`, `sum` or `fraction` and non-null `units`; a string `value` has `categorical` and null `units`; a null `value` has both null. Test each.
+- [x] D10: Replace the `NameAtVersion` pattern with the spec's `name@version` grammar, exported as one constant, with its name half exported too for region ids, projection names and layer keys. Test the spec's accept and reject lists. Anywhere the constant meets Python's `re`, use `fullmatch`: there `$` also matches before a trailing newline.
+- [x] D11: Keep `detail` as `dict[str, JsonValue]`, which it already is, and test that building an answer rejects `np.float32`, `np.int64`, a `date` and NaN in `detail`.
+- [x] D4: Enforce in `LayerAnswer`: a number `value` has a statistic of `mean`, `median`, `min`, `sum` or `fraction` and non-null `units`; a string `value` has `categorical` and null `units`; a null `value` has both null. Test each.
 - [x] D3: Annotate `computed_acres` and `assessor_acres` as `Annotated[float, Unit.ACRES]`, so leg d's projection loader can read their unit.
-- [ ] D1: Give `format_number` an optional decimals override for leg e's widening renderer. Test that it replaces the unit's decimals and still rounds half away from zero and drops the sign from zero.
+- [x] D1: Give `format_number` an optional decimals override for leg e's widening renderer. Test that it replaces the unit's decimals and still rounds half away from zero and drops the sign from zero.
+
+**Follow-up** (2026-10-06, from the answer.py review; D12 to D15 are in the spec)
+- [ ] D12: Tie `rule` to `verdict` in `LayerAnswer`: present for `pass`, `flag` and `fail`, null for `info`, `unavailable`, `not_evaluated` and `not_applicable`, either for `unknown`. Test each.
+- [ ] D13: Reject an `unavailable` answer with `from_cache: true`.
+- [ ] D14: Make `resolution_m` and `positional_error_m` greater than 0 when present, and hold a number `value` to its unit's range: `fraction` from 0 to 1, the other four units not negative. Test each unit.
+- [ ] D15: Add `layer_version` to `LayerAnswer`, and `threshold_digest` and `region_digest` to `Dossier`. Export the grammar's version half as `VERSION_PATTERN`. Update the spec's two examples and the fixtures, and test that the answer fixture equals the spec's example.
+- [ ] D16: Move `is_numeric` to `fields.py`, use it in `format_number`, and test it directly, NumPy scalars included.
+- [ ] Close the test gaps the review's mutation runs found: F11 to F18 in `docs/sprints/reviews/r-faab97-a-foundation-layer-answer.md`.
 
 ## leg b — APN identity and owner-name normalization (feature) --- planned
 
@@ -127,6 +135,7 @@ Adds the package and everything the adapters and layers import: the contract mod
 - A negative buffer of a thin feature returns an empty geometry. That is a lower bound of 0, not an error.
 - Never measure in CRS84 or EPSG:3857. design.md's 928-acre section is what that produces.
 - pyproj's wheel ships its own PROJ database. Set no PROJ environment variables (ADR-003).
+- The overlap function snaps a ratio within 1e-9 of [0, 1] onto the range and raises beyond that. A ratio of 1.45 is a CRS bug, not noise. (D14)
 
 ## leg d — config files and their loaders (feature) --- planned
 
@@ -208,6 +217,9 @@ Adds the package and everything the adapters and layers import: the contract mod
 - Build `LayerContext.now` with `onebigmap.contract.utc_now()`. Datetimes in the contract truncate to whole seconds, so a `ctx.now` taken from the clock carries microseconds, and a stub's `fetched_at == ctx.now` fails for a reason nobody will guess.
       (Pulled from Housekeeping, 2026-10-03.)
 - Documented-key types carry a unit on every float key, as `Annotated[float, Unit.…]`, so the projection loader can resolve it (D3). A nullable key such as `distance_m` ("float or null") is `Annotated[float | None, Unit.METERS]`. Written `Annotated[float, Unit.METERS] | None`, the unit sits inside the union, Pydantic's field metadata comes back empty, and the loader can't find it. Leg a's `test_every_float_field_declares_a_unit` shows the check.
+- Every answer carries `layer_version`, and the kinds fill it from `Layer.version` the way they fill `statistic` and `units` (D15). `Layer.version` follows the grammar's version half, `VERSION_PATTERN` in `onebigmap.contract.fields`. Check it when a layer registers, so a bad version stops startup instead of failing when the first answer is built.
+- The record ties `rule` to `verdict` (D12): `pass`, `flag` and `fail` need one, and `info`, `unavailable`, `not_evaluated` and `not_applicable` can't have one. A stub's `rule` is null.
+- The renderer has a fourth shape, for a proximity layer that finds nothing within `search_radius_m` (D12). Copy the spec's two examples into the tests beside the other three: `qualifying_line_distance_m > search_radius_m 25000.0 >= flag_max_m 8000.0` and `flagged_flowline_distance_m > search_radius_m 1000.0 >= 0`.
 
 ## Out of Scope
 - The ArcGIS REST client, and the region ↔ adapter coverage check → [s-8df673]

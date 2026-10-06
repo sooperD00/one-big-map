@@ -26,3 +26,4 @@ Adds the proximity and raster kinds, and answers `hydrology` from NHD, `transmis
 **Watch**
 - (leg c) Cast the 3DEP grid with `astype(np.float64)` and hand out Python numbers with `float(...)` and `int(...)`. Test that `value`, `detail` and `rule` hold only Python numbers. `format_number` raises `TypeError` on `np.float32`, so a missed conversion fails the first slope test (D11).
 - (legs a and b) `method` names the thresholds that select which features count: hydrology's `flag_classes`, transmission's voltage floor. Test that transmission's `method` contains `115 kV` (D8).
+- (legs a and b) When nothing qualifies within `search_radius_m`, `value`, `statistic` and `units` are null and the verdict is still `pass` or `fail`, so the record requires a `rule` (D12). Use the renderer's bound form: `flagged_flowline_distance_m > search_radius_m 1000.0 >= 0` for hydrology, `qualifying_line_distance_m > search_radius_m 25000.0 >= flag_max_m 8000.0` for transmission.

@@ -322,6 +322,7 @@ Every layer returns this and nothing else. The dossier assembler sets `from_cach
 ```json
 {
   "layer": "slope",
+  "layer_version": "1",
   "parcel_id": ["04013", "50385011"],
   "question": "Is the grade buildable?",
   "value": 2.3,
@@ -349,6 +350,7 @@ Every layer returns this and nothing else. The dossier assembler sets `from_cach
 | Field | Type | Notes |
 | --- | --- | --- |
 | `layer` | string | Registry key. Stable, machine-facing |
+| `layer_version` | string | The `version` of the layer that produced this answer. The version half of `name@version` |
 | `parcel_id` | `[county_fips, apn_normalized]` | The parcel this answer is about |
 | `question` | string | Plain-English question. Default export header |
 | `value` | number, string, or null | Null when `verdict` is `unknown`, `unavailable`, `not_evaluated` or `not_applicable`, and when a proximity layer finds nothing within its search radius |
@@ -356,20 +358,21 @@ Every layer returns this and nothing else. The dossier assembler sets `from_cach
 | `statistic` | enum or null | `mean`, `median`, `min`, `sum`, `fraction`, `categorical`. Null exactly when `value` is null |
 | `verdict` | enum | See [Verdicts](#verdicts) |
 | `threshold_set` | string or null | `name@version` of the threshold file this answer read. Null only when it read no threshold key |
-| `rule` | string or null | The comparison that decided the verdict, rendered as text. Not executable. Format in [Threshold file format](#threshold-file-format) |
+| `rule` | string or null | The comparison that decided the verdict, rendered as text. Not executable. Present when `verdict` is `pass`, `flag` or `fail`. Null for `info`, `unavailable`, `not_evaluated` and `not_applicable`. Either for `unknown`: present when a comparison decided it (flood's `undetermined_fraction`), null when none ran. Format in [Threshold file format](#threshold-file-format) |
 | `source` | string | See the table below |
 | `source_date` | date or null | When the publisher last updated the data. Null when the publisher states none. Never filled with `fetched_at` |
 | `fetched_at` | datetime | See the table below |
-| `from_cache` | bool | True when the assembler served this answer from the cache |
+| `from_cache` | bool | True when the assembler served this answer from the cache. Never true on an `unavailable` answer |
 | `stale` | bool | True when the assembler served this answer past its cache lifetime because the source failed. `from_cache` is then true too |
-| `resolution_m` | number or null | Raster cell size. Null for vector sources |
-| `positional_error_m` | number or null | The constraint's horizontal error. ε is `detail.epsilon_m`. Null when the layer makes no geometric comparison |
+| `resolution_m` | number or null | Raster cell size. Null for vector sources. Greater than 0 when present |
+| `positional_error_m` | number or null | The constraint's horizontal error. ε is `detail.epsilon_m`. Null when the layer makes no geometric comparison. Greater than 0 when present |
 | `positional_error_basis` | enum or null | `published`, `map_scale` or `assumed`. Null exactly when `positional_error_m` is null |
 | `method` | string | How `value` was derived from `source`. Names every threshold key that selects which features count, with its value |
 | `caveats` | list of string | Machine-generated flags |
 | `detail` | object | An object of JSON values: null, bool, number, string, and lists and objects of these. Dates are `YYYY-MM-DD` strings. See [Detail keys](#detail-keys) |
 
 - A non-null `value` carries its layer's `statistic` and `units`. A null `value` has both null.
+- A number `value` lies inside its unit's range. See [Units](#units).
 
 | Case | `source` | `method` | `fetched_at` |
 | --- | --- | --- | --- |
@@ -380,13 +383,13 @@ Every layer returns this and nothing else. The dossier assembler sets `from_cach
 
 ### Units
 
-| Unit | Used for |
-| --- | --- |
-| `percent` | Slope gradient: rise ÷ run × 100. Never a share. Shares are `fraction` |
-| `fraction` | Shares from 0 to 1 |
-| `m` | Distance, length |
-| `acres` | Area |
-| `usd_per_acre` | Price per area |
+| Unit | Used for | Range |
+| --- | --- | --- |
+| `percent` | Slope gradient: rise ÷ run × 100. Never a share. Shares are `fraction` | Not negative. No upper bound: a 45° slope is 100% |
+| `fraction` | Shares from 0 to 1 | 0 to 1 |
+| `m` | Distance, length | Not negative |
+| `acres` | Area | Not negative |
+| `usd_per_acre` | Price per area | Not negative |
 
 Categorical values have `units: null`.
 
@@ -422,7 +425,7 @@ Every figure is treated as a 90% value.
 
 - The table's order is canonical. `verdict_counts` lists its keys in this order.
 - `worst_verdict` ranks `fail` over `flag` over `pass` and ignores the other five. It is null when no answer is `pass`, `flag` or `fail`.
-- A layer never raises on upstream failure. It catches the error and returns `unavailable`, with `method` set to `request failed: <error class>` and at least one caveat describing the failure.
+- A layer never raises on upstream failure. It catches the error and returns `unavailable`, with `method` set to `request failed: <error class>` and at least one caveat describing the failure. `<error class>` is the exception's class name alone, such as `ReadTimeout`: no module path and no message.
 
 ## Positional uncertainty: the ε band
 
@@ -738,6 +741,8 @@ Each region file carries the terms of its parcel source.
   "parcels": [ { "...Parcel..." } ],
   "answers": [ { "...LayerAnswer..." } ],
   "threshold_set": "solar-utility-scale@0.4.0",
+  "threshold_digest": "3f9a1c0b72de",
+  "region_digest": "a41be8807c15",
   "worst_verdict": "flag",
   "verdict_counts": {
     "pass": 5, "flag": 2, "fail": 0, "info": 2,
@@ -753,6 +758,8 @@ Each region file carries the terms of its parcel source.
 | `parcels` | list of Parcel | At least one. N=1 is the common case |
 | `answers` | list of LayerAnswer | Each names its parcel in `parcel_id` |
 | `threshold_set` | string | `name@version` of the threshold file the dossier was assembled with |
+| `threshold_digest` | string | First 12 hex characters of SHA-256 over the threshold file's bytes. The same value as in the [Cache](#cache) key |
+| `region_digest` | string | First 12 hex characters of SHA-256 over the region file's bytes. The same value as in the [Cache](#cache) key |
 | `worst_verdict` | enum or null | Derived from `answers`. `pass`, `flag`, `fail` or null. See [Verdicts](#verdicts) |
 | `verdict_counts` | object | Derived from `answers`. Verdict → count, all eight verdicts |
 | `aggregate` | object or null | See below |
@@ -947,7 +954,7 @@ transmission:
 - Changing any value produces a new `version`. Cached answers keep the version that produced them.
 - Threshold sets are per technology.
 
-**`rule` text.** Each layer renders the comparison that decided its verdict as `<metric> <value> <op> <key> <threshold>`, for example `mean_slope_pct 2.3 <= pass_max_pct 5.0`. When the threshold is a constant, the key is left out: `sfha_fraction 0.000 == 0`. Under the ε band, every threshold the interval spans is listed: `sfha_fraction [0.000, 0.106] at ε 30.4 m spans 0, flag_max_fraction 0.020`. Numbers follow [Number formats](#number-formats).
+**`rule` text.** Each layer renders the comparison that decided its verdict as `<metric> <value> <op> <key> <threshold>`, for example `mean_slope_pct 2.3 <= pass_max_pct 5.0`. When the threshold is a constant, the key is left out: `sfha_fraction 0.000 == 0`. Under the ε band, every threshold the interval spans is listed: `sfha_fraction [0.000, 0.106] at ε 30.4 m spans 0, flag_max_fraction 0.020`. When a proximity layer finds nothing within `search_radius_m`, the rule states the bound: `<metric> > search_radius_m <radius> >= <key> <threshold>`. For example, `qualifying_line_distance_m > search_radius_m 25000.0 >= flag_max_m 8000.0`, or `flagged_flowline_distance_m > search_radius_m 1000.0 >= 0`. Numbers follow [Number formats](#number-formats).
 
 | Layer | Metric name |
 | --- | --- |

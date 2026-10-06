@@ -44,6 +44,8 @@ What counts as too steep is a decision belonging to a land analyst, not to a fun
 
 Every answer records which threshold set produced its verdict. A verdict is reproducible or it is not evidence.
 
+Each answer names the layer version that produced it, and each dossier names its threshold and region files by digest, so two saved dossiers can be compared without the cache. A CSV export is a view. It carries only the columns its projection names, so the JSON dossier is the record two runs are compared by.
+
 Each rule carries a `confidence`, and all of them currently say `guess`. That is the point rather than an embarrassment. A tool that displays its assumptions as assumptions invites correction, and correction from someone who does this work daily is the fastest route to a threshold set worth having. A tool that hides them is asking to be trusted on nothing.
 
 ## The problem underneath all three
@@ -127,6 +129,8 @@ The threshold file holds numbers and lists, not expressions. SMEs edit numbers; 
 Rounding never reverses an order. It can only make two different numbers print the same, so rule text adds digits exactly when that happens. Verdicts stay on full precision. Evaluated on rounded values, a flood share under 0.0005 (up to 0.32 acres of a 640-acre section) would print `0.000` and pass `== 0`, and a change to a display format could change a verdict without a new threshold version.
 
 `rule` is the comparison that decided the verdict. Which features entered the comparison is in `method`. The 115 kV floor decides which lines count, not how far is too far.
+
+When a proximity layer finds nothing inside its search radius, the rule prints `>=` between the radius and the threshold. The threshold loader allows a threshold equal to the radius, and `>` would then print a false line.
 
 ## Why layers come in kinds
 
