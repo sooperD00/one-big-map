@@ -60,6 +60,9 @@ _VERSION = r"[A-Za-z0-9]+(?:[.+-][A-Za-z0-9]+)*"
 NAME_PATTERN = rf"^{_NAME}$"
 """The name half alone: region ids, projection names and layer keys."""
 
+VERSION_PATTERN = rf"^{_VERSION}$"
+"""The version half alone: a layer's `version`."""
+
 NAME_AT_VERSION_PATTERN = rf"^{_NAME}@{_VERSION}$"
 """The whole grammar, as the spec writes it."""
 
@@ -68,9 +71,15 @@ NameAtVersion = Annotated[str, StringConstraints(pattern=NAME_AT_VERSION_PATTERN
 LayerKey = Annotated[str, StringConstraints(pattern=NAME_PATTERN)]
 """A layer registry key, such as `owner_portfolio`: the grammar's name half."""
 
+Version = Annotated[str, StringConstraints(pattern=VERSION_PATTERN)]
+"""A layer's `version`, such as `1`: the grammar's version half."""
+
 CountyFips = Annotated[str, StringConstraints(pattern=r"^[0-9]{5}$")]
 
 ApnNormalized = Annotated[str, StringConstraints(pattern=r"^[A-Z0-9]+$")]
+
+FileDigest = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{12}$")]
+"""The first 12 hex characters of SHA-256 over a threshold or region file's bytes."""
 
 # A spec "number": an int stays an int and a float stays a float.
 Number = int | float

@@ -13,7 +13,13 @@ from pydantic import (
 
 from onebigmap.contract.answer import LayerAnswer
 from onebigmap.contract.enums import Verdict
-from onebigmap.contract.fields import ContractModel, LayerKey, NameAtVersion, UtcDatetime
+from onebigmap.contract.fields import (
+    ContractModel,
+    FileDigest,
+    LayerKey,
+    NameAtVersion,
+    UtcDatetime,
+)
 from onebigmap.contract.parcel import Parcel
 
 RANKED_VERDICTS = (Verdict.FAIL, Verdict.FLAG, Verdict.PASS)
@@ -65,6 +71,8 @@ class Dossier(ContractModel):
     parcels: Annotated[list[Parcel], Field(min_length=1)]
     answers: list[LayerAnswer]
     threshold_set: NameAtVersion
+    threshold_digest: FileDigest
+    region_digest: FileDigest
     aggregate: Aggregate | None
     assembled_at: UtcDatetime
     worst_verdict_given: RankedVerdict | None = Field(

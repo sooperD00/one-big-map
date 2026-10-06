@@ -52,6 +52,8 @@ def dossier_json(parcel_json, answer_json) -> dict:
             stub(answer_json, "permits"),
         ],
         "threshold_set": "solar-utility-scale@0.4.0",
+        "threshold_digest": "3f9a1c0b72de",
+        "region_digest": "a41be8807c15",
         "aggregate": None,
         "assembled_at": "2026-09-30T19:04:12Z",
     }
@@ -263,3 +265,19 @@ def test_aggregate_rules(two_parcel_json, changes):
 def test_assembled_at_must_be_utc(dossier_json):
     dossier_json["assembled_at"] = "2026-09-30T19:04:12"
     rejects(dossier_json, "naive")
+
+
+# The two digests: 12 lowercase hex characters each
+
+
+@pytest.mark.parametrize("key", ["threshold_digest", "region_digest"])
+@pytest.mark.parametrize(
+    "digest",
+    ["0123456789AB", "0123456789a", "0123456789abc", "g123456789ab"],
+    ids=["uppercase", "too-short", "too-long", "not-hex"],
+)
+def test_a_digest_is_twelve_lowercase_hex_characters(dossier_json, key, digest):
+    dossier_json[key] = digest
+    with pytest.raises(ValidationError) as caught:
+        load(dossier_json)
+    assert {error["loc"][:1] for error in caught.value.errors()} == {(key,)}

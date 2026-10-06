@@ -335,6 +335,12 @@ def test_registry_keys_are_accepted(answer_json, layer):
     assert load(answer_json).layer == layer
 
 
+@pytest.mark.parametrize("layer_version", ["", "slope@1", "1."])
+def test_layer_version_is_the_version_half(answer_json, layer_version):
+    answer_json["layer_version"] = layer_version
+    rejects_at(answer_json, "layer_version")
+
+
 @pytest.mark.parametrize("blank", ["", "   "])
 def test_a_blank_caveat_is_rejected(answer_json, blank):
     answer_json["caveats"] = [blank]

@@ -15,6 +15,7 @@ from onebigmap.contract.fields import (
     NonEmptyStr,
     Number,
     UtcDatetime,
+    Version,
 )
 from onebigmap.contract.parcel import ParcelId
 
@@ -40,6 +41,7 @@ class LayerAnswer(ContractModel):
     """What every layer returns. Every key is present; absent values are null."""
 
     layer: LayerKey
+    layer_version: Version
     parcel_id: ParcelId
     question: NonEmptyStr
     value: int | float | NonEmptyStr | None

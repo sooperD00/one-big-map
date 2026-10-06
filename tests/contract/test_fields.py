@@ -8,6 +8,7 @@ from pydantic import Field, ValidationError
 from onebigmap.contract.fields import (
     NAME_AT_VERSION_PATTERN,
     NAME_PATTERN,
+    VERSION_PATTERN,
     ContractModel,
     NameAtVersion,
     NonEmptyStr,
@@ -138,6 +139,16 @@ def test_the_name_half_accepts_keys_and_ids(name):
 @pytest.mark.parametrize("name", ["owner_portfolio@1", "Maricopa", "a__b", ""])
 def test_the_name_half_rejects(name):
     assert not re.fullmatch(NAME_PATTERN, name)
+
+
+@pytest.mark.parametrize("version", ["1", "0.4.0", "1+14a36263ef75", "2026-10-01"])
+def test_the_version_half_accepts_layer_versions(version):
+    assert re.fullmatch(VERSION_PATTERN, version)
+
+
+@pytest.mark.parametrize("version", ["", "1.", "v 1", "slope@1", "1\n"])
+def test_the_version_half_rejects(version):
+    assert not re.fullmatch(VERSION_PATTERN, version)
 
 
 # NonEmptyStr: blank (empty or whitespace only) is rejected; anything else is kept as given

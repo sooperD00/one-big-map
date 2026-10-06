@@ -52,6 +52,7 @@ def answer_json() -> dict:
     """The spec's LayerAnswer example, verbatim."""
     return {
         "layer": "slope",
+        "layer_version": "1",
         "parcel_id": ["04013", "50385011"],
         "question": "Is the grade buildable?",
         "value": 2.3,

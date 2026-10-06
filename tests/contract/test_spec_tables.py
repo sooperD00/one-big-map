@@ -5,10 +5,14 @@ nullable on one side and not the other fails here. Names are compared for all fi
 tables. Nullability is compared too: a spec type that says "or null" must accept None.
 The Parcel table's Required column must match which fields the model requires.
 
+The last test reads the spec's LayerAnswer example instead of a table, and holds the
+`answer_json` fixture to it.
+
 If a table's layout changes (a renamed column, a new heading), these tests fail on the
 parse, not on the models. Fix the parser to match the spec, never the other way round.
 """
 
+import json
 import re
 from pathlib import Path
 from types import NoneType
@@ -34,6 +38,14 @@ def spec_table(heading: str, first_column: str) -> dict[str, list[str]]:
         cells = [cell.strip() for cell in line.strip("|").split("|")]
         rows[re.fullmatch(r"`([^`]+)`", cells[0]).group(1)] = cells[1:]
     return rows
+
+
+def spec_example(heading: str) -> dict:
+    """The first `json` block under `heading`, parsed."""
+    text = SPEC.read_text()
+    section = text[text.index(f"\n{heading}\n") :]
+    block = section[section.index("```json\n") + len("```json\n") :]
+    return json.loads(block[: block.index("\n```")])
 
 
 TABLES = [
@@ -86,3 +98,7 @@ def test_required_matches_the_parcel_table():
     assert required == {
         name for name, info in Parcel.model_fields.items() if info.is_required()
     }
+
+
+def test_the_answer_fixture_is_the_specs_example(answer_json):
+    assert answer_json == spec_example("## The LayerAnswer record")

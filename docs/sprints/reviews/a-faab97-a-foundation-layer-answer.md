@@ -66,3 +66,45 @@ All in `tests/contract/test_answer.py`. No source file changed. A second coding 
   | M5: `PositionalErrorBasis \| None` → `NonEmptyStr \| None` | `test_a_basis_outside_the_list_is_rejected` |
   | M6: `positional_error_m: Number \| None` → `float \| None` | `test_an_int_positional_error_stays_an_int` |
   | M7: `is Verdict.UNAVAILABLE` → `in NO_VALUE_VERDICTS`, on the method rule | `test_each_kind_of_record_round_trips` for `unknown`, `not_evaluated` and `not_applicable` |
+
+## TURN 3: D15, `layer_version` and the two digests (2026-10-06)
+
+The checklist was re-read at `5e5f24f`, which adds F30 to TURN 6, a third search to C12 and a note to P11. None of it changes this turn.
+
+- [x] **F19.** `spec_example` in `tests/contract/test_spec_tables.py` parses the first `json` block under a heading, and `test_the_answer_fixture_is_the_specs_example` compares it with `answer_json`. The module docstring gains one sentence, since not every test there reads a table now.
+  - expect held: red at first, for one reason. The spec's example had one more item, `layer_version`, and the other 20 were identical. Suite: `5 failed, 395 passed`.
+- [x] **F20.** The three fields, in the five files named.
+  - `fields.py`: `VERSION_PATTERN` beside `NAME_PATTERN`, with a docstring. `Version` on that pattern. `FileDigest` on `^[0-9a-f]{12}$`.
+  - `answer.py`: `layer_version: Version`, under `layer`.
+  - `dossier.py`: `threshold_digest` and `region_digest`, both `FileDigest`, under `threshold_set`. Its `fields` import now wraps, since one more name passes 88 columns.
+  - `conftest.py`: `answer_json` gains `"layer_version": "1"` under `"layer"`.
+  - `test_dossier.py`: `dossier_json` gains the two digests from the spec's example.
+  - expect on the way, fixture changed and model not: `150 failed, 250 passed`, and F19 turned green. **The count needed reconciling, and it reconciles exactly:**
+    - Of the 368 tests that existed at review time, 119 fail as the files stand now.
+    - 35 of those are the cases TURN 2 moved to `rejects_at`. In the review's form they passed here, because they matched nothing, or matched a word the extra-key error also holds.
+    - That leaves 84, the review's number: 80 on the extra key, and the four spec-table tests still red.
+    - The other 31 are TURN 2's new tests. Each loads the fixture.
+  - **One wording that differed:** not every test that loads `answer_json` fails in that state. Seven in `test_answer.py` still pass, because they expect a rejection and get one: `test_unknown_keys_are_rejected`, `test_dropped_statistics_are_rejected` (3), `test_detail_rejects_a_numpy_scalar` (2) and `test_fetched_at_must_be_utc`.
+  - expect on the way, models changed and `dossier_json` not: held. `17 failed, 383 passed`, all 17 in `test_dossier.py`, each on "Field required".
+  - expect held, all five files changed: `400 passed`, and F19 is green.
+- [x] **F21.** Tests for the new fields.
+  - `test_fields.py`: `test_the_version_half_accepts_layer_versions` and `test_the_version_half_rejects`, beside the name-half tests, on `re.fullmatch(VERSION_PATTERN, ...)`.
+  - `test_answer.py`: `test_layer_version_is_the_version_half`, with `rejects_at`.
+  - `test_dossier.py`: `test_a_digest_is_twelve_lowercase_hex_characters`, four values for each digest. It asserts on `loc` inline. That file has no `rejects_at` yet, and leg a's Follow-up list carries the line that adds one, so this test neither adds the helper nor adds a call to `rejects` with no match. The counts in that line still read 15 and 3.
+  - expect held: four versions accepted and five rejected, three values rejected at `layer_version`, and eight digest values rejected at their field.
+- [x] **End of TURN 3.** `uv run pytest -q`: `420 passed`.
+  - expect held: no failures. The 25 new passes are F19, F21's 20 cases and the four spec-table tests that TURN 1 turned red.
+- **Beyond the checklist:** the new types were checked the way TURN 2's tests were, with one mutated module served from memory at a time. Unplanted, all 420 pass.
+
+  | Plant | Fails |
+  |---|---|
+  | `layer_version: Version` → `NonEmptyStr` | `test_layer_version_is_the_version_half` for `slope@1` and `1.` |
+  | `VERSION_PATTERN` without `^` and `$` | the same two. The `fullmatch` tests can't see it, since `fullmatch` anchors by itself. The model test can, because Pydantic searches |
+  | `threshold_digest: FileDigest` → `str` | its four rows |
+  | `region_digest: FileDigest` → `str` | its four rows |
+  | `FileDigest` takes `A-F` too | the `uppercase` row of each digest |
+  | `FileDigest` takes 12 or more | the `too-long` row of each digest |
+
+- **Seen on the way, not acted on.** Both are tests that passed in a half-way state for the wrong reason. Neither is in the checklist.
+  - `test_detail_rejects_a_numpy_scalar` holds `built_with_detail` inside a bare `pytest.raises(ValidationError)`, and `built_with_detail` loads the fixture first. So it passes whenever the fixture stops loading. Its neighbour `test_detail_rejects_a_non_json_value` asserts `loc == {"detail"}` and failed, as it should.
+  - With the digests missing, `test_a_worst_verdict_that_disagrees_is_rejected` and its null twin in `test_dossier.py` still passed. Their match is the bare field name `worst_verdict`, which the clipped `input_value=` in a "Field required" error also holds ([h-648b9a]). The Follow-up line for that file counts calls with no match. A bare field name as the match is the same weakness.
