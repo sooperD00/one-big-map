@@ -9,15 +9,21 @@ either file was `2334a66`.
 - "Tested" means run that day on Python 3.14.4 and Pydantic 2.13.5.
 - IDs continue this leg's series. D1–D11, C1–C8 and F1–F10 belong to the 2026-10-03
   contract review, and the sprint file cites them.
+- This file holds two things: the decisions, and the coding agent's checklist. The
+  hands-on exercises X1–X3 that the `e-` file cites are in the maintainer's teaching
+  notes, not here.
 
 ## Decide
 
 None of these blocks the demo, and none blocks leg a's handoff. Each says which leg
 it should be settled before. A yes to any of D12–D15 is a spec edit first, then code.
 
-All five were decided on 2026-10-06. Under each decision, "Docs first" names the
-paste-ready edits in TURN 1 that must land before its code. One sentence of D15 is
-still open: see D15a.
+All of them were decided on 2026-10-06, D15a included. Nothing here is still open.
+
+This section is the record of what was chosen and why. The Agent Checklist carries
+every decision in full, as text to paste and fixes to make, so the coding agent
+works from the checklist and reads this section for the reasons. Under each decision,
+"Docs first" names the TURN 1 edits that must land before its code.
 
 - [x] **D12.** Decide: does the record tie `rule` to `verdict`? My recommendation:
       yes, `pass`, `flag` and `fail` carry a `rule` and `info` has none, because the
@@ -99,33 +105,45 @@ still open: see D15a.
     cache key and not in the Dossier. `threshold_set` shows name and version, but an
     edit without a version bump changes only the digest.
   - Decision:
-    - LayerAnswer: add layer_version (string). It is the producing layer's Layer.version and follows the version half of the name@version grammar.
-    - Dossier: add threshold_digest and region_digest, the same values as in the cache key. The assembler fills them in [s-2dd81c].
-    - Spec examples: update both the LayerAnswer example and the Dossier example, so the round-trip test covers the new fields.
-    - design.md, beside "A verdict is reproducible or it is not evidence": "Each answer names the layer version that produced it, and each dossier names its threshold and region files by digest, so two saved dossiers can be compared without the cache. A CSV export carries only threshold_set."
+    - LayerAnswer: add `layer_version` (string). It is the producing layer's
+      `Layer.version` and follows the version half of the `name@version` grammar.
+    - Dossier: add `threshold_digest` and `region_digest`, the same values as in the
+      cache key. The assembler fills them in [s-2dd81c].
+    - Spec examples: update both the LayerAnswer example and the Dossier example, so
+      the round-trip test covers the new fields.
+    - design.md, beside "A verdict is reproducible or it is not evidence", gains this
+      paragraph. Its last two sentences are D15a's wording:
+      "Each answer names the layer version that produced it, and each dossier names
+      its threshold and region files by digest, so two saved dossiers can be compared
+      without the cache. A CSV export is a view. It carries only the columns its
+      projection names, so the JSON dossier is the record two runs are compared by."
   - Docs first: P1 (the `layer_version` row and the example), P5 (the Dossier rows
-    and example), P6 (design.md), P3 (leg e Watch), P7 ([s-2dd81c] Watch). Code:
-    TURN 3.
+    and example), P6 (the design.md paragraph), P3 (leg e Watch), P7 ([s-2dd81c]
+    Watch). Code: TURN 3.
   - Tested: the spec edits alone turn four tests in `test_spec_tables.py` red until
     TURN 3 lands the fields. That is the spec-table check doing its job.
   - Review note: one `region_digest` per dossier is well defined. A dossier is one
     county (`GET /dossier`: "all in `county`"), and a region is one county.
-  - Review note: the last sentence of the design.md text doesn't match the spec. See
-    D15a.
 
-- [x] **D15a.** Decide: reword or drop "A CSV export carries only threshold_set" in
-      D15's design.md text? My recommendation: reword it to "A CSV export carries only
-      the columns its projection names. `<layer>.threshold_set` and
-      `<layer>.layer_version` are valid paths, and the dossier's digests have none",
-      because the spec's sample projection has no `threshold_set` column, and after
-      D15 `<layer>.layer_version` is a valid path too.
-  - Status: tick a follow-up. It holds one sentence of P6 and nothing else.
+- [x] **D15a.** Decide: reword or drop the sentence that first closed D15's design.md
+      paragraph, "A CSV export carries only threshold_set"? My recommendation: reword
+      it, because the spec's sample projection has no `threshold_set` column, and
+      after D15 `<layer>.layer_version` is a valid column too.
+  - Status: tick a follow-up.
   - Evidence: spec, Column projection format. "`<layer>.*` reads that layer's
     LayerAnswer", the 25 sample columns name neither field, and the only reserved
     paths are `_.caveats` and `_.flags`.
   - Decision:
-    - Replace the D15 sentence in design.md with: "A CSV export is a view. It carries only the columns its projection names, so the JSON dossier is the record two runs are compared by."
-    - No spec edit. `<layer>.threshold_set` and `<layer>.layer_version` are already valid paths. The digests have no path on purpose. Add one, such as a reserved `_.threshold_digest`, only when someone asks for provenance in the spreadsheet.
+    - The sentence becomes: "A CSV export is a view. It carries only the columns its
+      projection names, so the JSON dossier is the record two runs are compared by."
+      D15's paragraph above already holds it.
+    - No spec edit. `<layer>.threshold_set` and `<layer>.layer_version` are valid
+      columns as the spec stands, because `<layer>.*` reads any LayerAnswer field.
+      The digests have no path on purpose.
+    - Deferred: add a path for the digests, such as a reserved `_.threshold_digest`,
+      only when someone asks for provenance in the spreadsheet.
+  - Docs first: P6 (the paragraph, with this sentence in it) and P10 (the deferral,
+    filed as tech debt). Code: none.
 
 - [x] **D16.** Decide: is `is_numeric` private, or the one shared bool guard? My
       recommendation: shared. Move it to `fields.py`, use it at `formats.py:28`, and
@@ -151,9 +169,9 @@ still open: see D15a.
 
 ## Agent Checklist
 
-Compiled 2026-10-06 from D12–D16 and the `e-` file's findings. Every "expect" below
-was measured that day by applying the whole change set to a scratch copy, turn by
-turn. None of it is in the repo.
+Compiled 2026-10-06 from D12–D16, D15a included, and the `e-` file's findings. Every
+"expect" below was measured that day by applying the whole change set to a scratch
+copy, turn by turn. None of it is in the repo.
 
 Rules for the agent:
 
@@ -166,9 +184,12 @@ Rules for the agent:
 5. Searches run from any folder in the repo. This Mac's `git grep -E` has no `\b`.
 6. `housekeeping.md` and `techdebt.md` may hold uncommitted edits. Append to them.
    Don't reorder or reformat what is there.
-7. D15a is open. It holds one sentence of P6 and nothing else.
+7. Every decision is closed. If an item reads as a choice, stop and ask. Don't
+   choose.
 8. Line numbers are as the files stood on 2026-10-06, before any edit here. They
    drift as you go, so find the place by the name or text beside the number.
+9. "Rejected at" a field means every error raised has that field first in its `loc`.
+   F12 adds the helper that checks it, `rejects_at`, and later items use it.
 
 Nothing here blocks the demo. Each status says what the item must land before.
 
@@ -185,13 +206,14 @@ Nothing here blocks the demo. Each status says what the item must land before.
 ### TURN 1: docs
 
 - [ ] **P1.** (check before leg c) Edit the LayerAnswer section of
-      `docs/interface-spec.md`: one new row, four changed rows, one new bullet, one
-      new line in the example. The rows are in the P1 block below.
-  - Put the `layer_version` row straight after the `layer` row.
-  - Put the bullet after "A non-null `value` carries its layer's `statistic` and
-    `units`."
-  - In the JSON example, add `  "layer_version": "1",` straight after
-    `  "layer": "slope",`.
+      `docs/interface-spec.md`: one new row, four replaced rows, one new bullet, one
+      new line in the example. The text is in the two P1 blocks below.
+  - New row: put the `layer_version` row straight after the `layer` row.
+  - Replaced rows: `rule`, `from_cache`, `resolution_m` and `positional_error_m`.
+    Each row in the block replaces the table's row for the same field.
+  - New bullet: put it after the bullet that starts "A non-null `value` carries its
+    layer's `statistic` and `units`."
+  - Example: add `  "layer_version": "1",` straight after `  "layer": "slope",`.
   - expect: the table has 21 rows, and the example has 21 keys.
 
 - [ ] **P2.** (check before leg c) In the same file, under `### Units`, replace the
@@ -210,16 +232,20 @@ Nothing here blocks the demo. Each status says what the item must land before.
   - expect: the paragraph now shows five example strings.
 
 - [ ] **P5.** (check before leg e) Edit the Dossier section of
-      `docs/interface-spec.md`: two new rows after the `threshold_set` row, and two
-      new lines in the example after `"threshold_set"`. Both are in the P5 block.
-  - expect: the table has 9 rows.
+      `docs/interface-spec.md`, from the two P5 blocks below.
+  - Table: put the two new rows straight after the `threshold_set` row.
+  - Example: put the two new lines straight after the `"threshold_set"` line.
+  - expect: the table has 9 rows, and the example has 9 keys.
 
-- [ ] **P6.** (check before leg e) Edit `docs/design.md` in two places, from the P6
-      block below.
-  - Under "### 3. Judgment lives in config, not code", add the first paragraph after
-    the one that ends "A verdict is reproducible or it is not evidence."
-  - Under "## Why `rule` is a string", add the second paragraph at the end.
-  - Hold the CSV sentence. It waits on D15a.
+- [ ] **P6.** (check before leg e) Edit `docs/design.md` in two places, from the two
+      P6 blocks below. Each block is one new paragraph.
+  - Under "### 3. Judgment lives in config, not code", add the first block as its own
+    paragraph, after the paragraph that ends "A verdict is reproducible or it is not
+    evidence." (D15, D15a)
+  - Under "## Why `rule` is a string", add the second block as the section's last
+    paragraph. (D12)
+  - No spec edit goes with the CSV sentence. A projection can already name
+    `<layer>.threshold_set` or `<layer>.layer_version`.
 
 - [ ] **P7.** (carry forward to [s-2dd81c] and [s-4b092b]) Add the P7 bullets to the
       end of each sprint's Watch list:
@@ -249,8 +275,10 @@ Nothing here blocks the demo. Each status says what the item must land before.
       add this sentence to the end of the bullet that starts "A layer never raises on
       upstream failure": `` `<error class>` is the exception's class name alone, such
       as `ReadTimeout`: no module path and no message. ``
-  - This is the reviewer's reading of the spec, not a decision. Strike P8 and F26's
-    pattern change together if a dotted name such as `httpx.ReadTimeout` should pass.
+  - For the maintainer, before handing this file over: P8 is the reviewer's reading
+    of `<error class>`, not one of the decisions above. Strike P8 and the pattern
+    change in F26 together if a dotted name such as `httpx.ReadTimeout` should pass.
+  - For the agent: if P8 is still here, it stands. Do it.
 
 - [ ] **P9.** (tick a follow-up) Append the four P9 items to
       `docs/sprints/housekeeping.md`: three `stack:` notes and one `kit:` item.
@@ -259,8 +287,11 @@ Nothing here blocks the demo. Each status says what the item must land before.
     - expect: hits only in this review file. If an ID is in use elsewhere, make a
       new one with `openssl rand -hex 3`.
 
-- [ ] **P10.** (tech debt) Append the P10 item to `docs/sprints/techdebt.md`.
-  - run first: `git grep --untracked 06dd86` → expect hits only in this review file.
+- [ ] **P10.** (tech debt) Append the two P10 items to `docs/sprints/techdebt.md`.
+      The first records that `frozen` is shallow. The second records D15a's deferral.
+  - run first: `git grep --untracked 06dd86`, then `git grep --untracked 30b755`
+    - expect: hits only in this review file. If an ID is in use elsewhere, make a
+      new one with `openssl rand -hex 3`, and use it at F29 too.
 
 - [ ] End of TURN 1. Run `uv run pytest -q`.
   - expect: `4 failed, 364 passed`. The four are
@@ -268,7 +299,7 @@ Nothing here blocks the demo. Each status says what the item must land before.
     for LayerAnswer and for Dossier. They stay red until TURN 3. Any other failure
     means stop.
 
-P1 block, the LayerAnswer rows and bullet:
+P1 block, the LayerAnswer table rows. The first is new, the other four replace rows:
 
 ```
 | `layer_version` | string | The `version` of the layer that produced this answer. The version half of `name@version` |
@@ -276,7 +307,11 @@ P1 block, the LayerAnswer rows and bullet:
 | `from_cache` | bool | True when the assembler served this answer from the cache. Never true on an `unavailable` answer |
 | `resolution_m` | number or null | Raster cell size. Null for vector sources. Greater than 0 when present |
 | `positional_error_m` | number or null | The constraint's horizontal error. ε is `detail.epsilon_m`. Null when the layer makes no geometric comparison. Greater than 0 when present |
+```
 
+P1 block, the new bullet under that table:
+
+```
 - A number `value` lies inside its unit's range. See [Units](#units).
 ```
 
@@ -324,21 +359,29 @@ P4 block:
 When a proximity layer finds nothing within `search_radius_m`, the rule states the bound: `<metric> > search_radius_m <radius> >= <key> <threshold>`. For example, `qualifying_line_distance_m > search_radius_m 25000.0 >= flag_max_m 8000.0`, or `flagged_flowline_distance_m > search_radius_m 1000.0 >= 0`.
 ```
 
-P5 block, the Dossier rows, then the example lines:
+P5 block, the two new Dossier table rows:
 
 ```
 | `threshold_digest` | string | First 12 hex characters of SHA-256 over the threshold file's bytes. The same value as in the [Cache](#cache) key |
 | `region_digest` | string | First 12 hex characters of SHA-256 over the region file's bytes. The same value as in the [Cache](#cache) key |
+```
 
+P5 block, the two new lines for the Dossier example:
+
+```
   "threshold_digest": "3f9a1c0b72de",
   "region_digest": "a41be8807c15",
 ```
 
-P6 block, one paragraph for each place:
+P6 block, the paragraph for "### 3. Judgment lives in config, not code":
 
 ```
-Each answer names the layer version that produced it, and each dossier names its threshold and region files by digest, so two saved dossiers can be compared without the cache.
+Each answer names the layer version that produced it, and each dossier names its threshold and region files by digest, so two saved dossiers can be compared without the cache. A CSV export is a view. It carries only the columns its projection names, so the JSON dossier is the record two runs are compared by.
+```
 
+P6 block, the paragraph for "## Why `rule` is a string":
+
+```
 When a proximity layer finds nothing inside its search radius, the rule prints `>=` between the radius and the threshold. The threshold loader allows a threshold equal to the radius, and `>` would then print a false line.
 ```
 
@@ -381,6 +424,8 @@ P10 block:
 ```
 - [ ] [t-06dd86] A frozen contract model still lets `detail` and `caveats` change in place. `frozen=True` stops assignment to a field, not edits inside a dict or list the field holds, so `answer.caveats.append(...)` succeeds and no validator runs. Nothing edits an answer in place today: a layer builds one and hands it on, and [s-2dd81c] carries a Watch to build a new record when it sets `from_cache` and `stale`. Worth doing if an in-place edit ever ships a record that breaks its own rules: type `caveats` as `tuple[NonEmptyStr, ...]` and hand out `detail` through a read-only mapping. Both change what every layer passes in, so they wait for a reason.
       (Found in the answer.py review, 2026-10-06.)
+- [ ] [t-30b755] A CSV export can't carry the dossier's `threshold_digest` or `region_digest`. No projection path reaches a field of the Dossier itself: `parcel.*` reads the Parcel, `<layer>.*` reads a LayerAnswer, and the reserved paths are `_.caveats` and `_.flags`. That is on purpose. The CSV is a view, and the JSON dossier is the record two runs are compared by (design.md, commitment 3). `<layer>.threshold_set` and `<layer>.layer_version` are valid columns already. Worth doing when someone asks for provenance in the spreadsheet: add reserved paths such as `_.threshold_digest` and `_.region_digest` to the spec's Column projection format, and have the projection loader accept them.
+      (Decided in the answer.py review, D15a, 2026-10-06.)
 ```
 
 ### TURN 2: quick fixes, tests only
@@ -429,7 +474,7 @@ defects in the `e-` file.
   - expect: three accepted, one rejected. Catches M5.
 
 - [ ] **F15.** (tick a follow-up) Add one parametrized test that a record of each kind
-      loads and round-trips through both doors. Kinds: categorical
+      loads, then round-trips as JSON text and as Python objects. Kinds: categorical
       (`value="BLM"`, `statistic="categorical"`, `units=None`); a null value under
       `pass`; `unknown`, `not_evaluated` and `not_applicable` through `no_value()`;
       `unavailable` through `no_value()` with its method and a caveat.
@@ -440,9 +485,10 @@ defects in the `e-` file.
     `LayerAnswer.model_validate(answer.model_dump()) == answer`.
   - expect: all six pass. Catches M7 inside this file, and covers E8 and E15.
 
-- [ ] **F16.** (tick a follow-up) At `test_a_non_finite_number_is_rejected` (`:360`),
-      correct the comment and add the JSON door. `json.dumps` writes `NaN`, and
-      Pydantic's parser reads it.
+- [ ] **F16.** (tick a follow-up) `test_a_non_finite_number_is_rejected` (`:360`)
+      feeds NaN in as a Python object only, under a comment that says JSON can't
+      carry it. Correct the comment, and add the same check for JSON text.
+      `json.dumps` writes `NaN`, and Pydantic's parser reads it.
   - Parametrize `NaN`, `Infinity`, `-Infinity` and `1e400` over `value`,
     `resolution_m` and `positional_error_m`. Splice each token into the JSON text
     the way `:316-318` does. For `positional_error_m`, set a basis too.
@@ -509,7 +555,7 @@ defects in the `e-` file.
     Their `rule` is null. `unknown` is in neither.
   - Write each message as a fixed sentence, such as "pass, flag and fail answers
     carry a rule". An f-string on the verdict prints "a info answer" and
-    "a unavailable answer", as `:83` does today.
+    "a unavailable answer", as `answer.py:83` does today. Leave `:83` as it is.
   - `RULE_VERDICTS` is the same three as `RANKED_VERDICTS` in `dossier.py:19`.
     `dossier.py` imports `answer.py`, not the other way, so keep both and add one
     test in `tests/contract/test_dossier.py` that `set(RANKED_VERDICTS) == RULE_VERDICTS`.
@@ -523,7 +569,8 @@ defects in the `e-` file.
     each record breaks one rule and the order of checks in `_rules` can't matter.
   - Reject, with a `match` on your message: `rule=None` under `pass`, `flag` and
     `fail`; a rule under `info`; a rule under `not_evaluated`, `not_applicable` and
-    `unavailable`, each built with `no_value()` so nothing else is wrong.
+    `unavailable`. Build those last three with the `no_value()` helper (`:21`), and
+    give `unavailable` its method and a caveat, so the rule is the only thing wrong.
   - Accept: `unknown` with a rule and without one; `info` with a null rule; a null
     `value` under `pass` with the rule
     `flagged_flowline_distance_m > search_radius_m 1000.0 >= 0`.
@@ -650,13 +697,13 @@ defects in the `e-` file.
 
 Sources:
 
-- https://pydantic.dev/docs/validation/latest/api/pydantic/base_model/ — `model_copy`: the update data is not validated (N6, X3)
+- https://pydantic.dev/docs/validation/latest/api/pydantic/base_model/ — `model_copy`: the update data is not validated (N6, P7, P9)
 - https://pydantic.dev/docs/validation/latest/concepts/models/ — frozen models are "faux" immutable: a dict inside can still change (E9)
 - https://pydantic.dev/docs/validation/latest/concepts/validators/ — an `after` model validator runs once the whole model is valid, and returns the instance (N9)
 - https://pydantic.dev/docs/validation/latest/concepts/conversion_table/ — a strict `float` accepts an `int`; the table doesn't list `__float__` objects, which the probe found (E3)
 - https://pydantic.dev/docs/validation/latest/api/pydantic/config/ — `allow_inf_nan`, and `ser_json_inf_nan` writing NaN as `null` (E7)
-- https://docs.pytest.org/en/stable/reference/reference.html#pytest.raises — `match` is `re.search` over the exception's text (E12, X2)
-- https://coverage.readthedocs.io/en/latest/branch.html — what branch coverage measures (E11, X1)
+- https://docs.pytest.org/en/stable/reference/reference.html#pytest.raises — `match` is `re.search` over the exception's text (E12, F12)
+- https://coverage.readthedocs.io/en/latest/branch.html — what branch coverage measures (E11, C11)
 - https://docs.python.org/3/library/stdtypes.html — `bool` is a subclass of `int` (D16)
 - https://pydantic.dev/docs/validation/latest/concepts/strict_mode/ — strict mode still reads a date from its JSON string (F13)
 - https://docs.python.org/3/library/re.html — `fullmatch`, and `$` matching before a final newline (F21, F26)

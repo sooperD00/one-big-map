@@ -72,8 +72,9 @@ scratch folder outside the repo.
 - Status is one of: met · met elsewhere · partly · gap · n/a by design.
 - Found by says who surfaced the finding: human (the `g-` note), review agent, spec,
   or tool (the suite, coverage, a probe or a mutation run).
-- Lands in names the bucket in `r-faab97-a-foundation-layer-answer.md`: Decide,
-  Exercise or Agent. Learn means the teaching file.
+- Lands in names where the finding went. Decide and Agent are sections of
+  `r-faab97-a-foundation-layer-answer.md`. Exercise and Learn are in the maintainer's
+  teaching notes.
 
 | E# | Status | Evidence | Found by | Lands in |
 |---|---|---|---|---|
