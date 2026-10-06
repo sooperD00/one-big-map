@@ -113,7 +113,7 @@ still open: see D15a.
   - Review note: the last sentence of the design.md text doesn't match the spec. See
     D15a.
 
-- [ ] **D15a.** Decide: reword or drop "A CSV export carries only threshold_set" in
+- [x] **D15a.** Decide: reword or drop "A CSV export carries only threshold_set" in
       D15's design.md text? My recommendation: reword it to "A CSV export carries only
       the columns its projection names. `<layer>.threshold_set` and
       `<layer>.layer_version` are valid paths, and the dossier's digests have none",
@@ -123,6 +123,9 @@ still open: see D15a.
   - Evidence: spec, Column projection format. "`<layer>.*` reads that layer's
     LayerAnswer", the 25 sample columns name neither field, and the only reserved
     paths are `_.caveats` and `_.flags`.
+  - Decision:
+    - Replace the D15 sentence in design.md with: "A CSV export is a view. It carries only the columns its projection names, so the JSON dossier is the record two runs are compared by."
+    - No spec edit. `<layer>.threshold_set` and `<layer>.layer_version` are already valid paths. The digests have no path on purpose. Add one, such as a reserved `_.threshold_digest`, only when someone asks for provenance in the spreadsheet.
 
 - [x] **D16.** Decide: is `is_numeric` private, or the one shared bool guard? My
       recommendation: shared. Move it to `fields.py`, use it at `formats.py:28`, and
@@ -145,78 +148,6 @@ still open: see D15a.
   - Tested: today's `is_numeric` gives exactly those four answers. Three more worth
     a row: `np.int64(1)` → no, `np.bool_(True)` → no, `float("nan")` → yes, because
     it answers for the type, not for finiteness.
-  
-
-## Exercises
-
-> These are learning items for the human. They do not gate agent work and are optional.
-
-### `tests/contract/test_answer.py`: for me
-
-- [ ] **X1.** Fill a 2×2 by hand for the `stale` rule. Run
-      `git grep --untracked -nE 'from_cache|stale' -- ':/tests'`, then mark which of
-      the four combinations of `from_cache` and `stale` some test builds.
-  - expect: 11 hits, all in `conftest.py` and `test_answer.py`. Three cells are
-    built: both false (the fixture), `stale` alone (rejected, `:191`), both true
-    (accepted, `:196`). The fourth, `from_cache` true with `stale` false, is the
-    ordinary cache hit, and no test builds it. That empty cell is why a wrong rule
-    passes at 100% coverage (M3).
-
-- [ ] **X2.** See what `match="value"` at `test_answer.py:62` can match: run the X2
-      script below.
-  - expect: an error about `question`, then `matches 'value': True`. The word comes
-    from `input_value=`, which Pydantic prints in every error, so that `match` passes
-    for any failure at all.
-
-### `src/onebigmap/contract/answer.py`: for me
-
-- [ ] **X3.** Watch a copy skip the rules in `_rules` (`answer.py:80-114`): run the X3
-      script below.
-  - expect: `model_copy: True False` with no error, then a traceback ending
-    "a stale answer is served from the cache". The copy never ran `_rules`.
-    `model_validate` did. The assembler in [s-2dd81c] sets `from_cache` and `stale`
-    on a frozen record, so this is the choice it will face.
-
-The scripts start at the left margin so they paste cleanly. Each runs from anywhere
-inside the repo and changes nothing.
-
-X2 script:
-
-```
-cd "$(git rev-parse --show-toplevel)" && uv run python - <<'EOF'
-import json, re
-from pathlib import Path
-from pydantic import ValidationError
-from onebigmap.contract import LayerAnswer
-
-spec = Path("docs/interface-spec.md").read_text()
-record = json.loads(re.search(r"## The LayerAnswer record.*?```json\n(.*?)```", spec, re.S).group(1))
-record["question"] = "   "
-try:
-    LayerAnswer.model_validate_json(json.dumps(record))
-except ValidationError as error:
-    print(error)
-    print("matches 'value':", bool(re.search("value", str(error))))
-EOF
-```
-
-X3 script:
-
-```
-cd "$(git rev-parse --show-toplevel)" && uv run python - <<'EOF'
-import re
-from pathlib import Path
-from onebigmap.contract import LayerAnswer
-
-spec = Path("docs/interface-spec.md").read_text()
-example = re.search(r"## The LayerAnswer record.*?```json\n(.*?)```", spec, re.S).group(1)
-answer = LayerAnswer.model_validate_json(example)
-
-copy = answer.model_copy(update={"stale": True})
-print("model_copy:", copy.stale, copy.from_cache)
-LayerAnswer.model_validate({**answer.model_dump(), "stale": True})
-EOF
-```
 
 ## Agent Checklist
 
