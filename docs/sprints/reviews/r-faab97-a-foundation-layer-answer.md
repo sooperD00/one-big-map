@@ -200,7 +200,7 @@ Nothing here blocks the demo. Each status says what the item must land before.
 | 3 | D15: `layer_version`, two digests | all green |
 | 4 | D12: `rule` tied to `verdict` | all green |
 | 5 | D14: bounds | all green |
-| 6 | D13, D16 and two small fixes | all green |
+| 6 | D13, D16 and three small fixes | all green |
 | 7 | closing checks, ticks | all green |
 
 ### TURN 1: docs
@@ -601,7 +601,7 @@ defects in the `e-` file.
   - Leave `detail` alone. It stays free-form.
   - expect: no existing test fails.
 
-### TURN 6: D13, D16 and two small fixes
+### TURN 6: D13, D16 and three small fixes
 
 - [ ] **F26.** (tick a follow-up) Needs P8. In `src/onebigmap/contract/answer.py:31`,
       rename `_UNAVAILABLE_METHOD` to `_REQUEST_FAILED`, add a comment saying it is
@@ -635,6 +635,18 @@ defects in the `e-` file.
       Cite `[t-06dd86]`.
   - expect: the comment is true as written, and P10 is in `techdebt.md`.
 
+- [ ] **F30.** (tick a follow-up) In `tests/contract/test_answer.py`, make `match`
+      required in `rejects` (`:16`): `def rejects(record: dict, match: str) -> None:`.
+      Add a one-line comment above it: pass a phrase from the message you expect,
+      never a bare field name.
+  - Why: F12 left no caller without a match, so the default only lets the no-match
+    form come back. The coding agent raised it after TURN 2, and it was added here
+    on 2026-10-06.
+  - Leave the `rejects` helpers in `tests/contract/test_parcel.py` (`:35`) and
+    `tests/contract/test_dossier.py` (`:18`) alone. They still have 15 and 3 calls
+    with no match, and leg a's 2026-10-06 Follow-up list now carries a line for them.
+  - expect: no test changes result. A call with no match now fails with `TypeError`.
+
 - [ ] End of TURN 6. Run `uv run pytest -q` → expect no failures.
 
 ### TURN 7: closing checks
@@ -666,9 +678,14 @@ defects in the `e-` file.
   - run: `git grep --untracked -n -e 'layer_version' -e 'threshold_digest' -- ':/src' ':/tests' ':/docs/interface-spec.md'`
     - expect: hits in the spec, `answer.py`, `dossier.py`, `conftest.py`,
       `test_answer.py` and `test_dossier.py`.
+  - run: `git grep --untracked -nE 'rejects\([a-z_]+\)$' -- ':/tests/contract/test_answer.py'`
+    - expect: no hits. Positive control: the same pattern on
+      `':/tests/contract/test_parcel.py'` finds 15 calls.
 
 - [ ] **P11.** (tick a follow-up) Tick the 2026-10-06 Follow-up items in
       `docs/sprints/remaining/sprint-faab97-foundation.md`, and tick each item here.
+  - Leave that list's last line unticked, the one about `test_parcel.py` and
+    `test_dossier.py`. It isn't this checklist's work.
 
 ### Already tracked, and handled by design
 
