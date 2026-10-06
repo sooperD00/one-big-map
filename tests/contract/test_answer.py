@@ -197,17 +197,17 @@ def test_nonsense_combinations_are_rejected(answer_json, value, statistic, units
 
 def test_a_numeric_value_needs_units(answer_json):
     answer_json["units"] = None
-    rejects(answer_json, "units")
+    rejects(answer_json, "number value has units")
 
 
 def test_a_string_value_takes_no_units(answer_json):
     answer_json.update(value="AE", units="percent", statistic="categorical")
-    rejects(answer_json, "units")
+    rejects(answer_json, "string value has null units")
 
 
 def test_a_null_value_takes_no_units(answer_json):
     answer_json.update(value=None, statistic=None)
-    rejects(answer_json, "units")
+    rejects(answer_json, "null value has a null statistic and null units")
 
 
 @pytest.mark.parametrize("units", ["kV", "metres", "PERCENT", "usd", "count"])
@@ -258,17 +258,17 @@ def test_the_edges_of_a_units_range_are_accepted(answer_json, value, statistic, 
 @pytest.mark.parametrize("statistic", ["max", "count", "boolean"])
 def test_dropped_statistics_are_rejected(answer_json, statistic):
     answer_json["statistic"] = statistic
-    rejects(answer_json, "statistic")
+    rejects_at(answer_json, "statistic")
 
 
 def test_a_value_needs_a_statistic(answer_json):
     answer_json["statistic"] = None
-    rejects(answer_json, "statistic")
+    rejects(answer_json, "number value has a statistic")
 
 
 def test_a_null_value_takes_no_statistic(answer_json):
     answer_json.update(value=None, units=None)
-    rejects(answer_json, "statistic")
+    rejects(answer_json, "null value has a null statistic and null units")
 
 
 # positional error and its basis are both null or both set
@@ -276,12 +276,12 @@ def test_a_null_value_takes_no_statistic(answer_json):
 
 def test_a_positional_error_needs_a_basis(answer_json):
     answer_json["positional_error_m"] = 12.2
-    rejects(answer_json, "positional_error_basis")
+    rejects(answer_json, "null exactly when positional_error_m is null")
 
 
 def test_a_basis_needs_a_positional_error(answer_json):
     answer_json["positional_error_basis"] = "assumed"
-    rejects(answer_json, "positional_error_basis")
+    rejects(answer_json, "null exactly when positional_error_m is null")
 
 
 @pytest.mark.parametrize("basis", ["published", "map_scale", "assumed"])
@@ -337,7 +337,7 @@ def test_the_bound_appears_in_the_json_schema(key):
 
 def test_stale_needs_from_cache(answer_json):
     answer_json["stale"] = True
-    rejects(answer_json, "stale")
+    rejects(answer_json, "stale answer is served from the cache")
 
 
 def test_stale_from_cache_is_accepted(answer_json):
@@ -436,7 +436,7 @@ def test_unavailable_with_its_method_and_a_caveat_is_accepted(answer_json):
 def test_unavailable_needs_the_method_format(answer_json, method):
     no_value(answer_json, "unavailable")
     answer_json.update(method=method, caveats=["slope: the request failed"])
-    rejects(answer_json, "method")
+    rejects(answer_json, "answer's method is 'request failed")
 
 
 @pytest.mark.parametrize("error_class", ["SourceUnavailable", "TimeoutError"])
@@ -452,7 +452,7 @@ def test_unavailable_names_the_exception_class(answer_json, error_class):
 def test_unavailable_needs_a_caveat(answer_json):
     no_value(answer_json, "unavailable")
     answer_json.update(method="request failed: ReadTimeout", caveats=[])
-    rejects(answer_json, "caveat")
+    rejects(answer_json, "caveat describing the failure")
 
 
 @pytest.mark.parametrize("stale", [False, True], ids=["fresh", "stale"])

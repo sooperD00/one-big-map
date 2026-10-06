@@ -232,3 +232,13 @@ F26 and F27 went in tests first, so each was seen red before its source change t
   | `format_number` without its guard | the three `test_formats.py` tests that feed it a bool |
 
 - **Seen on the way, not acted on:** F30's comment says never to pass a bare field name, and eleven calls in `test_answer.py` do: `units` three times, `statistic` three times, `positional_error_basis` twice, and `stale`, `method` and `caveat` once each. One of them, `test_dropped_statistics_are_rejected`, is a field's own enum rejecting, which is `rejects_at`'s job. The other ten each have a message with a phrase to match.
+
+## Between TURN 6 and TURN 7: one fix the maintainer ordered (2026-10-06)
+
+Not a checklist item, and no test was added.
+
+- [x] The eleven calls in `test_answer.py` that matched on a bare field name no longer do.
+  - Ten match a phrase from the model's message: "number value has units", "string value has null units", "null value has a null statistic and null units" (twice), "number value has a statistic", "null exactly when positional_error_m is null" (twice), "stale answer is served from the cache", "answer's method is 'request failed" and "caveat describing the failure".
+  - `test_dropped_statistics_are_rejected` uses `rejects_at(answer_json, "statistic")`.
+  - Checked: no call to `rejects` in that file is given a field name. With the model short of `layer_version`, so that the fixture carries a key it doesn't know, the three dropped-statistic cases fail. Before the fix they passed there.
+- Suite: `469 passed`.
