@@ -18,6 +18,14 @@ def rejects(record: dict, match: str | None = None) -> None:
         load(record)
 
 
+def rejects_at(record: dict, field: str) -> None:
+    # Every error is on `field`. loc[:1], not loc[0]: a cross-field error has an empty
+    # loc, and [0] would raise IndexError in place of a clean failure.
+    with pytest.raises(ValidationError) as caught:
+        load(record)
+    assert {error["loc"][:1] for error in caught.value.errors()} == {(field,)}
+
+
 def no_value(record: dict, verdict: str) -> dict:
     record.update(verdict=verdict, value=None, units=None, statistic=None, rule=None)
     return record
@@ -26,6 +34,38 @@ def no_value(record: dict, verdict: str) -> dict:
 def test_the_spec_example_round_trips(answer_json):
     dumped = load(answer_json).model_dump_json()
     assert json.loads(dumped) == answer_json
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"value": "BLM", "statistic": "categorical", "units": None},
+        # A null value under pass keeps the fixture's rule, which no_value() would null.
+        {"value": None, "statistic": None, "units": None},
+        no_value({}, "unknown"),
+        no_value({}, "not_evaluated"),
+        no_value({}, "not_applicable"),
+        no_value({}, "unavailable")
+        | {
+            "method": "request failed: ReadTimeout",
+            "caveats": ["slope: the elevation service timed out"],
+        },
+    ],
+    ids=[
+        "categorical",
+        "null-value-under-pass",
+        "unknown",
+        "not_evaluated",
+        "not_applicable",
+        "unavailable",
+    ],
+)
+def test_each_kind_of_record_round_trips(answer_json, changes):
+    # As JSON text, and as the Python objects model_dump() hands back.
+    answer_json.update(changes)
+    answer = load(answer_json)
+    assert json.loads(answer.model_dump_json()) == answer_json
+    assert LayerAnswer.model_validate(answer.model_dump()) == answer
 
 
 def test_parcel_id_serializes_as_a_pair(answer_json):
@@ -40,6 +80,13 @@ def test_an_int_stays_an_int(answer_json):
     assert '"resolution_m":10,' in answer.model_dump_json()
 
 
+def test_an_int_positional_error_stays_an_int(answer_json):
+    answer_json.update(positional_error_m=30, positional_error_basis="assumed")
+    answer = load(answer_json)
+    assert type(answer.positional_error_m) is int
+    assert '"positional_error_m":30,' in answer.model_dump_json()
+
+
 def test_every_key_is_required(answer_json):
     for key in answer_json:
         record = dict(answer_json)
@@ -52,6 +99,14 @@ def test_unknown_keys_are_rejected(answer_json):
     rejects(answer_json, "Extra inputs")
 
 
+def test_the_model_is_frozen(answer_json):
+    """Pydantic raises ValidationError, not AttributeError, on assignment to a frozen
+    model."""
+    answer = load(answer_json)
+    with pytest.raises(ValidationError):
+        answer.stale = True
+
+
 # value: a number, string or null, kept as given. Never a bool.
 
 
@@ -59,7 +114,7 @@ def test_unknown_keys_are_rejected(answer_json):
 def test_a_bool_value_is_rejected(answer_json, flag):
     # True is an int in Python; strict types still keep it out of int and float.
     answer_json.update(value=flag, units=None, statistic="categorical")
-    rejects(answer_json, "value")
+    rejects_at(answer_json, "value")
 
 
 def test_a_numeric_string_stays_a_string(answer_json):
@@ -70,7 +125,7 @@ def test_a_numeric_string_stays_a_string(answer_json):
 @pytest.mark.parametrize("value", [[2.3], {"mean": 2.3}, ""])
 def test_value_rejects_other_shapes(answer_json, value):
     answer_json["value"] = value
-    rejects(answer_json)
+    rejects_at(answer_json, "value")
 
 
 @pytest.mark.parametrize(
@@ -145,7 +200,7 @@ def test_a_null_value_takes_no_units(answer_json):
 @pytest.mark.parametrize("units", ["kV", "metres", "PERCENT", "usd", "count"])
 def test_units_outside_the_list_are_rejected(answer_json, units):
     answer_json["units"] = units
-    rejects(answer_json)
+    rejects_at(answer_json, "units")
 
 
 # statistic is null exactly when value is null
@@ -180,9 +235,17 @@ def test_a_basis_needs_a_positional_error(answer_json):
     rejects(answer_json, "positional_error_basis")
 
 
-def test_a_positional_error_with_its_basis_is_accepted(answer_json):
-    answer_json.update(positional_error_m=12.2, positional_error_basis="map_scale")
-    assert load(answer_json).positional_error_m == 12.2
+@pytest.mark.parametrize("basis", ["published", "map_scale", "assumed"])
+def test_a_positional_error_with_its_basis_is_accepted(answer_json, basis):
+    answer_json.update(positional_error_m=12.2, positional_error_basis=basis)
+    answer = load(answer_json)
+    assert answer.positional_error_m == 12.2
+    assert answer.positional_error_basis == basis
+
+
+def test_a_basis_outside_the_list_is_rejected(answer_json):
+    answer_json.update(positional_error_m=12.2, positional_error_basis="surveyed")
+    rejects_at(answer_json, "positional_error_basis")
 
 
 # stale only with from_cache
@@ -196,6 +259,13 @@ def test_stale_needs_from_cache(answer_json):
 def test_stale_from_cache_is_accepted(answer_json):
     answer_json.update(stale=True, from_cache=True)
     assert load(answer_json).stale
+
+
+def test_a_cache_hit_that_is_not_stale_is_accepted(answer_json):
+    answer_json["from_cache"] = True
+    answer = load(answer_json)
+    assert answer.from_cache is True
+    assert answer.stale is False
 
 
 # unavailable
@@ -241,7 +311,14 @@ def test_unavailable_needs_a_caveat(answer_json):
 )
 def test_blank_strings_are_rejected(answer_json, key, blank):
     answer_json[key] = blank
-    rejects(answer_json)
+    rejects_at(answer_json, key)
+
+
+@pytest.mark.parametrize("blank", ["", "   "])
+def test_a_blank_categorical_value_is_rejected(answer_json, blank):
+    # Otherwise a valid categorical answer, so only the blank rule can reject it.
+    answer_json.update(value=blank, statistic="categorical", units=None)
+    rejects_at(answer_json, "value")
 
 
 @pytest.mark.parametrize(
@@ -249,7 +326,7 @@ def test_blank_strings_are_rejected(answer_json, key, blank):
 )
 def test_layer_is_a_registry_key(answer_json, layer):
     answer_json["layer"] = layer
-    rejects(answer_json, "layer")
+    rejects_at(answer_json, "layer")
 
 
 @pytest.mark.parametrize("layer", ["owner_portfolio", "land_status", "slope"])
@@ -261,7 +338,7 @@ def test_registry_keys_are_accepted(answer_json, layer):
 @pytest.mark.parametrize("blank", ["", "   "])
 def test_a_blank_caveat_is_rejected(answer_json, blank):
     answer_json["caveats"] = [blank]
-    rejects(answer_json)
+    rejects_at(answer_json, "caveats")
 
 
 def test_detail_extras_are_free_form(answer_json):
@@ -329,7 +406,23 @@ def test_detail_takes_a_date_as_a_string(answer_json):
 @pytest.mark.parametrize("flag", ["false", 0])
 def test_from_cache_is_a_bool(answer_json, flag):
     answer_json["from_cache"] = flag
-    rejects(answer_json)
+    rejects_at(answer_json, "from_cache")
+
+
+def test_source_date_is_a_date(answer_json):
+    answer_json["source_date"] = "2024-11-05"
+    answer = load(answer_json)
+    assert answer.source_date == date(2024, 11, 5)
+    assert '"source_date":"2024-11-05"' in answer.model_dump_json()
+
+
+@pytest.mark.parametrize(
+    "source_date",
+    ["2024-11-05T00:00:00Z", "11/05/2024", 1730764800000, "2024-13-01"],
+)
+def test_source_date_rejects_other_shapes(answer_json, source_date):
+    answer_json["source_date"] = source_date
+    rejects_at(answer_json, "source_date")
 
 
 def test_fetched_at_must_be_utc(answer_json):
@@ -339,30 +432,45 @@ def test_fetched_at_must_be_utc(answer_json):
 
 def test_threshold_set_is_name_at_version(answer_json):
     answer_json["threshold_set"] = "solar-utility-scale"
-    rejects(answer_json)
+    rejects_at(answer_json, "threshold_set")
 
 
 def test_parcel_id_is_checked(answer_json):
     answer_json["parcel_id"] = ["4013", "503-85-011"]
-    rejects(answer_json)
+    rejects_at(answer_json, "parcel_id")
 
 
 def test_parcel_id_is_a_pair(answer_json):
     answer_json["parcel_id"] = ["04013", "50385011", "x"]
-    rejects(answer_json)
+    rejects_at(answer_json, "parcel_id")
 
 
 def test_verdict_outside_the_eight_is_rejected(answer_json):
     answer_json["verdict"] = "warn"
-    rejects(answer_json)
+    rejects_at(answer_json, "verdict")
 
 
 @pytest.mark.parametrize("key", ["value", "resolution_m", "positional_error_m"])
 def test_a_non_finite_number_is_rejected(answer_json, key):
-    # JSON can't carry NaN, so the record goes in through Python.
+    # A layer builds its answer from Python objects, so this NaN goes in through
+    # Python. The next test reads the same from JSON text.
     record = load(answer_json).model_dump()
     assert LayerAnswer.model_validate(record)
     record[key] = float("nan")
     with pytest.raises(ValidationError) as caught:
         LayerAnswer.model_validate(record)
     assert {error["loc"][0] for error in caught.value.errors()} == {key}
+
+
+@pytest.mark.parametrize("token", ["NaN", "Infinity", "-Infinity", "1e400"])
+@pytest.mark.parametrize("key", ["value", "resolution_m", "positional_error_m"])
+def test_a_non_finite_number_read_from_json_is_rejected(answer_json, key, token):
+    # json.dumps writes NaN and Infinity, and Pydantic's JSON parser reads them. 1e400
+    # is valid JSON that overflows a float to infinity.
+    # The basis is set so that a positional error has nothing else wrong with it.
+    answer_json.update(positional_error_m=12.2, positional_error_basis="map_scale")
+    text = json.dumps({**answer_json, key: "__NUMBER__"})
+    text = text.replace('"__NUMBER__"', token)
+    with pytest.raises(ValidationError) as caught:
+        LayerAnswer.model_validate_json(text)
+    assert {error["loc"][:1] for error in caught.value.errors()} == {(key,)}
