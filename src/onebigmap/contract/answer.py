@@ -13,7 +13,7 @@ from onebigmap.contract.fields import (
     LayerKey,
     NameAtVersion,
     NonEmptyStr,
-    Number,
+    PositiveNumber,
     UtcDatetime,
     Version,
 )
@@ -64,8 +64,8 @@ class LayerAnswer(ContractModel):
     fetched_at: UtcDatetime
     from_cache: bool
     stale: bool
-    resolution_m: Number | None
-    positional_error_m: Number | None
+    resolution_m: PositiveNumber | None
+    positional_error_m: PositiveNumber | None
     positional_error_basis: PositionalErrorBasis | None
     method: NonEmptyStr
     caveats: list[NonEmptyStr]
@@ -104,6 +104,11 @@ class LayerAnswer(ContractModel):
                 )
             if self.units is None:
                 raise ValueError("a number value has units")
+            # A value lies inside its unit's range (interface spec, Units).
+            if self.value < 0:
+                raise ValueError("a number value is not negative")
+            if self.units is Unit.FRACTION and self.value > 1:
+                raise ValueError("a fraction value is at most 1")
         else:
             if self.statistic is not Statistic.CATEGORICAL:
                 raise ValueError("a string value has the statistic categorical")

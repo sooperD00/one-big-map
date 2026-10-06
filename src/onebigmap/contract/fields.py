@@ -84,6 +84,11 @@ FileDigest = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{12}$")]
 # A spec "number": an int stays an int and a float stays a float.
 Number = int | float
 
+# A number greater than 0. The bound sits on each member, so the JSON Schema says
+# `exclusiveMinimum` for both. On the union it would say `gt`, which JSON Schema
+# doesn't know.
+PositiveNumber = Annotated[int, Field(gt=0)] | Annotated[float, Field(gt=0)]
+
 
 # Two deliberate policies: a non-UTC offset is rejected, because it signals a
 # caller bug; sub-second precision is truncated, because the contract stores

@@ -215,6 +215,42 @@ def test_units_outside_the_list_are_rejected(answer_json, units):
     rejects_at(answer_json, "units")
 
 
+# value lies inside its unit's range: a fraction from 0 to 1, the others not negative
+
+
+@pytest.mark.parametrize(
+    ("value", "statistic", "units", "match"),
+    [
+        (-0.1, "mean", "percent", "is not negative"),
+        (-0.1, "fraction", "fraction", "is not negative"),
+        (-1, "min", "m", "is not negative"),
+        (-40, "sum", "acres", "is not negative"),
+        (-1, "median", "usd_per_acre", "is not negative"),
+        (1.5, "fraction", "fraction", "is at most 1"),
+    ],
+)
+def test_a_value_outside_its_units_range_is_rejected(
+    answer_json, value, statistic, units, match
+):
+    answer_json.update(value=value, statistic=statistic, units=units)
+    rejects(answer_json, match)
+
+
+@pytest.mark.parametrize(
+    ("value", "statistic", "units"),
+    [
+        (0, "fraction", "fraction"),
+        (1, "fraction", "fraction"),
+        (1.0, "fraction", "fraction"),
+        (250.0, "mean", "percent"),  # ground steeper than 45°
+        (-0.0, "min", "m"),  # zero
+    ],
+)
+def test_the_edges_of_a_units_range_are_accepted(answer_json, value, statistic, units):
+    answer_json.update(value=value, statistic=statistic, units=units)
+    assert load(answer_json).value == value
+
+
 # statistic is null exactly when value is null
 
 
@@ -258,6 +294,29 @@ def test_a_positional_error_with_its_basis_is_accepted(answer_json, basis):
 def test_a_basis_outside_the_list_is_rejected(answer_json):
     answer_json.update(positional_error_m=12.2, positional_error_basis="surveyed")
     rejects_at(answer_json, "positional_error_basis")
+
+
+# resolution_m and positional_error_m are greater than 0 when present
+
+
+@pytest.mark.parametrize("resolution_m", [0, -10, -0.0])
+def test_resolution_is_greater_than_zero(answer_json, resolution_m):
+    answer_json["resolution_m"] = resolution_m
+    rejects_at(answer_json, "resolution_m")
+
+
+def test_a_resolution_under_a_metre_is_accepted(answer_json):
+    answer_json["resolution_m"] = 0.5
+    assert load(answer_json).resolution_m == 0.5
+
+
+@pytest.mark.parametrize("positional_error_m", [0, -5])
+def test_a_positional_error_is_greater_than_zero(answer_json, positional_error_m):
+    # With a basis, so that the number is the only thing wrong.
+    answer_json.update(
+        positional_error_m=positional_error_m, positional_error_basis="assumed"
+    )
+    rejects_at(answer_json, "positional_error_m")
 
 
 # stale only with from_cache

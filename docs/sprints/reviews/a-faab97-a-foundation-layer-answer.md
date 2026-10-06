@@ -155,3 +155,32 @@ Neither is a checklist item, and no test was added.
   - Checked: with the ring rule removed and a pattern error planted on `county_fips`, the test fails. Before the fix it passed there, on the `ring` in "String should match pattern".
   - The Follow-up line is unchanged. It had no call to name once this one was fixed.
 - Suite: `431 passed`.
+
+## TURN 5: D14, bounds (2026-10-06)
+
+- [x] **F24.** `PositiveNumber` sits beside `Number` in `fields.py`, with the bound on each member, as written. `resolution_m` and `positional_error_m` are `PositiveNumber | None` in `answer.py`.
+  - A probe on both forms confirmed the reason the checklist gives. With the bound on each member, the JSON Schema says `exclusiveMinimum: 0` for the integer and for the number. With it on the union, the schema says `"gt": 0`. The two validate alike.
+  - Tests: `test_resolution_is_greater_than_zero` rejects `0`, `-10` and `-0.0` at `resolution_m`. `test_a_resolution_under_a_metre_is_accepted` takes `0.5`. `test_a_positional_error_is_greater_than_zero` rejects `0` and `-5` at `positional_error_m`, with a basis set.
+  - expect held: no existing test failed. With the source changed and no new test, the suite read `431 passed`, and both int-stays-int tests passed.
+- [x] **F25.** Two checks close the number branch of `_rules`: a number `value` is not negative, and a `fraction` is at most 1. `detail` is untouched.
+  - Tests: `test_a_value_outside_its_units_range_is_rejected` has one row per unit and the `1.5` fraction, each on a phrase from its message. `test_the_edges_of_a_units_range_are_accepted` takes `0`, `1` and `1.0` as `fraction`, `250.0` as `percent` and `-0.0` as `m`.
+  - expect held: no existing test failed. With the rule in and its tests not yet written, the suite read `437 passed`.
+- [x] **End of TURN 5.** `uv run pytest -q`: `448 passed`.
+  - expect held: no failures. The 17 new passes are F24's six cases and F25's eleven.
+- **Beyond the checklist:** nine plants, one module served from memory at a time. Unplanted, all 448 pass.
+
+  | Plant | Fails |
+  |---|---|
+  | delete the `raise` of "is not negative" | the five negative rows |
+  | delete the `raise` of "is at most 1" | the `1.5` row |
+  | `value < 0` → `<= 0` | the `0` and `-0.0` edges, and `test_the_specs_pairs_are_accepted[0.0-min-m]` |
+  | `value > 1` → `>= 1` | the `1` and `1.0` edges |
+  | the upper bound applied to every unit | 65 tests, the fixture's `2.3` percent among them |
+  | `resolution_m` back to an unbounded number | its three rows |
+  | `positional_error_m` back to an unbounded number | its two rows |
+  | `PositiveNumber` with `ge=0` | `0` and `-0.0` for `resolution_m`, and `0` for `positional_error_m` |
+  | `PositiveNumber` as a float only | both int-stays-int tests. This is C10's M6 as it reads after this turn |
+
+- **Seen on the way, not acted on.**
+  - Moving the bound from each member onto the union, `Annotated[int | float, Field(gt=0)]`, leaves all 448 tests green. Only the JSON Schema changes, and no test reads it. `test_the_datetime_rules_appear_in_the_json_schema` in `test_fields.py` is the precedent for a test that would.
+  - `Number` has no user left. `answer.py` was its only importer, and the checklist puts `PositiveNumber` beside it, so it stays.
