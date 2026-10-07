@@ -125,3 +125,9 @@ Delete this comment when the first item lands. -->
       - [ ] "One commit" doesn't fit a file with several commits behind it. Say: review the files as they stand, and list the commits.
       - [ ] The template numbers nothing. Say that D, C and F numbers continue the leg's series, so a sprint file's "(D5)" stays unique, and name a letter for paste-ready doc edits.
       - [ ] "Docs before code" and a test that reads the spec's tables make a red window between the docs turn and the code turn. Say it is expected, and have the checklist name the tests that go red and the turn that turns them green.
+- [ ] [h-990aaf] kit: add `[c]` to ADR-001's Checklist marks. Review files use it, and ADR-001 defines only `[x]`, `[ ]`, `[-]` and `[~]`.
+      (Raised in the answer.py review, 2026-10-07.)
+      - [ ] Define `[c]` as captured: the item was conceived here, then captured in the place it should be done or tracked (a sprint, `housekeeping.md`, `techdebt.md`).
+      - [ ] Say that `[-]` is different. It means "skipped here and deferred: it reopens as `[ ]` in the place named". That is work this list owned and gave up, and it needs its "deferred to, and why" sentence.
+      - [ ] Once ADR-001 carries it, delete the `## Vocabulary` sections from the templates and READMEs in sprinter-kit.
+      - [ ] Those sections also define `[r]`, `[!]` and RNU. Give them a home in ADR-001 in the same change, or they lose their only definition when the sections go.
