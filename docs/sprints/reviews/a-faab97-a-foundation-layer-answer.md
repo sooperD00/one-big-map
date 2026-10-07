@@ -276,4 +276,16 @@ Not a checklist item, and no test was added.
 - **Handled by design; verify.** The checklist lists three of these under "Already tracked, and handled by design". They have no box and belong to no turn.
   - One cross-field error at a time (N9): held. A record breaking three cross-field rules reported one error, then the next once that was fixed, then the third, and then loaded.
   - `pass` or `fail` with a null `value` (E1): held. "the verdict is evaluated as if the distance exceeded it" is the last line of the spec's Distance keys.
-  - A stale answer needs no particular caveat (N11): not checked. It needs `docs/design.md`, Why two timestamps, and this leg's reading list says not to open that file.
+  - A stale answer needs no particular caveat (N11): not checked. It needs `docs/design.md`, Why two timestamps, and this leg's reading list says not to open that file. It was checked afterwards, with the maintainer's leave: see below.
+
+## After TURN 7: N11, and the paste blocks (2026-10-06)
+
+- **N11, a stale answer needs no particular caveat: held.** The maintainer allowed the read of `docs/design.md`, Why two timestamps. Only that section was opened. It says an answer served past its cache lifetime "says so in a field, `stale`, not only in a caveat", and that "a fact read out of a caveat's wording turns that wording into a hidden contract". So the fact lives in the field, and the record rightly checks no caveat on a stale answer.
+- **The paste blocks are all in place.** The maintainer asked for the pastes to be performed. They already were, in TURN 1, and a line-by-line check found nothing to add.
+  - Every line of every block, P1 to P7, P9 and P10, is in the file its item names. P4's text sits inside the `rule` text paragraph, before "Numbers follow", and that paragraph shows five example strings. P8's sentence is in the spec once.
+  - The blocks for leg a, leg e, [s-2dd81c], housekeeping and tech debt each sit in their file as one run of lines, in order. P9's and P10's are the last lines of their files, so both were appended.
+- **The 19 boxes still open in the checklist are not pastes waiting to be done.** They are the boxes inside the text that was pasted, and each item's state is kept in the file it was pasted into.
+  - P3's six are the sprint file's follow-ups, ticked there in TURN 7.
+  - P9's eleven are housekeeping items, open on purpose: three stack notes waiting for a stack-notes review, and one kit item with its seven parts.
+  - P10's two are tech-debt items, deferred on purpose.
+  - They are left as they were. Ticking them in the checklist would say thirteen filed items were done.
