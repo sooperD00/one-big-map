@@ -22,7 +22,11 @@ class Verdict(StrEnum):
 
 
 class Unit(StrEnum):
-    """Interface spec, LayerAnswer record, Units."""
+    """Interface spec, LayerAnswer record, Units.
+
+    `percent` is a slope gradient, never a share. A share is a `fraction`. (See
+    docs/field-guide.md#layer-answers-verdicts-units-positional-error.)
+    """
 
     PERCENT = "percent"
     FRACTION = "fraction"
@@ -43,7 +47,10 @@ class Statistic(StrEnum):
 
 
 class PositionalErrorBasis(StrEnum):
-    """Interface spec, LayerAnswer record, Positional error basis."""
+    """Interface spec, LayerAnswer record, Positional error basis.
+
+    (See docs/field-guide.md#layer-answers-verdicts-units-positional-error.)
+    """
 
     PUBLISHED = "published"
     MAP_SCALE = "map_scale"

@@ -67,6 +67,8 @@ class LayerAnswer(ContractModel):
     from_cache: bool
     stale: bool
     resolution_m: PositiveNumber | None
+    # The constraint's error alone. ε is detail.epsilon_m. (See
+    # docs/field-guide.md#layer-answers-verdicts-units-positional-error.)
     positional_error_m: PositiveNumber | None
     positional_error_basis: PositionalErrorBasis | None
     method: NonEmptyStr

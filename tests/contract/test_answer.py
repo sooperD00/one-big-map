@@ -167,6 +167,8 @@ def test_info_may_carry_a_value(answer_json):
         (640, "sum", "acres"),
         (0.03, "fraction", "fraction"),
         ("BLM", "categorical", None),
+        # A proximity layer that found nothing. (See
+        # docs/field-guide.md#layer-answers-verdicts-units-positional-error.)
         (None, None, None),
     ],
 )
