@@ -331,12 +331,12 @@ P3 block for leg a:
 
 ```
 **Follow-up** (2026-10-06, from the answer.py review; D12 to D15 are in the spec)
-- [ ] D12: Tie `rule` to `verdict` in `LayerAnswer`: present for `pass`, `flag` and `fail`, null for `info`, `unavailable`, `not_evaluated` and `not_applicable`, either for `unknown`. Test each.
-- [ ] D13: Reject an `unavailable` answer with `from_cache: true`.
-- [ ] D14: Make `resolution_m` and `positional_error_m` greater than 0 when present, and hold a number `value` to its unit's range: `fraction` from 0 to 1, the other four units not negative. Test each unit.
-- [ ] D15: Add `layer_version` to `LayerAnswer`, and `threshold_digest` and `region_digest` to `Dossier`. Export the grammar's version half as `VERSION_PATTERN`. Update the spec's two examples and the fixtures, and test that the answer fixture equals the spec's example.
-- [ ] D16: Move `is_numeric` to `fields.py`, use it in `format_number`, and test it directly, NumPy scalars included.
-- [ ] Close the test gaps the review's mutation runs found: F11 to F18 in `docs/sprints/reviews/r-faab97-a-foundation-layer-answer.md`.
+- [c] D12: Tie `rule` to `verdict` in `LayerAnswer`: present for `pass`, `flag` and `fail`, null for `info`, `unavailable`, `not_evaluated` and `not_applicable`, either for `unknown`. Test each.
+- [c] D13: Reject an `unavailable` answer with `from_cache: true`.
+- [c] D14: Make `resolution_m` and `positional_error_m` greater than 0 when present, and hold a number `value` to its unit's range: `fraction` from 0 to 1, the other four units not negative. Test each unit.
+- [c] D15: Add `layer_version` to `LayerAnswer`, and `threshold_digest` and `region_digest` to `Dossier`. Export the grammar's version half as `VERSION_PATTERN`. Update the spec's two examples and the fixtures, and test that the answer fixture equals the spec's example.
+- [c] D16: Move `is_numeric` to `fields.py`, use it in `format_number`, and test it directly, NumPy scalars included.
+- [c] Close the test gaps the review's mutation runs found: F11 to F18 in `docs/sprints/reviews/r-faab97-a-foundation-layer-answer.md`.
 ```
 
 P3 block for leg c:
@@ -402,29 +402,29 @@ P7 block for [s-4b092b]:
 P9 block:
 
 ```
-- [ ] [h-b5016f] stack: pydantic — `model_copy(update=...)` skips validation, so no validator runs on the copy and a cross-field rule can be broken with no error. On a frozen model it is the obvious way to change one field, which makes it easy to reach for. Build the changed record with `Model.model_validate({**m.model_dump(), ...})` instead. The copy is also shallow: its lists and dicts are the original's own objects. Verified on Pydantic 2.13.5. The docs say "the data is not validated before creating the new model."
+- [c] [h-b5016f] stack: pydantic — `model_copy(update=...)` skips validation, so no validator runs on the copy and a cross-field rule can be broken with no error. On a frozen model it is the obvious way to change one field, which makes it easy to reach for. Build the changed record with `Model.model_validate({**m.model_dump(), ...})` instead. The copy is also shallow: its lists and dicts are the original's own objects. Verified on Pydantic 2.13.5. The docs say "the data is not validated before creating the new model."
       (Found in the answer.py review, 2026-10-06.)
-- [ ] [h-62d0cb] stack: pydantic — a strict `float` field accepts anything with `__float__`, not only `float` and `int`. `Decimal("2.5")` and `Fraction(1, 4)` convert, `np.int64(640)` becomes `640.0` and `np.bool_(True)` becomes `1.0`, all without complaint, and in an `int | float` union a NumPy integer lands as a float. Only `bool` and `str` are refused. This extends the note "NumPy scalars slip into models". Verified on Pydantic 2.13.5 and NumPy 2.5.3. The docs' conversion table lists only `float` and `int`.
+- [c] [h-62d0cb] stack: pydantic — a strict `float` field accepts anything with `__float__`, not only `float` and `int`. `Decimal("2.5")` and `Fraction(1, 4)` convert, `np.int64(640)` becomes `640.0` and `np.bool_(True)` becomes `1.0`, all without complaint, and in an `int | float` union a NumPy integer lands as a float. Only `bool` and `str` are refused. This extends the note "NumPy scalars slip into models". Verified on Pydantic 2.13.5 and NumPy 2.5.3. The docs' conversion table lists only `float` and `int`.
       (Found in the answer.py review, 2026-10-06.)
-- [ ] [h-648b9a] stack: pytest — `pytest.raises(ValidationError, match="value")` passes for every Pydantic error. `match` is `re.search` over the error's text, and that text always holds `input_value=` and a clipped repr of the input, so a short common word matches by accident. Assert on `exc.errors()[i]["loc"]` or `["type"]`, or match a phrase only your own message contains. Verified on pytest 9.1.1 and Pydantic 2.13.5.
+- [c] [h-648b9a] stack: pytest — `pytest.raises(ValidationError, match="value")` passes for every Pydantic error. `match` is `re.search` over the error's text, and that text always holds `input_value=` and a clipped repr of the input, so a short common word matches by accident. Assert on `exc.errors()[i]["loc"]` or `["type"]`, or match a phrase only your own message contains. Verified on pytest 9.1.1 and Pydantic 2.13.5.
       (Found in the answer.py review, 2026-10-06.)
-- [ ] [h-26a1ca] kit: seven fixes to the review prompt, found while running it on a two-file review.
+- [c] [h-26a1ca] kit: seven fixes to the review prompt, found while running it on a two-file review.
       (Raised in the answer.py review, 2026-10-06.)
-      - [ ] The memory guards name tools one harness has and another doesn't (`memory_read`, `conversation_search`, `recent_chats`). Say what to do when they are absent, and name the project docs that carry intent, so the intent pass has something to read.
-      - [ ] [t-b6ac9f] says "record who found each finding" was added to the prompt. It isn't there. Add a Found by column to the COMPARE table: human, review agent, spec or tool.
-      - [ ] Say whether EXPECT is written before or after reading the file under review. Before is the blinder check.
-      - [ ] Replace step 2's open question with the table that was agreed: E#, Status, Evidence, Found by, Lands in.
-      - [ ] "One commit" doesn't fit a file with several commits behind it. Say: review the files as they stand, and list the commits.
-      - [ ] The template numbers nothing. Say that D, C and F numbers continue the leg's series, so a sprint file's "(D5)" stays unique, and name a letter for paste-ready doc edits.
-      - [ ] "Docs before code" and a test that reads the spec's tables make a red window between the docs turn and the code turn. Say it is expected, and have the checklist name the tests that go red and the turn that turns them green.
+      - [c] The memory guards name tools one harness has and another doesn't (`memory_read`, `conversation_search`, `recent_chats`). Say what to do when they are absent, and name the project docs that carry intent, so the intent pass has something to read.
+      - [c] [t-b6ac9f] says "record who found each finding" was added to the prompt. It isn't there. Add a Found by column to the COMPARE table: human, review agent, spec or tool.
+      - [c] Say whether EXPECT is written before or after reading the file under review. Before is the blinder check.
+      - [c] Replace step 2's open question with the table that was agreed: E#, Status, Evidence, Found by, Lands in.
+      - [c] "One commit" doesn't fit a file with several commits behind it. Say: review the files as they stand, and list the commits.
+      - [c] The template numbers nothing. Say that D, C and F numbers continue the leg's series, so a sprint file's "(D5)" stays unique, and name a letter for paste-ready doc edits.
+      - [c] "Docs before code" and a test that reads the spec's tables make a red window between the docs turn and the code turn. Say it is expected, and have the checklist name the tests that go red and the turn that turns them green.
 ```
 
 P10 block:
 
 ```
-- [ ] [t-06dd86] A frozen contract model still lets `detail` and `caveats` change in place. `frozen=True` stops assignment to a field, not edits inside a dict or list the field holds, so `answer.caveats.append(...)` succeeds and no validator runs. Nothing edits an answer in place today: a layer builds one and hands it on, and [s-2dd81c] carries a Watch to build a new record when it sets `from_cache` and `stale`. Worth doing if an in-place edit ever ships a record that breaks its own rules: type `caveats` as `tuple[NonEmptyStr, ...]` and hand out `detail` through a read-only mapping. Both change what every layer passes in, so they wait for a reason.
+- [c] [t-06dd86] A frozen contract model still lets `detail` and `caveats` change in place. `frozen=True` stops assignment to a field, not edits inside a dict or list the field holds, so `answer.caveats.append(...)` succeeds and no validator runs. Nothing edits an answer in place today: a layer builds one and hands it on, and [s-2dd81c] carries a Watch to build a new record when it sets `from_cache` and `stale`. Worth doing if an in-place edit ever ships a record that breaks its own rules: type `caveats` as `tuple[NonEmptyStr, ...]` and hand out `detail` through a read-only mapping. Both change what every layer passes in, so they wait for a reason.
       (Found in the answer.py review, 2026-10-06.)
-- [ ] [t-30b755] A CSV export can't carry the dossier's `threshold_digest` or `region_digest`. No projection path reaches a field of the Dossier itself: `parcel.*` reads the Parcel, `<layer>.*` reads a LayerAnswer, and the reserved paths are `_.caveats` and `_.flags`. That is on purpose. The CSV is a view, and the JSON dossier is the record two runs are compared by (design.md, commitment 3). `<layer>.threshold_set` and `<layer>.layer_version` are valid columns already. Worth doing when someone asks for provenance in the spreadsheet: add reserved paths such as `_.threshold_digest` and `_.region_digest` to the spec's Column projection format, and have the projection loader accept them.
+- [c] [t-30b755] A CSV export can't carry the dossier's `threshold_digest` or `region_digest`. No projection path reaches a field of the Dossier itself: `parcel.*` reads the Parcel, `<layer>.*` reads a LayerAnswer, and the reserved paths are `_.caveats` and `_.flags`. That is on purpose. The CSV is a view, and the JSON dossier is the record two runs are compared by (design.md, commitment 3). `<layer>.threshold_set` and `<layer>.layer_version` are valid columns already. Worth doing when someone asks for provenance in the spreadsheet: add reserved paths such as `_.threshold_digest` and `_.region_digest` to the spec's Column projection format, and have the projection loader accept them.
       (Decided in the answer.py review, D15a, 2026-10-06.)
 ```
 
