@@ -1,4 +1,25 @@
-"""The Dossier object and its verdict summaries (interface spec, The Dossier object)."""
+"""The Dossier: one screening result (interface spec, The Dossier object).
+
+A dossier holds the parcels that were asked about, every layer's answer about each one,
+and the threshold and region files that judged them. This file builds it in reading
+order:
+
+1. The ranking. `worst_of` and `count_verdicts` turn a run of verdicts into the two
+   summaries. All eight verdicts are counted. Only `fail`, `flag` and `pass` are ranked.
+2. `Aggregate`, the summary across several parcels. Nothing computes it yet, so Phase 0
+   returns null.
+3. `Dossier`: its stored fields, then the two derived ones. `worst_verdict` and
+   `verdict_counts` are computed from `answers` on every read, so they can't drift.
+4. The rules. Two field validators hold an input that states a summary to the computed
+   one. Two model validators hold the parcels to one county, each once, and every
+   answer to the dossier it sits in.
+
+A stored field is a column. A derived field is a formula cell: it shows in the export
+and nobody types it in. A rule across fields is a table CHECK.
+
+Comments that start "Import time", "Load time", "Read time" or "Dump time" mark when
+each part of the file runs.
+"""
 
 from collections.abc import Iterable
 from typing import Annotated, Self
@@ -25,18 +46,30 @@ from onebigmap.contract.fields import (
 )
 from onebigmap.contract.parcel import Parcel
 
+# Import time. Everything at module level runs once, when this file is first imported:
+# the ranking, the helpers and the two classes are built then.
 RANKED_VERDICTS = (Verdict.FAIL, Verdict.FLAG, Verdict.PASS)
 """Worst first. The other five verdicts are not ranked."""
 
 
+# The next two have no leading underscore: they are public, and the package exports
+# them in `__all__`. An underscore marks a name as private to its file. That is a
+# convention, not a lock. Both take plain verdicts, so code outside the contract can
+# reuse them. `_ranked`, further down, is the private one.
 def worst_of(verdicts: Iterable[Verdict]) -> Verdict | None:
-    """`fail` over `flag` over `pass`. None when none of the three is present."""
+    """`fail` over `flag` over `pass`. None when none of the three is present.
+
+    Reads `verdicts` once. A generator works, and is spent afterwards.
+    """
     present = set(verdicts)
     return next((verdict for verdict in RANKED_VERDICTS if verdict in present), None)
 
 
 def count_verdicts(verdicts: Iterable[Verdict]) -> dict[Verdict, int]:
-    """A count for each of the eight verdicts, zeros included, in the spec's order."""
+    """A count for each of the eight verdicts, zeros included, in the spec's order.
+
+    Reads `verdicts` once. A generator works, and is spent afterwards.
+    """
     counts = dict.fromkeys(Verdict, 0)
     for verdict in verdicts:
         counts[verdict] += 1
@@ -82,6 +115,7 @@ class Dossier(ContractModel):
     date strings and coordinate arrays.)
     """
 
+    # Load time, first pass. Each field's type is checked, in the order written here.
     parcels: Annotated[tuple[Parcel, ...], Field(min_length=1)]
     answers: tuple[LayerAnswer, ...]
     threshold_set: NameAtVersion
@@ -89,6 +123,7 @@ class Dossier(ContractModel):
     region_digest: FileDigest
     aggregate: Aggregate | None
     assembled_at: UtcDatetime
+    # Input only. Dump time: `exclude=True` keeps these two out of every dump.
     worst_verdict_given: RankedVerdict | None = Field(
         default=None, alias="worst_verdict", exclude=True, repr=False
     )
@@ -96,6 +131,7 @@ class Dossier(ContractModel):
         default=None, alias="verdict_counts", exclude=True, repr=False
     )
 
+    # Read time. Both are computed on every access, and so on every dump.
     @computed_field
     @property
     def worst_verdict(self) -> RankedVerdict | None:
@@ -106,6 +142,8 @@ class Dossier(ContractModel):
     def verdict_counts(self) -> dict[Verdict, int]:
         return count_verdicts(answer.verdict for answer in self.answers)
 
+    # Load time, still the first pass. A field validator runs right after its own
+    # field's type check, and only when its key is in the input.
     @field_validator("worst_verdict_given")
     @classmethod
     def _worst_verdict_agrees(cls, given: Verdict | None, info: ValidationInfo) -> None:
@@ -128,6 +166,8 @@ class Dossier(ContractModel):
             raise ValueError("verdict_counts must equal the value derived from answers")
         return None
 
+    # Load time, second pass. A model validator runs once every field has passed, and
+    # gets the finished Dossier as `self`.
     @model_validator(mode="after")
     def _parcels_are_distinct_and_in_one_county(self) -> Self:
         if len({parcel.parcel_id for parcel in self.parcels}) != len(self.parcels):
