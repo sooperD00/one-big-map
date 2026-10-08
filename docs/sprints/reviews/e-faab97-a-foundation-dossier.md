@@ -86,6 +86,8 @@ Findings that no E-line predicted.
 | N5 | The module docstring is one line. It names the object, and doesn't say what the file builds, in what order, or why two fields exist only for input. Nothing says `worst_of` and `count_verdicts` read their iterable once. | `dossier.py:1`, `:29-40`. The `g-` note asks for a docstring like `fields.py:1-12`, and for docstring guidance in the kit | human | F31, P14 |
 | N6 | The serialization schema says `worst_verdict` is any of the eight verdicts, or null. The spec says `pass`, `flag`, `fail` or null. | Tested. A return type naming the three ranked members makes the schema exact and keeps the suite green (tested). [s-8fc4a3] leg a publishes this schema as OpenAPI | tool | F37 |
 | N7 | `plan.md` lists [s-faab97] as `planned`. The sprint file says `in progress`, and leg a is handed off. | `docs/sprints/plan.md`, Order table; `sprint-faab97-foundation.md:4`, `:17` | review agent | P15 |
+| N8 | A `parcel_id` loads from more shapes than the spec gives. Python input: a list, a tuple or a dict. JSON input: an array, or an object of its two field names. The package docstring says strict Python input rejects "the arrays it uses for tuples". | Tested, after TURN 2. A NamedTuple field isn't held to strict mode for its container, and a plain `tuple[...]` field is. Its two strings stay strict. Spec, LayerAnswer table: `[county_fips, apn_normalized]`. The JSON Schema says array only. Pydantic's conversion table didn't render when checked | coding agent (its note under F35), then tool | D23, F42, P23 |
+| N9 | The sprint file's Decisions line on the derived fields says the two input-only fields "carry what the input said to an `after` validator". D19 makes that false. The checklist reworded the line's neighbour at `:51` and missed this one. | `sprint-faab97-foundation.md:61`; the coding agent's note under F40 | coding agent | P24 |
 
 ### Mutation runs
 
@@ -113,6 +115,9 @@ unless the row names another file.
 44 changes in all: 31 caught, 12 missed by the whole suite (M1–M11 and M13), and 1 missed
 by this file's tests and caught by another (M12). Three of the 12 change no outcome (M1,
 M7, M8).
+
+Planted again at `79cedad`, after TURN 2 added its tests: M2 to M6 and M13 each fail a
+test now, and the suite stands at 483 passed. C13 repeats this on the finished code.
 
 ### Intent pass
 

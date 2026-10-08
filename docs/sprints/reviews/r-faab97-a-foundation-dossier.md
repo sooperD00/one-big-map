@@ -32,8 +32,9 @@ one county, and every case below needs two parcels, a hand-built record, or a co
 that no code makes yet. Each decision says which leg it should be settled before. A yes to
 D17 or D18 is a spec edit first, then code.
 
-All six were decided on 2026-10-08. Nothing here is still open. The Decisions section
-below holds the answers as they were given. The Agent Checklist carries each one in full,
+D17 to D22 were decided on 2026-10-08. D23 was added the same day, after TURN 2, from a
+note the coding agent left under F35, and it is open. The Decisions section below holds
+the answers as they were given. The Agent Checklist carries each one in full,
 as text to paste and fixes to make, so the coding agent works from the checklist and reads
 these two sections for the reasons.
 
@@ -191,6 +192,28 @@ these two sections for the reasons.
   - Docs first: P18, three lines in the sprint file that cite a submodule. Code: TURN 6,
     F42.
 
+- [ ] **D23.** Decide: should a record refuse a `parcel_id` written as a JSON object? My
+      recommendation: no, leave it and say what is true in the docstring, because nothing
+      in the pipeline writes that form, the two strings inside are still checked, and
+      refusing it takes a `before` validator on a field that isn't a string.
+  - Status: check before TURN 5, where the fix would land if the answer is yes. Nothing
+    waits on it otherwise. F42's docstring sentence is the same either way.
+  - Evidence: N8. The spec gives one shape, `[county_fips, apn_normalized]`. A LayerAnswer
+    also loads `{"county_fips": "04013", "apn_normalized": "50385011"}`, in JSON mode and
+    in Python mode, and dumps it as the array (tested). The JSON Schema says array only.
+  - Why it happens: `ParcelId` is a NamedTuple. Pydantic builds one from its arguments,
+    by position or by name, and strict mode doesn't change that. A plain `tuple[...]`
+    field beside it rejects a list in Python mode.
+  - What stays strict: a number for either string is rejected, a third item is rejected,
+    and both patterns hold (tested).
+  - If yes: `LayerAnswer.parcel_id` gets a field-level `BeforeValidator` that raises on a
+    dict. Tested on a scratch copy: all 483 pass, the object form is rejected at
+    `parcel_id`, and both round trips stay equal. It leans on the leniency it narrows:
+    after a `before` validator the field validates as Python input, and that works only
+    because a NamedTuple takes a list there. One more small fix in TURN 5, in `answer.py`,
+    with one test.
+  - If no: nothing changes but the docstring (F42) and the `stack:` line (P23).
+
 ## Decisions
 
 Short version:
@@ -288,6 +311,11 @@ Nothing here blocks the demo. Each status says what the item must land before.
 | 6 | D22: one door | 490 passed |
 | 7 | closing checks, ticks | 490 passed |
 
+Added on 2026-10-08, after TURN 2: P22 and P23 at the head of TURN 3, P24 at the head of
+TURN 4, and one more sentence in F42's docstring. All four are docs or a docstring, so no
+count above changes. D23 is open. If it is answered yes, TURN 5 gains one fix and one
+test.
+
 ### TURN 1: docs
 
 - [x] **P16.** (check before [s-2dd81c] leg a) In `docs/interface-spec.md`, under
@@ -312,6 +340,9 @@ P16 block:
   - result: pasted where the item says. One thing to look at: the paragraph after it
     opens "That box", and the box it means is in the section's first paragraph. That was
     one paragraph up, and is now two. Nothing was reworded.
+  - answer (review agent, 2026-10-08): a fair catch. P22, the first item of TURN 3, moves
+    the paragraph into a section of its own, so "That box" is one paragraph from its box
+    again.
 
 P17 block:
 
@@ -509,12 +540,54 @@ No source file changes in this turn. Every test here passes on today's code.
     Python mode a two-item list validates and becomes a `ParcelId` (tested). So the
     docstring's "the arrays it uses for tuples" is true of coordinates and not of
     `parcel_id`. Nothing was changed for it.
+  - answer (review agent, 2026-10-08): confirmed, and it goes further (tested; N8 in the
+    `e-` file). A NamedTuple field isn't held to strict mode for its container. In Python
+    mode `parcel_id` loads from a list, a tuple or a dict. In JSON mode it loads from an
+    array, or from an object of its two field names. Its two strings stay strict every
+    time. The wording does change: F42 now carries the sentence. P23 files the `stack:`
+    line. Whether the record should refuse the object form is D23, which is open. This
+    test already pins the exception: the answer's set of error types has no `tuple_type`.
 
 - [x] End of TURN 2. Run `uv run pytest -q` → expect `483 passed`: 14 new tests.
   - result: held, on 2026-10-08. `483 passed`. All 14 new tests are in
     `test_dossier.py`, which now holds 59. Two test files changed, and no source file.
 
 ### TURN 3: D17 and D18, one county and each parcel once
+
+P22 and P23 were added on 2026-10-08, after TURN 2. Both are docs. Do them before F39.
+
+- [ ] **P22.** (check before [s-2dd81c] leg a) In `docs/design.md`, give D17's reason a
+      section of its own. (D17; answers the note under P17)
+  - Cut the paragraph that starts "A dossier is one county too." from
+    "## Why a region file".
+  - Paste the P22 block as a new section after that section's last paragraph, which
+    starts "County two is a new region file", and above
+    "## Why the licensed stub is a national feed".
+  - expect: "Why a region file" has its four paragraphs again, as it had before TURN 1.
+    `git diff 0fdcb50 -- docs/design.md` shows the new section and nothing else.
+
+P22 block:
+
+```markdown
+## Why a dossier is one county
+
+A dossier names one region file by its digest, and a region is one county, so every parcel in a dossier is in that county. Every route works in one county too. The rule can be loosened later without harm, because every dossier saved before then would still validate. Tightening it later would reject saved dossiers, so it is tight from the start.
+```
+
+- [ ] **P23.** (tick a follow-up) Edit `docs/sprints/housekeeping.md` in two places. (N8,
+      and the kit item P13 filed)
+  - Append the P23 item. It is a `stack:` line, written for a public repo. Its ID is new.
+  - In [h-5a79e2], tick the third sub-bullet, which starts "Pick one home for
+    Exercises", and add this sentence to its end: "Done in the kit on 2026-10-08: the
+    section moved from the `r-` template to the `l-` template." The maintainer made that
+    change.
+
+P23 block:
+
+```markdown
+- [ ] [h-2f6867] stack: pydantic — a `NamedTuple` field isn't held to strict mode for its container. On a strict model, Python input may give it a list, a plain tuple or a dict of its field names, and JSON input may give it an array or an object. Each becomes the NamedTuple with no error, while a plain `tuple[...]` field beside it rejects a list in Python mode (`tuple_type`). The items inside stay strict: a number for a `str` item is rejected, and so is an extra item. The JSON Schema says array only. So a record with such a field accepts an object its schema doesn't describe, and a rule of thumb like "strict Python input rejects the arrays JSON uses for tuples" is false for it. To refuse the object form, add a field-level `BeforeValidator` that raises on a dict. That works because the NamedTuple still takes a list afterwards. Verified on Pydantic 2.13.5. The docs' conversion table didn't render when checked, so no source yet.
+      (Found in the dossier.py review, 2026-10-08.)
+```
 
 - [ ] **F39.** (check before [s-2dd81c] leg a) In `src/onebigmap/contract/dossier.py`,
       add the `after` validator in the F39 block, above `_answers_fit_the_dossier`
@@ -544,15 +617,32 @@ F39 block:
             raise ValueError("every parcel appears once in parcels")
         counties = sorted({parcel.county_fips for parcel in self.parcels})
         if len(counties) > 1:
-            raise ValueError(
-                f"every parcel in a dossier is in one county, not {' and '.join(counties)}"
-            )
+            found = " and ".join(counties)
+            raise ValueError(f"every parcel in a dossier is in one county, not {found}")
         return self
 ```
 
 - [ ] End of TURN 3. Run `uv run pytest -q` → expect `484 passed`.
 
 ### TURN 4: D19, the two input checks become field validators
+
+P24 was added on 2026-10-08, after TURN 2, from the coding agent's note under F40. It is
+docs. Do it before F40.
+
+- [ ] **P24.** (check before [s-2dd81c] leg a) In
+      `docs/sprints/remaining/sprint-faab97-foundation.md`, replace the Decisions line on
+      the derived fields (`:61`), which starts "`verdict_counts` and `worst_verdict` are
+      computed fields.", with the P24 line. (D19)
+  - Why: the line says the two input-only fields "carry what the input said to an
+    `after` validator". After F40 they carry nothing.
+  - run: ``git grep --untracked -n 'after` validator' -- ':/docs/sprints/remaining'``
+    - expect: no hits. Before the edit it finds one line, `:61`.
+
+P24 block:
+
+```markdown
+- `verdict_counts` and `worst_verdict` are computed fields. On input they may be omitted, and if present must equal the derived values. Two input-only fields (`alias`, `exclude=True`) receive those two keys, and a field validator on each compares the input with the derived value and stores None (D19). A wrap validator can't do the job, because on a strict model it makes JSON input validate as Python (stack-notes, pydantic.md).
+```
 
 - [ ] **F40.** (check before [s-2dd81c] leg a) In `src/onebigmap/contract/dossier.py`,
       replace `_derived_fields_agree` (`:95-105`) with the two field validators in the
@@ -579,7 +669,7 @@ F39 block:
   - Tested: with `answers` declared below the two `*_given` fields, five tests fail on
     the finished suite. The decision counted four, on today's suite, and F33 adds the
     fifth. So the docstring names no number.
-  - [!] From the coding agent, at TURN 1: settle this before TURN 4 starts. The sprint
+  - [c] → P24. From the coding agent, at TURN 1: settle this before TURN 4 starts. The sprint
     file's Decisions line on the derived fields (`sprint-faab97-foundation.md:61`) says
     the two input-only fields "carry what the input said to an `after` validator". After
     F40 they carry nothing, and each check is a field validator. No item rewords that
@@ -589,6 +679,10 @@ F39 block:
     input with the derived value and stores None (D19); a wrap validator can't do the
     job, because on a strict model it makes JSON input validate as Python (stack-notes,
     pydantic.md)."
+    - answer (review agent, 2026-10-08): yes, TURN 4 rewords it, and before the code. The
+      checklist missed it. P24, just above F40, carries your sentence, cut in two. A
+      search of the docs outside `reviews/` finds no other line that describes the
+      `after` validator, apart from the `stack:` item P12 filed.
 
 F40 block, the two validators:
 
@@ -597,7 +691,9 @@ F40 block, the two validators:
     @classmethod
     def _worst_verdict_agrees(cls, given: Verdict | None, info: ValidationInfo) -> None:
         answers = info.data.get("answers")
-        if answers is not None and given != worst_of(answer.verdict for answer in answers):
+        if answers is not None and given != worst_of(
+            answer.verdict for answer in answers
+        ):
             raise ValueError("worst_verdict must equal the value derived from answers")
         return None
 
@@ -674,6 +770,9 @@ F40 block, the docstring's second paragraph:
 - [ ] **F42.** (check before leg b) Make the package root the one door. (D22)
   - `src/onebigmap/contract/__init__.py`:
     - Add the F42 paragraph to the docstring, between its first line and "Loading rule".
+    - Replace the "Loading rule" paragraph with the second F42 block. One sentence
+      changes: "the arrays it uses for tuples" was not true of `parcel_id`. (N8; added
+      2026-10-08, after TURN 2, from the note under F35)
     - Import four more names: `RANKED_VERDICTS` from `dossier`, and `ContractModel`,
       `NAME_PATTERN` and `VERSION_PATTERN` from `fields`.
     - Add the four to `__all__`, and keep it sorted. It then holds 21 names.
@@ -700,6 +799,18 @@ F42 block, the docstring paragraph:
 ```python
 Import rule: code outside `onebigmap.contract` imports from the package root only.
 `__all__` is the list.
+```
+
+F42 block, the "Loading rule" paragraph:
+
+```python
+Loading rule: anything read back from JSON (cache rows, recorded fixtures, saved API
+responses, test data) goes through `Model.model_validate_json(text)`, never
+`Model.model_validate(json.loads(text))`. The models are strict, and strict validation
+of Python input rejects the strings JSON uses for dates, datetimes and enums, and the
+arrays it uses for plain tuples, such as coordinates. A `ParcelId` is the exception: it
+is a NamedTuple, and Pydantic builds one from a list in either mode. `model_validate`
+is for Python objects of the right types.
 ```
 
 - [ ] End of TURN 6. Run `uv run pytest -q` → expect `490 passed`.
