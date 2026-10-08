@@ -651,6 +651,9 @@ F39 block:
 - [x] End of TURN 3. Run `uv run pytest -q` → expect `484 passed`.
   - result: held, on 2026-10-08. `484 passed`. `test_dossier.py` holds 60 tests. The
     files changed are `dossier.py`, `test_dossier.py`, `design.md` and `housekeeping.md`.
+  - fixed after the turn, at the maintainer's word: `dossier.py` ended with a blank line
+    after its last `return self`, as it had since before the review. It now ends with
+    one newline. No other tracked `.py` file had one. The suite is still `484 passed`.
 
 ### TURN 4: D19, the two input checks become field validators
 

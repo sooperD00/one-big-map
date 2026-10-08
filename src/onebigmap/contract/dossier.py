@@ -132,4 +132,3 @@ class Dossier(ContractModel):
         if len(self.parcels) == 1 and self.aggregate is not None:
             raise ValueError("aggregate is null for a single parcel")
         return self
-
