@@ -56,7 +56,9 @@ def test_the_package_exports():
 
 def test_code_outside_the_contract_imports_from_its_root():
     # The contract's own modules, and their tests, import by module. Everything else
-    # under src and tests comes through the package root.
+    # under src and tests comes through the package root, and takes only names in
+    # __all__. The walk can't see a name reached through the package object, as in
+    # `from onebigmap import contract` and then `contract.fields`.
     files = [
         path
         for folder in ("src", "tests")
@@ -65,7 +67,9 @@ def test_code_outside_the_contract_imports_from_its_root():
     ]
     assert files
     through_a_submodule = []
+    not_in_all = []
     for path in files:
+        where = path.relative_to(REPO)
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Import):
                 modules = [alias.name for alias in node.names]
@@ -74,5 +78,12 @@ def test_code_outside_the_contract_imports_from_its_root():
             else:
                 continue
             if any(module.startswith("onebigmap.contract.") for module in modules):
-                through_a_submodule.append(f"{path.relative_to(REPO)}:{node.lineno}")
+                through_a_submodule.append(f"{where}:{node.lineno}")
+            if isinstance(node, ast.ImportFrom) and node.module == "onebigmap.contract":
+                not_in_all += [
+                    f"{where}:{node.lineno} {alias.name}"
+                    for alias in node.names
+                    if alias.name not in contract.__all__
+                ]
     assert through_a_submodule == []
+    assert not_in_all == []
