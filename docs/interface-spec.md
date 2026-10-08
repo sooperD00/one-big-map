@@ -765,6 +765,7 @@ Each region file carries the terms of its parcel source.
 | `aggregate` | object or null | See below |
 | `assembled_at` | datetime | |
 
+- Every parcel in a dossier is in one county, and appears once in `parcels`.
 - `answers` holds one answer per layer per parcel. The model rejects a second answer for the same layer and parcel; that every registered layer answers is the assembler's rule.
 - Each answer's `parcel_id` names a parcel in `parcels`. Each answer's `threshold_set` equals the dossier's, or is null.
 - `verdict_counts` always lists all eight verdicts. It and `worst_verdict` pool every answer in the dossier, across parcels.

@@ -48,7 +48,7 @@ Adds the package and everything the adapters and layers import: the contract mod
 - Use a uv-managed Python, never Homebrew's (ADR-003). Homebrew's Python is also 3.14, so `python-preference = "only-managed"` must be in pyproject before `uv add` first creates `.venv`, or the venv is built on Homebrew's interpreter.
 
 **Decisions** (2026-10-02)
-- Layout: `onebigmap.contract` holds `enums`, `fields`, `formats`, `geojson`, `parcel`, `answer` and `dossier`, re-exported from the package. The formatter is `onebigmap.contract.formats.format_number`. The distribution name is `onebigmap`.
+- Layout: `onebigmap.contract` holds `enums`, `fields`, `formats`, `geojson`, `parcel`, `answer` and `dossier`, re-exported from the package. The formatter is `format_number`, defined in `contract/formats.py`. The distribution name is `onebigmap`.
 - Every model inherits a base with `strict=True`, `extra="forbid"`, `frozen=True` and `allow_inf_nan=False`. JSON read back goes through `model_validate_json`, never `model_validate(json.loads(...))`; `contract/__init__.py` says so, with a test.
 - Python is 3.14, not 3.12: the newest release with wheels for the whole geo stack (rasterio, shapely, pyproj, pydantic-core, numpy), checked on macOS arm64 and Linux x86_64. 3.12 has had security fixes only since April 2025.
 - `[tool.uv] python-preference = "only-managed"` puts ADR-003's uv-managed Python into config.
@@ -86,6 +86,15 @@ Adds the package and everything the adapters and layers import: the contract mod
 - [x] D16: Move `is_numeric` to `fields.py`, use it in `format_number`, and test it directly, NumPy scalars included.
 - [x] Close the test gaps the review's mutation runs found: F11 to F18 in `docs/sprints/reviews/r-faab97-a-foundation-layer-answer.md`.
 - [ ] Give `tests/contract/test_parcel.py` and `tests/contract/test_dossier.py` the `rejects_at` helper, then make `match` required in their `rejects`. 15 and 3 calls pass no match today, so each passes for any error at all. Four more calls in `test_dossier.py` match on a bare field name (`verdict_counts` twice, `threshold_set` and `aggregate`), which an error's `loc` or its clipped `input_value=` can hold for another reason ([h-648b9a]). Give each a phrase from the message it expects.
+
+**Follow-up** (2026-10-08, from the dossier review; D17 and D18 are in the spec)
+- [ ] D17: Reject a dossier whose parcels sit in more than one county.
+- [ ] D18: Reject a parcel that appears twice in `parcels`. No rule holds a layer to one `layer_version` per dossier.
+- [ ] D19: Check `worst_verdict` and `verdict_counts` on input in two field validators that store nothing, so a dossier loaded from its own dump equals the original. Test that in JSON mode and in Python mode.
+- [ ] D20: Type `parcels` and `answers` as tuples.
+- [ ] D21: Filed as [t-056c84]. No code.
+- [ ] D22: Code outside `onebigmap.contract` imports from the package root only. Add `ContractModel`, `NAME_PATTERN`, `VERSION_PATTERN` and `RANKED_VERDICTS` to `__all__`, import `Parcel` from the root in `parcels/base.py`, and pin both with tests.
+- [ ] Close the test gaps the review's mutation runs found, name the parcel in the two fit errors, and narrow the output schema of `worst_verdict`: F32 to F38 in `docs/sprints/reviews/r-faab97-a-foundation-dossier.md`.
 
 ## leg b — APN identity and owner-name normalization (feature) --- planned
 
@@ -174,7 +183,7 @@ Adds the package and everything the adapters and layers import: the contract mod
 - README's tree has no home for the app, region and projection loaders. Put them where the code wants them, and update the tree at handoff.
 - A region is one county: `county_fips: "04013"`, a single quoted string, not a `counties` list (D2).
 - `min_voltage_kv` is an integer. The threshold loader rejects anything else (D8).
-- Check each threshold file's `name` and `version` against the spec's `name@version` grammar when it loads, so a bad name stops startup instead of failing mid-dossier when the first answer is built (D10). Region ids and projection names use the grammar's name half, `NAME_PATTERN` in `onebigmap.contract.fields`, so check them at load too.
+- Check each threshold file's `name` and `version` against the spec's `name@version` grammar when it loads, so a bad name stops startup instead of failing mid-dossier when the first answer is built (D10). Region ids and projection names use the grammar's name half, `NAME_PATTERN` in `onebigmap.contract`, so check them at load too.
 - The contract's `ContractModel` is strict, and `yaml.safe_load` output validates in Python mode: a list doesn't become a `tuple` (the region `bbox`), and a string doesn't become a `StrEnum` member. If the config models inherit `ContractModel`, type those fields `list[...]` or `Literal[...]`, or load through a JSON round trip; if they don't, say why in leg d's decisions.
       (Pulled from Housekeeping, 2026-10-03.)
 - The projection file carries `County FIPS` after `APN` (D2). Excel shows `04013` as `4013`. That's display only; the file holds `04013`.
@@ -218,7 +227,7 @@ Adds the package and everything the adapters and layers import: the contract mod
 - Build `LayerContext.now` with `onebigmap.contract.utc_now()`. Datetimes in the contract truncate to whole seconds, so a `ctx.now` taken from the clock carries microseconds, and a stub's `fetched_at == ctx.now` fails for a reason nobody will guess.
       (Pulled from Housekeeping, 2026-10-03.)
 - Documented-key types carry a unit on every float key, as `Annotated[float, Unit.…]`, so the projection loader can resolve it (D3). A nullable key such as `distance_m` ("float or null") is `Annotated[float | None, Unit.METERS]`. Written `Annotated[float, Unit.METERS] | None`, the unit sits inside the union, Pydantic's field metadata comes back empty, and the loader can't find it. Leg a's `test_every_float_field_declares_a_unit` shows the check.
-- Every answer carries `layer_version`, and the kinds fill it from `Layer.version` the way they fill `statistic` and `units` (D15). `Layer.version` follows the grammar's version half, `VERSION_PATTERN` in `onebigmap.contract.fields`. Check it when a layer registers, so a bad version stops startup instead of failing when the first answer is built.
+- Every answer carries `layer_version`, and the kinds fill it from `Layer.version` the way they fill `statistic` and `units` (D15). `Layer.version` follows the grammar's version half, `VERSION_PATTERN` in `onebigmap.contract`. Check it when a layer registers, so a bad version stops startup instead of failing when the first answer is built.
 - The record ties `rule` to `verdict` (D12): `pass`, `flag` and `fail` need one, and `info`, `unavailable`, `not_evaluated` and `not_applicable` can't have one. A stub's `rule` is null.
 - The renderer has a fourth shape, for a proximity layer that finds nothing within `search_radius_m` (D12). Copy the spec's two examples into the tests beside the other three: `qualifying_line_distance_m > search_radius_m 25000.0 >= flag_max_m 8000.0` and `flagged_flowline_distance_m > search_radius_m 1000.0 >= 0`.
 

@@ -20,7 +20,7 @@ done in. Re-order by moving a row: no sprint file changes when the order does.
 
 | NNN | id | name | status | depends on | reading list |
 |-----|----|------|--------|------------|--------------|
-| | `[s-faab97]` | [Engine foundation](remaining/sprint-faab97-foundation.md) | planned | — | [leg a](../reading/reading-list-for-faab97-a.txt), 2026-10-01 |
+| | `[s-faab97]` | [Engine foundation](remaining/sprint-faab97-foundation.md) | in progress | — | [leg a](../reading/reading-list-for-faab97-a.txt), 2026-10-01 |
 | | `[s-8df673]` | [Parcel data source](remaining/sprint-8df673-parcel-source.md) | planned | [s-faab97] | — |
 | | `[s-973fce]` | [Ownership, portfolio and comps layers](remaining/sprint-973fce-parcel-layers.md) | planned | [s-faab97] [s-8df673] | — |
 | | `[s-b13a25]` | [Flood, wetlands and land-status layers](remaining/sprint-b13a25-overlap-layers.md) | planned | [s-faab97] [s-8df673] | — |

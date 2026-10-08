@@ -290,11 +290,12 @@ Nothing here blocks the demo. Each status says what the item must land before.
 
 ### TURN 1: docs
 
-- [ ] **P16.** (check before [s-2dd81c] leg a) In `docs/interface-spec.md`, under
+- [x] **P16.** (check before [s-2dd81c] leg a) In `docs/interface-spec.md`, under
       "## The Dossier object", add the P16 line as the first bullet under the field table,
       above the bullet that starts "`answers` holds one answer per layer per parcel."
       (D17, D18)
   - expect: that list has seven bullets. No test reads it.
+  - result: held. Seven bullets, and this one is first.
 
 P16 block:
 
@@ -302,12 +303,15 @@ P16 block:
 - Every parcel in a dossier is in one county, and appears once in `parcels`.
 ```
 
-- [ ] **P17.** (check before [s-2dd81c] leg a) In `docs/design.md`, under
+- [x] **P17.** (check before [s-2dd81c] leg a) In `docs/design.md`, under
       "## Why a region file", add the P17 paragraph after the paragraph that starts
       "A region is one county." (D17)
   - Why: the spec's header sends every because-sentence to design.md. The decision named
     only the spec bullet. This paragraph is its reason, in the decision's own words, and
     was added when this checklist was compiled.
+  - result: pasted where the item says. One thing to look at: the paragraph after it
+    opens "That box", and the box it means is in the section's first paragraph. That was
+    one paragraph up, and is now two. Nothing was reworded.
 
 P17 block:
 
@@ -315,7 +319,7 @@ P17 block:
 A dossier is one county too. It names one region file by its digest, and every route works in one county. The rule can be loosened later without harm, because every dossier saved before then would still validate. Tightening it later would reject saved dossiers, so it is tight from the start.
 ```
 
-- [ ] **P18.** (check before leg b) Edit
+- [x] **P18.** (check before leg b) Edit
       `docs/sprints/remaining/sprint-faab97-foundation.md` in four places. (D22, and the
       leg's record)
   - Leg a: paste the P18 Follow-up block after the 2026-10-06 Follow-up list (`:81-88`).
@@ -330,6 +334,7 @@ A dossier is one county too. It names one region file by its digest, and every r
     that sends a reader through a submodule, found by the search below.
   - run: `git grep --untracked -nE 'onebigmap\.contract\.(answer|dossier|enums|fields|formats|geojson|parcel)' -- ':/docs/sprints/remaining'`
     - expect: no hits. Before the edits it finds three lines: `:51`, `:177` and `:221`.
+    - result: held. Three lines before, at `:51`, `:177` and `:221`, and no hits after.
 
 P18 Follow-up block:
 
@@ -344,8 +349,9 @@ P18 Follow-up block:
 - [ ] Close the test gaps the review's mutation runs found, name the parcel in the two fit errors, and narrow the output schema of `worst_verdict`: F32 to F38 in `docs/sprints/reviews/r-faab97-a-foundation-dossier.md`.
 ```
 
-- [ ] **P19.** (carry forward to [s-2dd81c]) Add the P19 bullet to the end of the Watch
+- [x] **P19.** (carry forward to [s-2dd81c]) Add the P19 bullet to the end of the Watch
       list in `docs/sprints/remaining/sprint-2dd81c-dossier-cache.md`. (D20, D17, D18)
+  - result: pasted as the list's sixth bullet, which is the last line of the file.
 
 P19 block:
 
@@ -353,8 +359,10 @@ P19 block:
 - (leg a) The Dossier holds `parcels` and `answers` as tuples (D20). Collect answers in a list while the layers run, then build the Dossier once, with `tuple(...)`. A list is rejected, and nothing can be appended to a built Dossier. The Dossier also rejects parcels from two counties, and a parcel that appears twice (D17, D18).
 ```
 
-- [ ] **P20.** (tech debt) Append the P20 item to `docs/sprints/techdebt.md`. (D21)
+- [x] **P20.** (tech debt) Append the P20 item to `docs/sprints/techdebt.md`. (D21)
   - The ID is new. Nothing else in the repo used it when this checklist was compiled.
+  - result: appended. Before the paste, `git grep --untracked 056c84` found the ID in
+    this file only.
 
 P20 block:
 
@@ -363,10 +371,11 @@ P20 block:
       (Found during [s-faab97-a], 2026-10-08.)
 ```
 
-- [ ] **P12.** (tick a follow-up) Append the two P12 items to
+- [x] **P12.** (tick a follow-up) Append the two P12 items to
       `docs/sprints/housekeeping.md`. Both are `stack:` lines, written for a public repo.
       (N3, D19)
   - Both IDs are new, checked the same way.
+  - result: appended. Before the paste, both IDs were in this file only.
 
 P12 block:
 
@@ -377,8 +386,9 @@ P12 block:
       (Found in the dossier.py review, 2026-10-08.)
 ```
 
-- [ ] **P13.** (tick a follow-up) Append the P13 item to `docs/sprints/housekeeping.md`.
+- [x] **P13.** (tick a follow-up) Append the P13 item to `docs/sprints/housekeeping.md`.
       It is a `kit:` item for the process notes K1 to K5 in the `e-` file.
+  - result: appended. Before the paste, the ID was in this file only.
 
 P13 block:
 
@@ -392,8 +402,9 @@ P13 block:
       - [ ] The template wants `F#`, `C#` and `P#` in "Lands in" at COMPARE, and the prompt compiles the Agent Checklist at step 5. Say that IDs for items waiting on no decision are reserved at step 3.
 ```
 
-- [ ] **P14.** (tick a follow-up) Append the P14 item to `docs/sprints/housekeeping.md`.
+- [x] **P14.** (tick a follow-up) Append the P14 item to `docs/sprints/housekeeping.md`.
       (N5)
+  - result: appended. Before the paste, the ID was in this file only.
 
 P14 block:
 
@@ -402,11 +413,15 @@ P14 block:
       (Raised in the dossier.py review, 2026-10-08.)
 ```
 
-- [ ] **P15.** (tick a follow-up) In `docs/sprints/plan.md`, in the Order table, change
+- [x] **P15.** (tick a follow-up) In `docs/sprints/plan.md`, in the Order table, change
       the [s-faab97] row's status from `planned` to `in progress`. (N7)
   - expect: the row agrees with `sprint-faab97-foundation.md:4`.
+  - result: held. `plan.md:23` and the sprint file's `:4` both read `in progress`.
 
-- [ ] End of TURN 1. Run `uv run pytest -q` → expect `469 passed`.
+- [x] End of TURN 1. Run `uv run pytest -q` → expect `469 passed`.
+  - result: held, on 2026-10-08. `469 passed` before the edits and after. A script
+    compared the eight paste blocks above with their target files, and each is in place
+    line for line. Seven doc files changed, and no source or test file.
 
 ### TURN 2: test gaps, tests only
 
@@ -539,6 +554,16 @@ F39 block:
   - Tested: with `answers` declared below the two `*_given` fields, five tests fail on
     the finished suite. The decision counted four, on today's suite, and F33 adds the
     fifth. So the docstring names no number.
+  - [!] From the coding agent, at TURN 1: settle this before TURN 4 starts. The sprint
+    file's Decisions line on the derived fields (`sprint-faab97-foundation.md:61`) says
+    the two input-only fields "carry what the input said to an `after` validator". After
+    F40 they carry nothing, and each check is a field validator. No item rewords that
+    line: P18 reworded `:51` in the same block and left `:61` alone. Say whether TURN 4
+    rewords it. A sentence that would be true after F40: "Two input-only fields (`alias`,
+    `exclude=True`) receive those two keys, and a field validator on each compares the
+    input with the derived value and stores None (D19); a wrap validator can't do the
+    job, because on a strict model it makes JSON input validate as Python (stack-notes,
+    pydantic.md)."
 
 F40 block, the two validators:
 
