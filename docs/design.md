@@ -14,6 +14,10 @@ Land analysts screen sites for utility-scale renewable projects by hand. They op
 
 The work is real and the people doing it stay. The copying and the arithmetic should not be theirs.
 
+The clock on that work is the interconnection queue. FERC's model procedures ask for evidence of site control over at least 90% of a large generator's site when the request is filed, and over all of it when the facilities study agreement is signed (Order No. 2023). So the land comes first. A developer who knows a week sooner which parcels are worth an option starts securing them a week sooner, and a constraint found before the first call to an owner is cheap to act on.
+
+What the analyst gets back is a dossier: every layer's answer about the parcels they asked for, the thresholds that judged them, and a count of the verdicts. It has the same shape for every parcel, so everyone who has to read one learns to read it once.
+
 ## Who this is for
 
 | Reader | What they need |

@@ -2,15 +2,32 @@
 
 Click a parcel. Get the answer a land analyst would otherwise assemble from four browser tabs.
 
-A parcel-screening service for utility-scale renewable energy siting. Give it an assessor parcel number and it returns ownership, the owner's portfolio, comparable sales, buildability, flood, wetlands, stream crossings, land status and transmission proximity. Every answer arrives with the source, the source date, the resolution and the positional error that produced it, wherever the source provides them.
+A parcel-screening service for utility-scale renewable energy siting. Prototype. Built against Maricopa County, Arizona.
 
-Prototype. Built against Maricopa County, Arizona.
+## The problem
+
+A developer has to show control of the land before a utility-scale project can ask for a place on the grid. Under FERC Order No. 2023, the model procedures for connecting a large generator (more than 20 MW) require evidence of site control over at least 90% of the site when the request is filed, and over all of it when the facilities study agreement is signed. Site control means owning the land, leasing it, or holding an option to do either. ([88 FR 61014](https://www.federalregister.gov/documents/2023/09/06/2023-16628/improvements-to-generator-interconnection-procedures-and-agreements); [pro forma LGIP](https://www.ferc.gov/sites/default/files/2024-08/LGIP.pdf), sections 3.4.2 and 8.1.)
+
+So the land gets picked first, and picking it is slow. A land analyst screens a site by copying one parcel number between a county map, an assessor search, an elevation map and a spreadsheet, one parcel after another. Until that is done, nobody knows which owners to approach. A constraint found late, such as a floodway nobody measured, turns up after a lease is already being negotiated.
+
+## What it does
+
+One Big Map does the copying and the arithmetic. Give it a parcel number, and each of eleven layers answers one question about that parcel: who owns it, what else they own, what nearby land sold for, how steep it is, whether it floods, whether it holds wetlands or streams, who manages the land, and how far it sits from a transmission line. Every answer arrives with the source, the source date, the resolution and the positional error that produced it, wherever the source provides them.
+
+What comes back is a dossier: the report an analyst gets for the parcels they asked about. It holds every layer's answer, the thresholds that judged them, and a count of the verdicts. A parcel is the subject, each layer's answer is one finding, and the dossier is the report. An analyst opens it by clicking a parcel in the viewer. A GIS team calls the same service from the portal it already runs.
+
+## What that buys
+
+- **An earlier start on site control.** A parcel's screen is one request, not a round of browser tabs. The developer knows sooner which parcels are worth an option, and which owners to approach first.
+- **Less risk carried into a lease.** Each answer says what it rests on. A verdict that could go either way inside its error band is flagged, not rounded to a pass or a fail.
+- **One report that everyone reads the same way.** Every dossier has the same shape, whoever ran it and whichever parcel it covers. Everyone who touches it learns to read it once.
+- **The analyst keeps the judgment.** The thresholds sit in a config file an analyst can read and change. The service does the lookups, and the person makes the call.
 
 ## Goal
 
 Automate the mechanical parts of a workflow that already exists, and leave the judgment where it already lives.
 
-Land analysts screen sites by hand today. The work is real and the people doing it stay. What they should not be doing is copying an APN between a county GIS viewer, an assessor search, an elevation map and a spreadsheet. This service does the copying and the arithmetic. The analyst keeps the decision and sees every number the decision rests on.
+The work is real and the people doing it stay. The analyst keeps the decision and sees every number the decision rests on.
 
 Three commitments hold that shape:
 

@@ -24,6 +24,8 @@ One Big Map measures both ends of that band and reports `flag` when the verdict 
 
 Most of a screen is procedure: the same lookups, comparisons and thresholds, in the same order. The judgment lives in the thresholds and in what to do with a flag. I automated the procedure and left the judgment where it already lives.
 
+What the analyst gets back is a dossier: every layer's answer about the parcels they asked for, the thresholds that judged them, and a count of the verdicts. It is one report in one shape, so nobody has to relearn how to read it.
+
 Thresholds sit in versioned config that an analyst can read and change, each tagged with how confident it is. Today every value is tagged `guess`, on purpose. They are meant to be argued with.
 
 ## Where this comes from
