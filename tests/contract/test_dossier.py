@@ -156,6 +156,14 @@ def test_the_summaries_pool_every_parcel(dossier_json, parcel_json, answer_json)
     assert sum(dossier.verdict_counts.values()) == 5
 
 
+def test_the_output_schema_names_the_three_ranked_verdicts():
+    schema = Dossier.model_json_schema(mode="serialization")
+    assert schema["properties"]["worst_verdict"]["anyOf"] == [
+        {"enum": ["fail", "flag", "pass"], "type": "string"},
+        {"type": "null"},
+    ]
+
+
 def test_a_dumped_dossier_loads_back_unchanged(dossier_json):
     dumped = load(dossier_json).model_dump_json()
     assert load(json.loads(dumped)).model_dump_json() == dumped
@@ -241,12 +249,13 @@ def test_at_least_one_parcel(dossier_json):
 
 def test_an_answer_for_a_parcel_not_in_parcels_is_rejected(dossier_json):
     dossier_json["answers"][0]["parcel_id"] = ["04013", "50385012"]
-    rejects(dossier_json, "not in parcels")
+    rejects(dossier_json, "not in parcels: county 04013, APN 50385012")
 
 
 def test_two_answers_for_one_layer_on_one_parcel_are_rejected(dossier_json):
     dossier_json["answers"].append(dict(dossier_json["answers"][0]))
-    rejects(dossier_json, "two answers")
+    message = "two answers for layer slope on one parcel: county 04013, APN 50385011"
+    rejects(dossier_json, message)
 
 
 def test_one_layer_may_answer_for_each_parcel(dossier_json, parcel_json, answer_json):
@@ -372,7 +381,7 @@ def test_a_digest_is_twelve_lowercase_hex_characters(dossier_json, key, digest):
     rejects_at(dossier_json, key)
 
 
-# The record as a whole: every stored key, no other key, and no assignment
+# The record as a whole: every stored key, no other key, no assignment, and no append
 
 
 @pytest.mark.parametrize("key", STORED_FIELDS)
@@ -396,3 +405,22 @@ def test_the_model_is_frozen(dossier_json):
     dossier = load(dossier_json)
     with pytest.raises(ValidationError, match="frozen"):
         dossier.aggregate = None
+
+
+def test_parcels_and_answers_are_tuples(dossier_json):
+    # A tuple has no append, so nothing joins a built dossier's parcels or answers in
+    # place. Frozen alone stops assignment only.
+    dossier = load(dossier_json)
+    assert isinstance(dossier.parcels, tuple)
+    assert isinstance(dossier.answers, tuple)
+
+
+def test_lists_of_python_objects_are_rejected(dossier_json):
+    fields = stored_fields(load(dossier_json))
+    fields.update(parcels=list(fields["parcels"]), answers=list(fields["answers"]))
+    with pytest.raises(ValidationError) as caught:
+        Dossier(**fields)
+    assert [(error["loc"], error["type"]) for error in caught.value.errors()] == [
+        (("parcels",), "tuple_type"),
+        (("answers",), "tuple_type"),
+    ]

@@ -781,7 +781,7 @@ F40 block, the docstring's second paragraph:
 
 ### TURN 5: D20 tuples, and two small fixes
 
-- [ ] **F41.** (check before [s-2dd81c] leg a) In `src/onebigmap/contract/dossier.py`
+- [x] **F41.** (check before [s-2dd81c] leg a) In `src/onebigmap/contract/dossier.py`
       (`:71-72`), type the two fields as tuples: (D20)
       `parcels: Annotated[tuple[Parcel, ...], Field(min_length=1)]` and
       `answers: tuple[LayerAnswer, ...]`.
@@ -792,8 +792,13 @@ F40 block, the docstring's second paragraph:
     - `test_lists_of_python_objects_are_rejected`. Build `Dossier(**fields)` as in F33,
       with `parcels` and `answers` as lists. The errors are exactly two: type
       `tuple_type` at `parcels`, and at `answers`.
+  - result: held. With the two fields typed as tuples and no test edited: `486 passed`.
+    Compared with the committed list version, held in memory: both JSON Schemas are
+    equal, `minItems: 1` included, and the JSON output is equal. Empty `parcels` is still
+    rejected as `too_short`, and `dossier.answers.append(...)` raises `AttributeError`.
+    Both new tests pass. They are in "The record as a whole".
 
-- [ ] **F36.** (tick a follow-up) In `_answers_fit_the_dossier`, name the parcel in the
+- [x] **F36.** (tick a follow-up) In `_answers_fit_the_dossier`, name the parcel in the
       two errors. (N4)
   - Unpack once at the top of the loop: `county, apn = answer.parcel_id`.
   - `:113` becomes
@@ -804,8 +809,11 @@ F40 block, the docstring's second paragraph:
     `"not in parcels: county 04013, APN 50385012"`. `:178` becomes
     `"two answers for layer slope on one parcel: county 04013, APN 50385011"`.
     Leave `:210` matching `"not in parcels"`.
+  - result: done. Each message reads as the item gives it. In the source each is one
+    string written as two f-string pieces, split after its colon, to stay inside 88
+    columns. Both tightened matches pass, and `:210` still matches "not in parcels".
 
-- [ ] **F37.** (check before [s-8fc4a3] leg a) Narrow the computed `worst_verdict`'s
+- [x] **F37.** (check before [s-8fc4a3] leg a) Narrow the computed `worst_verdict`'s
       return type (`:87`) to
       `Literal[Verdict.FAIL, Verdict.FLAG, Verdict.PASS] | None`, and import `Literal`
       from `typing`. (N6)
@@ -815,8 +823,19 @@ F40 block, the docstring's second paragraph:
     `anyOf` equals
     `[{"enum": ["fail", "flag", "pass"], "type": "string"}, {"type": "null"}]`.
   - Leave `worst_of`'s own return type and `RankedVerdict` as they are.
+  - result: held. The test passes, and `anyOf` is as given. Each value `worst_verdict`
+    can take, `fail`, `flag`, `pass` and null, dumps to JSON and to Python with warnings
+    raised as errors, and loads back equal (tested).
+  - seen on the way, for the review agent: two more places where a schema names all
+    eight verdicts and the model takes three. The aggregate's `worst_verdict_by_layer`
+    values are `$ref` `Verdict` or null, in the serialization schema and the validation
+    schema. The dossier's input key `worst_verdict` is the same in the validation
+    schema. Both come from `RankedVerdict`, whose `AfterValidator` a JSON Schema can't
+    show. Nothing was changed for it: the line above says to leave `RankedVerdict`.
 
-- [ ] End of TURN 5. Run `uv run pytest -q` → expect `489 passed`.
+- [x] End of TURN 5. Run `uv run pytest -q` → expect `489 passed`.
+  - result: held, on 2026-10-08. `489 passed`. `test_dossier.py` holds 65 tests. The
+    files changed are `dossier.py` and `test_dossier.py`.
 
 ### TURN 6: D22, one door
 
@@ -887,6 +906,13 @@ posts dossiers back.
       `uv run pytest tests/contract/test_dossier.py --cov=onebigmap.contract.dossier --cov-branch --cov-report=term-missing`.
   - expect: 100%, with nothing under Missing and 0 under BrPart: 73 statements and 22
     branches, from 65 tests.
+  - [!] From the coding agent, at TURN 5: settle this before TURN 7. Run early, the
+    command gives 100%, nothing under Missing, 0 under BrPart, 22 branches and 65 tests,
+    and 74 statements, where this item expects 73. The extra one is
+    `found = " and ".join(counties)`. F39's block gained that line when it was rewrapped,
+    after the count was taken. With the county error written as it first was, the same
+    file counts 73 (tested in memory, with coverage's own parser). Say whether the
+    expected count becomes 74.
 
 - [ ] **C15.** (tick a follow-up) Look for leftovers. Each count beside "before" is
       today's.

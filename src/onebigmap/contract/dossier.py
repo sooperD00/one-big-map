@@ -1,7 +1,7 @@
 """The Dossier object and its verdict summaries (interface spec, The Dossier object)."""
 
 from collections.abc import Iterable
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import (
     AfterValidator,
@@ -74,8 +74,8 @@ class Dossier(ContractModel):
     date strings and coordinate arrays.)
     """
 
-    parcels: Annotated[list[Parcel], Field(min_length=1)]
-    answers: list[LayerAnswer]
+    parcels: Annotated[tuple[Parcel, ...], Field(min_length=1)]
+    answers: tuple[LayerAnswer, ...]
     threshold_set: NameAtVersion
     threshold_digest: FileDigest
     region_digest: FileDigest
@@ -90,7 +90,7 @@ class Dossier(ContractModel):
 
     @computed_field
     @property
-    def worst_verdict(self) -> Verdict | None:
+    def worst_verdict(self) -> Literal[Verdict.FAIL, Verdict.FLAG, Verdict.PASS] | None:
         return worst_of(answer.verdict for answer in self.answers)
 
     @computed_field
@@ -135,11 +135,18 @@ class Dossier(ContractModel):
         parcel_ids = {parcel.parcel_id for parcel in self.parcels}
         seen = set()
         for answer in self.answers:
+            county, apn = answer.parcel_id
             if answer.parcel_id not in parcel_ids:
-                raise ValueError(f"answer {answer.layer} names a parcel not in parcels")
+                raise ValueError(
+                    f"answer {answer.layer} names a parcel not in parcels: "
+                    f"county {county}, APN {apn}"
+                )
             key = (answer.layer, answer.parcel_id)
             if key in seen:
-                raise ValueError(f"two answers for layer {answer.layer} on one parcel")
+                raise ValueError(
+                    f"two answers for layer {answer.layer} on one parcel: "
+                    f"county {county}, APN {apn}"
+                )
             seen.add(key)
             if answer.threshold_set not in (None, self.threshold_set):
                 raise ValueError(
