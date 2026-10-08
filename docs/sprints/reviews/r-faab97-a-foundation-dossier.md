@@ -338,8 +338,8 @@ statement count is corrected from 73 to 74.
 Marked on 2026-10-08, after TURN 3, at the maintainer's word: the boxes inside each paste
 block that has been pasted now read `[c]`, captured. Each was pasted with an open box,
 and the copy in its target file keeps its own mark. So a search of this file for an open
-box finds only work that is still open. P21's block keeps its open box until TURN 7
-pastes it.
+box finds only work that is still open. P21's block kept its open box until TURN 7
+pasted it.
 
 ### TURN 1: docs
 
@@ -932,7 +932,7 @@ posts dossiers back.
 
 F43 and F44 were added on 2026-10-08, after TURN 6. Do them before C14.
 
-- [ ] **F43.** (check before leg b) In `tests/contract/test_loading.py`, give
+- [x] **F43.** (check before leg b) In `tests/contract/test_loading.py`, give
       `test_code_outside_the_contract_imports_from_its_root` one more condition: every
       name an outside file imports from `onebigmap.contract` is in `contract.__all__`.
       (D22; from the coding agent's note under F42)
@@ -947,8 +947,15 @@ F43 and F44 were added on 2026-10-08, after TURN 6. Do them before C14.
   - What it still can't see: a name reached through the package object, as in
     `from onebigmap import contract` and then `contract.fields`. No outside file imports
     the package that way today.
+  - result: held. `490 passed`, as before. The plant was checked without writing a
+    file: the test was run with `parcels/base.py` read as if its import were
+    `from onebigmap.contract import Parcel, fields`. The test as committed at TURN 6
+    passes that, and the test with the new condition fails. It also fails for a name
+    taken from the root that isn't public, `LayerKey`. The second list reports each
+    offender as file, line and name, such as `src/onebigmap/parcels/base.py:15 fields`.
+    The test's comment says what the walk still can't see.
 
-- [ ] **F44.** (check before [s-8fc4a3] leg a) In `src/onebigmap/contract/dossier.py`,
+- [x] **F44.** (check before [s-8fc4a3] leg a) In `src/onebigmap/contract/dossier.py`,
       make `RankedVerdict` state its own JSON Schema, and use it for the computed field.
       (N6; from the coding agent's note under F37)
   - Replace the `RankedVerdict` line (`:51`) with the F44 block, and add
@@ -975,6 +982,17 @@ F43 and F44 were added on 2026-10-08, after TURN 6. Do them before C14.
     and `["properties"]["worst_verdict"]`.
   - expect on the way, with the source changed and no test added: `490 passed`.
   - expect: `491 passed`. The new test fails on today's code (tested).
+  - result: held. With the source changed and no test added: `490 passed`. After the
+    test: `491 passed`. The block is in `dossier.py` line for line. F37's test passes
+    unedited. The new test fails on `dossier.py` as committed at TURN 6, and passes on
+    this one (tested in memory).
+  - what changed in the two schemas, compared key by key with that committed file: the
+    three places that named all eight verdicts now name the three. One more key moved.
+    The output schema's `worst_verdict` loses the `title` that F37's `Literal` had given
+    it. Before the review it had none, so it is back as it was.
+  - validation is unchanged (tested). Nine JSON values for `worst_verdict`, from `pass`
+    to `true`, are accepted or rejected with the same error types as before. A plain
+    `"pass"` keyword is still refused in Python mode, as `is_instance_of`.
 
 F44 block:
 
@@ -989,7 +1007,7 @@ RankedVerdict = Annotated[
 ]
 ```
 
-- [ ] **C14.** (tick a follow-up) Run
+- [x] **C14.** (tick a follow-up) Run
       `uv run pytest tests/contract/test_dossier.py --cov=onebigmap.contract.dossier --cov-branch --cov-report=term-missing`.
   - expect: 100%, with nothing under Missing and 0 under BrPart: 74 statements and 22
     branches, from 66 tests.
@@ -1004,8 +1022,10 @@ RankedVerdict = Annotated[
       was taken before F39's block was rewrapped, and the rewrap added one statement.
       Measured again at `752731b`: 74 statements, 22 branches and 100%, from 65 tests.
       F44 adds one test and no statement, so after it the command reports 66 tests.
+  - result: held. 100%, nothing under Missing, 0 under BrPart, 74 statements and 22
+    branches, from 66 tests.
 
-- [ ] **C15.** (tick a follow-up) Look for leftovers. Each count beside "before" is
+- [x] **C15.** (tick a follow-up) Look for leftovers. Each count beside "before" is
       today's.
   - run: `git grep --untracked -nE 'rejects\([a-z_]+\)$' -- ':/tests/contract/test_dossier.py'`
     - expect: no hits. Before: 3. Positive control: the same pattern on
@@ -1022,6 +1042,8 @@ RankedVerdict = Annotated[
     - expect: no hits, before and after. The walk in F42 reads absolute imports only.
   - run: `git grep --untracked -n 'Literal' -- ':/src/onebigmap/contract/dossier.py'`
     - expect: no hits, once F44 is in. Before F44: 2.
+  - result: held, all seven. Each search finds nothing. The positive control finds 15
+    calls in `test_parcel.py`. The seventh search found 2 at `752731b`, before F44.
 
 - [ ] **C13.** (tick a follow-up) The review agent runs this one, not the coding agent.
       Plant each defect below in a scratch copy, one at a time, and run the suite.
@@ -1054,21 +1076,38 @@ RankedVerdict = Annotated[
     two rows have been planted. On a scratch copy with both items applied as written,
     each of those two rows failed the tests named.
 
-- [ ] **P21.** (tick a follow-up) Close the record.
+- [x] **P21.** (tick a follow-up) Close the record.
   - In `docs/sprints/remaining/sprint-faab97-foundation.md`, tick each line of the
     2026-10-08 Follow-up list, checking it at the code first.
   - In the 2026-10-06 list, replace the last line, which starts "Give
     `tests/contract/test_parcel.py` and `tests/contract/test_dossier.py`", with the P21
     line. Leave it unticked.
   - Tick each item in this checklist.
+  - result: done, apart from one box. Each of the seven lines of the 2026-10-08 list was
+    checked at the code and then ticked: by the tests behind it, 30 cases that pass, and
+    by a probe of each decision. D18's second sentence was checked too: two answers for
+    `slope` with `layer_version` `1` and `2` load in one dossier. The P21 line replaced
+    the last line of the 2026-10-06 list, and is unticked there. Its copy in the block
+    below now reads `[c]`. Every box in this checklist is ticked except C13, which is
+    the review agent's.
+  - seen on the way, for the review agent: the 2026-10-08 list names D17 to D22 and F32
+    to F38. It doesn't name D23, F43 or F44, which came after it was pasted. A line that
+    would cover them: "D23: A `parcel_id` written as a JSON object stays accepted, and
+    the package docstring says why. The import test also holds every name taken from
+    the root to `__all__`, and `RankedVerdict` states its own JSON Schema, so every
+    schema names the three ranked verdicts: F43 and F44 in
+    `docs/sprints/reviews/r-faab97-a-foundation-dossier.md`." Nothing was added.
 
 P21 block:
 
 ```markdown
-- [ ] Give `tests/contract/test_parcel.py` the `rejects_at` helper, then make `match` required in its `rejects`. 15 calls pass no match today, so each passes for any error at all ([h-648b9a]). `test_dossier.py`'s half is done: F38 in `docs/sprints/reviews/r-faab97-a-foundation-dossier.md`.
+- [c] Give `tests/contract/test_parcel.py` the `rejects_at` helper, then make `match` required in its `rejects`. 15 calls pass no match today, so each passes for any error at all ([h-648b9a]). `test_dossier.py`'s half is done: F38 in `docs/sprints/reviews/r-faab97-a-foundation-dossier.md`.
 ```
 
-- [ ] End of TURN 7. Run `uv run pytest -q` → expect `491 passed`.
+- [x] End of TURN 7. Run `uv run pytest -q` → expect `491 passed`.
+  - result: held, on 2026-10-08. `491 passed`. `test_dossier.py` holds 66 tests and
+    `test_loading.py` holds 5. The files changed are `dossier.py`, `test_dossier.py`,
+    `test_loading.py` and the sprint file.
 
 ### Not ordered yet
 
