@@ -331,6 +331,12 @@ Added on 2026-10-08, after TURN 2: P22 and P23 at the head of TURN 3, P24 at the
 TURN 4, and one more paragraph in F42's docstring. All four are docs or a docstring, so no
 count above changes. D23 was answered no, so no turn gains a fix or a test from it.
 
+Marked on 2026-10-08, after TURN 3, at the maintainer's word: the boxes inside each paste
+block that has been pasted now read `[c]`, captured. Each was pasted with an open box,
+and the copy in its target file keeps its own mark. So a search of this file for an open
+box finds only work that is still open. P21's block keeps its open box until TURN 7
+pastes it.
+
 ### TURN 1: docs
 
 - [x] **P16.** (check before [s-2dd81c] leg a) In `docs/interface-spec.md`, under
@@ -386,13 +392,13 @@ P18 Follow-up block:
 
 ```markdown
 **Follow-up** (2026-10-08, from the dossier review; D17 and D18 are in the spec)
-- [ ] D17: Reject a dossier whose parcels sit in more than one county.
-- [ ] D18: Reject a parcel that appears twice in `parcels`. No rule holds a layer to one `layer_version` per dossier.
-- [ ] D19: Check `worst_verdict` and `verdict_counts` on input in two field validators that store nothing, so a dossier loaded from its own dump equals the original. Test that in JSON mode and in Python mode.
-- [ ] D20: Type `parcels` and `answers` as tuples.
-- [ ] D21: Filed as [t-056c84]. No code.
-- [ ] D22: Code outside `onebigmap.contract` imports from the package root only. Add `ContractModel`, `NAME_PATTERN`, `VERSION_PATTERN` and `RANKED_VERDICTS` to `__all__`, import `Parcel` from the root in `parcels/base.py`, and pin both with tests.
-- [ ] Close the test gaps the review's mutation runs found, name the parcel in the two fit errors, and narrow the output schema of `worst_verdict`: F32 to F38 in `docs/sprints/reviews/r-faab97-a-foundation-dossier.md`.
+- [c] D17: Reject a dossier whose parcels sit in more than one county.
+- [c] D18: Reject a parcel that appears twice in `parcels`. No rule holds a layer to one `layer_version` per dossier.
+- [c] D19: Check `worst_verdict` and `verdict_counts` on input in two field validators that store nothing, so a dossier loaded from its own dump equals the original. Test that in JSON mode and in Python mode.
+- [c] D20: Type `parcels` and `answers` as tuples.
+- [c] D21: Filed as [t-056c84]. No code.
+- [c] D22: Code outside `onebigmap.contract` imports from the package root only. Add `ContractModel`, `NAME_PATTERN`, `VERSION_PATTERN` and `RANKED_VERDICTS` to `__all__`, import `Parcel` from the root in `parcels/base.py`, and pin both with tests.
+- [c] Close the test gaps the review's mutation runs found, name the parcel in the two fit errors, and narrow the output schema of `worst_verdict`: F32 to F38 in `docs/sprints/reviews/r-faab97-a-foundation-dossier.md`.
 ```
 
 - [x] **P19.** (carry forward to [s-2dd81c]) Add the P19 bullet to the end of the Watch
@@ -413,7 +419,7 @@ P19 block:
 P20 block:
 
 ```markdown
-- [ ] [t-056c84] Hold `aggregate` to its dossier. Today the model checks its shape only, so two 640.48-acre parcels validate with a total of 5.0 acres or `distinct_owners: 99`. When Option B turns aggregates on: each field must equal the value derived from `parcels` and `answers`, comparing the two acre totals with `math.isclose` rather than `==`; both totals get `gt=0` and `Unit.ACRES`, like Parcel's acreages; and the spec's aggregate table gains the sentence `worst_verdict` already has: "if present, they must equal the derived values." It waits because Phase 0 always returns `aggregate: null`, and Option A may change what a row is. Lands with Option B.
+- [c] [t-056c84] Hold `aggregate` to its dossier. Today the model checks its shape only, so two 640.48-acre parcels validate with a total of 5.0 acres or `distinct_owners: 99`. When Option B turns aggregates on: each field must equal the value derived from `parcels` and `answers`, comparing the two acre totals with `math.isclose` rather than `==`; both totals get `gt=0` and `Unit.ACRES`, like Parcel's acreages; and the spec's aggregate table gains the sentence `worst_verdict` already has: "if present, they must equal the derived values." It waits because Phase 0 always returns `aggregate: null`, and Option A may change what a row is. Lands with Option B.
       (Found during [s-faab97-a], 2026-10-08.)
 ```
 
@@ -426,9 +432,9 @@ P20 block:
 P12 block:
 
 ```markdown
-- [ ] [h-2f1b08] stack: pydantic — on a model with `extra="forbid"`, JSON input accepts a key equal to an aliased field's Python name, and drops its value. Given `b_given: int | None = Field(default=None, alias="b")`, `model_validate_json('{"a": 1, "b_given": 5}')` returns `b_given=None` with no error, whatever the value holds. `model_validate` and `model_validate_strings` reject the same key as `extra_forbidden`. With a required aliased field, the only error is the alias reported missing. With `validate_by_name=True` the name is a real input, and when both spellings are present the alias wins and the other value is dropped. So a closed model is not closed to those key names in JSON mode. Don't count on `extra="forbid"` to catch them, and test an input-only alias field with JSON text as well as Python input. Verified on Pydantic 2.13.5 and pydantic-core 2.46.5. The alias docs don't describe it.
+- [c] [h-2f1b08] stack: pydantic — on a model with `extra="forbid"`, JSON input accepts a key equal to an aliased field's Python name, and drops its value. Given `b_given: int | None = Field(default=None, alias="b")`, `model_validate_json('{"a": 1, "b_given": 5}')` returns `b_given=None` with no error, whatever the value holds. `model_validate` and `model_validate_strings` reject the same key as `extra_forbidden`. With a required aliased field, the only error is the alias reported missing. With `validate_by_name=True` the name is a real input, and when both spellings are present the alias wins and the other value is dropped. So a closed model is not closed to those key names in JSON mode. Don't count on `extra="forbid"` to catch them, and test an input-only alias field with JSON text as well as Python input. Verified on Pydantic 2.13.5 and pydantic-core 2.46.5. The alias docs don't describe it.
       (Found in the dossier.py review, 2026-10-08.)
-- [ ] [h-8ac654] stack: pydantic — the note "A model-level `before` or `wrap` validator turns strict JSON input into Python input" says to compare an input-only field in an `after` validator, with `model_fields_set`. That leaves what the input said stored on the model, so a model loaded with the key is not `==` to the same model loaded without it, though both dump the same JSON. Give the input-only field a `field_validator` instead: compare the input with the value derived from `info.data`, and return None. Nothing is stored, `==` holds after a round trip, the error lands on the key that is wrong, and `model_fields_set` isn't needed, because a field validator doesn't run for an omitted key. Two cautions. `info.data` holds only the fields declared above this one, so declare the source field first and keep a test that fails when the order changes. And a source field that failed validation is missing from `info.data`, so skip the check there. Verified on Pydantic 2.13.5.
+- [c] [h-8ac654] stack: pydantic — the note "A model-level `before` or `wrap` validator turns strict JSON input into Python input" says to compare an input-only field in an `after` validator, with `model_fields_set`. That leaves what the input said stored on the model, so a model loaded with the key is not `==` to the same model loaded without it, though both dump the same JSON. Give the input-only field a `field_validator` instead: compare the input with the value derived from `info.data`, and return None. Nothing is stored, `==` holds after a round trip, the error lands on the key that is wrong, and `model_fields_set` isn't needed, because a field validator doesn't run for an omitted key. Two cautions. `info.data` holds only the fields declared above this one, so declare the source field first and keep a test that fails when the order changes. And a source field that failed validation is missing from `info.data`, so skip the check there. Verified on Pydantic 2.13.5.
       (Found in the dossier.py review, 2026-10-08.)
 ```
 
@@ -439,13 +445,13 @@ P12 block:
 P13 block:
 
 ```markdown
-- [ ] [h-5a79e2] kit: five fixes to the review templates, found while running the review prompt on four files.
+- [c] [h-5a79e2] kit: five fixes to the review templates, found while running the review prompt on four files.
       (Raised in the dossier.py review, 2026-10-08.)
-      - [ ] `e-template.md`: the sample row has one more cell than its header. It ends `| pending | | | ||`.
-      - [ ] `e-template.md`: add the three headings its own text and the earlier `e-` files use: Found in the code (N#), Intent pass, and Process notes (K#).
-      - [ ] Pick one home for Exercises. The `r-` template has the section, and the prompt and the `l-` template put them in the teaching file. That file is outside git, so a tracked `r-` file can't point at it.
-      - [ ] Give "Lands in" a value for a closed row that is worth teaching, or say that `—` is right and the `l-` file carries it.
-      - [ ] The template wants `F#`, `C#` and `P#` in "Lands in" at COMPARE, and the prompt compiles the Agent Checklist at step 5. Say that IDs for items waiting on no decision are reserved at step 3.
+      - [c] `e-template.md`: the sample row has one more cell than its header. It ends `| pending | | | ||`.
+      - [c] `e-template.md`: add the three headings its own text and the earlier `e-` files use: Found in the code (N#), Intent pass, and Process notes (K#).
+      - [c] Pick one home for Exercises. The `r-` template has the section, and the prompt and the `l-` template put them in the teaching file. That file is outside git, so a tracked `r-` file can't point at it.
+      - [c] Give "Lands in" a value for a closed row that is worth teaching, or say that `—` is right and the `l-` file carries it.
+      - [c] The template wants `F#`, `C#` and `P#` in "Lands in" at COMPARE, and the prompt compiles the Agent Checklist at step 5. Say that IDs for items waiting on no decision are reserved at step 3.
 ```
 
 - [x] **P14.** (tick a follow-up) Append the P14 item to `docs/sprints/housekeeping.md`.
@@ -455,7 +461,7 @@ P13 block:
 P14 block:
 
 ```markdown
-- [ ] [h-c0acc2] kit: write down how a module docstring is written, as an ADR or a handbook section. The model is `fields.py` in one-big-map's contract package: what the file builds and why, in the order a reader meets it, with one comparison to something the reader already knows, such as SQL or a spreadsheet. A docstring says what the file does, never what the language does. A one-line docstring that only names the object orients nobody. Check sprinter-kit's drafts folder first, where a draft may already sit.
+- [c] [h-c0acc2] kit: write down how a module docstring is written, as an ADR or a handbook section. The model is `fields.py` in one-big-map's contract package: what the file builds and why, in the order a reader meets it, with one comparison to something the reader already knows, such as SQL or a spreadsheet. A docstring says what the file does, never what the language does. A one-line docstring that only names the object orients nobody. Check sprinter-kit's drafts folder first, where a draft may already sit.
       (Raised in the dossier.py review, 2026-10-08.)
 ```
 
@@ -605,7 +611,7 @@ A dossier names one region file by its digest, and a region is one county, so ev
 P23 block:
 
 ```markdown
-- [ ] [h-2f6867] stack: pydantic — a `NamedTuple` field isn't held to strict mode for its container. On a strict model, Python input may give it a list, a plain tuple or a dict of its field names, and JSON input may give it an array or an object. Each becomes the NamedTuple with no error, while a plain `tuple[...]` field beside it rejects a list in Python mode (`tuple_type`). The items inside stay strict: a number for a `str` item is rejected, and so is an extra item. The JSON Schema says array only. So a record with such a field accepts an object its schema doesn't describe, and a rule of thumb like "strict Python input rejects the arrays JSON uses for tuples" is false for it. To refuse the object form, add a field-level `BeforeValidator` that raises on a dict. That works because the NamedTuple still takes a list afterwards. Verified on Pydantic 2.13.5. The docs' conversion table didn't render when checked, so no source yet.
+- [c] [h-2f6867] stack: pydantic — a `NamedTuple` field isn't held to strict mode for its container. On a strict model, Python input may give it a list, a plain tuple or a dict of its field names, and JSON input may give it an array or an object. Each becomes the NamedTuple with no error, while a plain `tuple[...]` field beside it rejects a list in Python mode (`tuple_type`). The items inside stay strict: a number for a `str` item is rejected, and so is an extra item. The JSON Schema says array only. So a record with such a field accepts an object its schema doesn't describe, and a rule of thumb like "strict Python input rejects the arrays JSON uses for tuples" is false for it. To refuse the object form, add a field-level `BeforeValidator` that raises on a dict. That works because the NamedTuple still takes a list afterwards. Verified on Pydantic 2.13.5. The docs' conversion table didn't render when checked, so no source yet.
       (Found in the dossier.py review, 2026-10-08.)
 ```
 
