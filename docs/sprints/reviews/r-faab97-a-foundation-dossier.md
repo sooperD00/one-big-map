@@ -33,8 +33,8 @@ that no code makes yet. Each decision says which leg it should be settled before
 D17 or D18 is a spec edit first, then code.
 
 D17 to D22 were decided on 2026-10-08. D23 was added the same day, after TURN 2, from a
-note the coding agent left under F35, and it is open. The Decisions section below holds
-the answers as they were given. The Agent Checklist carries each one in full,
+note the coding agent left under F35, and was answered that day too. Nothing here is
+still open. The Decisions section below holds the answers as they were given. The Agent Checklist carries each one in full,
 as text to paste and fixes to make, so the coding agent works from the checklist and reads
 these two sections for the reasons.
 
@@ -213,6 +213,12 @@ these two sections for the reasons.
     because a NamedTuple takes a list there. One more small fix in TURN 5, in `answer.py`,
     with one test.
   - If no: nothing changes but the docstring (F42) and the `stack:` line (P23).
+  - Decision: no. Nothing outside the service writes these records in, the object form
+    never survives a round trip, and the JSON Schema already says array only. What would
+    change the answer: anything outside the service starting to write LayerAnswer or
+    Dossier JSON in. The docstring carries that.
+  - Docs: none in the spec. Code: TURN 6, F42's docstring. P23 filed the `stack:` line in
+    TURN 3. No change to `answer.py`, and no new test.
 
 ## Decisions
 
@@ -279,9 +285,9 @@ The leniency only matters if something sends the service a record it didn't writ
 
 What would change my answer: anything outside the service starting to write these records in. For example, Option F posting dossiers back from a GIS portal. Put that trigger in the docstring so the decision carries its own expiry.
 
-- [ ] F42 docstring: say what is true — parcel_id also loads from {"county_fips", "apn_normalized"}, because ParcelId is a NamedTuple, and always dumps as the array the spec and JSON Schema give. Revisit if anything outside this service starts writing LayerAnswer or Dossier JSON in
-- [ ] P23: add the stack: line about NamedTuple fields accepting objects under strict mode
-- [ ] No change to answer.py, and no new test
+- [c] F42 docstring: say what is true — parcel_id also loads from {"county_fips", "apn_normalized"}, because ParcelId is a NamedTuple, and always dumps as the array the spec and JSON Schema give. Revisit if anything outside this service starts writing LayerAnswer or Dossier JSON in → F42 (its second block; the trigger is written as a fact, so the comment stays true in the present tense)
+- [c] P23: add the stack: line about NamedTuple fields accepting objects under strict mode → P23 (done in TURN 3, as [h-2f6867])
+- [x] No change to answer.py, and no new test → nothing to do. F42 says so
 
 ## Agent Checklist
 
@@ -322,9 +328,8 @@ Nothing here blocks the demo. Each status says what the item must land before.
 | 7 | closing checks, ticks | 490 passed |
 
 Added on 2026-10-08, after TURN 2: P22 and P23 at the head of TURN 3, P24 at the head of
-TURN 4, and one more sentence in F42's docstring. All four are docs or a docstring, so no
-count above changes. D23 is open. If it is answered yes, TURN 5 gains one fix and one
-test.
+TURN 4, and one more paragraph in F42's docstring. All four are docs or a docstring, so no
+count above changes. D23 was answered no, so no turn gains a fix or a test from it.
 
 ### TURN 1: docs
 
@@ -557,6 +562,7 @@ No source file changes in this turn. Every test here passes on today's code.
     time. The wording does change: F42 now carries the sentence. P23 files the `stack:`
     line. Whether the record should refuse the object form is D23, which is open. This
     test already pins the exception: the answer's set of error types has no `tuple_type`.
+  - D23 was answered no later that day. Nothing changes for it but F42's docstring.
 
 - [x] End of TURN 2. Run `uv run pytest -q` → expect `483 passed`: 14 new tests.
   - result: held, on 2026-10-08. `483 passed`. All 14 new tests are in
@@ -792,9 +798,15 @@ F40 block, the docstring's second paragraph:
 - [ ] **F42.** (check before leg b) Make the package root the one door. (D22)
   - `src/onebigmap/contract/__init__.py`:
     - Add the F42 paragraph to the docstring, between its first line and "Loading rule".
-    - Replace the "Loading rule" paragraph with the second F42 block. One sentence
-      changes: "the arrays it uses for tuples" was not true of `parcel_id`. (N8; added
-      2026-10-08, after TURN 2, from the note under F35)
+    - Replace the "Loading rule" paragraph with the second F42 block, which is two
+      paragraphs. (N8, D23; added 2026-10-08, after TURN 2, from the note under F35)
+      - The first changes one phrase: "tuples" becomes "plain tuples, such as
+        coordinates".
+      - The second is new. It says what is true of `parcel_id`: it also loads from an
+        object, it always dumps as the array, and why that is left alone. Its last
+        sentence is the decision's expiry, written as a fact and not as an instruction,
+        so the comment stays true in the present tense.
+    - No change to `answer.py`, and no new test (D23).
     - Import four more names: `RANKED_VERDICTS` from `dossier`, and `ContractModel`,
       `NAME_PATTERN` and `VERSION_PATTERN` from `fields`.
     - Add the four to `__all__`, and keep it sorted. It then holds 21 names.
@@ -823,16 +835,23 @@ Import rule: code outside `onebigmap.contract` imports from the package root onl
 `__all__` is the list.
 ```
 
-F42 block, the "Loading rule" paragraph:
+F42 block, the "Loading rule" paragraph and the one after it:
 
 ```python
 Loading rule: anything read back from JSON (cache rows, recorded fixtures, saved API
 responses, test data) goes through `Model.model_validate_json(text)`, never
 `Model.model_validate(json.loads(text))`. The models are strict, and strict validation
 of Python input rejects the strings JSON uses for dates, datetimes and enums, and the
-arrays it uses for plain tuples, such as coordinates. A `ParcelId` is the exception: it
-is a NamedTuple, and Pydantic builds one from a list in either mode. `model_validate`
-is for Python objects of the right types.
+arrays it uses for plain tuples, such as coordinates. `model_validate` is for Python
+objects of the right types.
+
+One exception: `parcel_id`. `ParcelId` is a NamedTuple, and Pydantic builds one from a
+list in either mode, and also from an object of its two field names,
+`{"county_fips": ..., "apn_normalized": ...}`. It always dumps as the array the spec
+and the JSON Schema give, so the object form never spreads. That is left as it is
+because this service writes every record it reads. The reason ends the day anything
+outside the service writes LayerAnswer or Dossier JSON in, such as a GIS portal that
+posts dossiers back.
 ```
 
 - [ ] End of TURN 6. Run `uv run pytest -q` → expect `490 passed`.
