@@ -174,12 +174,65 @@ D17 or D18 is a spec edit first, then code.
     `onebigmap.contract.fields`. Nothing else changes.
   - Docs first, if yes: the Watches in legs d and e that cite `onebigmap.contract.fields`.
 
-## Exercises (<= 3 items the human can do by hand to learn)
+## Decisions
 
-> These are learning items for the human. They do not gate agent work and are optional.
+Short version:
+- D17	Yes: a dossier is one county
+- D18	Yes, reject a repeated parcel. No rule for one layer version per dossier
+- D19	Option 1: field validators that store nothing
+- D20	Tuples now
+- D21	File it for Option B
+- D22	Yes: the package root is the one door
 
-They are written at TEACH, in the maintainer's teaching notes, not here (process note K3
-in the `e-` file).
+### D17 and D18: one county, each parcel once
+
+The two-county test that F10 added predates D2, the decision that a region is one county. A dossier carries one region_digest, and every route works in one county. If Option C ever needs dossiers that span counties, loosening this rule is safe: every dossier stored before then still validates. Tightening it later would break stored data, so tighten now.
+
+On D18, I agree with leaving out the one-version-per-layer rule. The cache key includes layer_version, so the assembler can't mix versions, and each answer already states its own.
+
+- [ ] Spec, Dossier section, new bullet: "Every parcel in a dossier is in one county, and appears once in `parcels`."
+- [ ] Model: reject a dossier whose parcels span counties
+- [ ] Model: reject a repeated parcel id (dossier.py:109 already builds the set; compare its size with the list's)
+- [ ] Turn test_one_apn_in_two_counties_is_two_parcels into a rejection test
+- [ ] Keep test_the_same_apn_in_another_county_is_not_the_parcel as the APN collision test
+
+### D19: option 1
+
+Option 2 writes into a frozen model with object.__setattr__, which goes around the guarantee that frozen exists to give. Option 3 leaves a trap in every future test that compares dossiers. Option 1 also moves the error onto the key that's wrong.
+
+The trap in option 1 is a dossier whose answers fail validation. Pydantic still runs the later field validators, but info.data has no "answers" key. The validator has to skip its check there, not crash on a missing key.
+
+- [ ] Replace _derived_fields_agree with a field_validator on each *_given field: compare the input with the value derived from info.data["answers"], then return None
+- [ ] When "answers" is missing from info.data, skip the check; the model already fails on answers
+- [ ] Class docstring: answers is declared above the two *_given fields, and four tests pin that order
+- [ ] Test: a dossier loaded without the derived keys == the same dossier loaded from its own dump, in JSON mode and Python mode
+- [ ] stack: line for stack-notes pydantic.md, first note: field validators that check and return None keep == working after a round trip
+
+### D20: tuples now
+
+There's one builder for a Dossier, it isn't written yet, and no test changes. The two open items, model_copy skipping rules ([h-b5016f]) and detail/caveats changing in place ([t-06dd86]), stay as filed.
+
+- [ ] Type parcels and answers as tuple[..., ...]
+- [ ] Watch for [s-2dd81c] leg a (dossier assembly): collect answers in a list, then build the Dossier once with tuple(...). A list is rejected
+
+### D21: file it
+
+Phase 0 always returns aggregate: null, and Option A may change what a row is. Here's the item for techdebt.md. The ID is yours to fill in:
+
+markdown
+- [ ] [t-<id>] Hold `aggregate` to its dossier. Today the model checks its shape only, so two 640.48-acre parcels validate with a total of 5.0 acres or `distinct_owners: 99`. When Option B turns aggregates on: each field must equal the value derived from `parcels` and `answers`, comparing the two acre totals with `math.isclose` rather than `==`; both totals get `gt=0` and `Unit.ACRES`, like Parcel's acreages; and the spec's aggregate table gains the sentence `worst_verdict` already has: "if present, they must equal the derived values." It waits because Phase 0 always returns `aggregate: null`, and Option A may change what a row is. Lands with Option B.
+      (Found during [s-faab97-a], 2026-10-08.)
+
+### D22: yes, one door
+
+Legs b to e are about to write their first contract imports. Settling the door now costs one edit to parcels/base.py. Settling it later means editing every caller. I'd add one test the review didn't propose: pin __all__ itself. That stops Verdict or format_number from quietly leaving the public list.
+
+- [ ] Docs first: the Watches in legs d and e that cite onebigmap.contract.fields now cite the package root
+- [ ] Package docstring: "Code outside onebigmap.contract imports from the package root only. __all__ is the list."
+- [ ] Add ContractModel, NAME_PATTERN, VERSION_PATTERN and RANKED_VERDICTS to __all__
+- [ ] parcels/base.py: import Parcel from onebigmap.contract
+- [ ] Test: walk every module outside the contract package and its tests with ast; every onebigmap.contract import comes from the root
+- [ ] Test: pin __all__ as a set, and check each name in it imports. A name leaves only o
 
 ## Agent Checklist
 
