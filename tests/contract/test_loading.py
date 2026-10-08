@@ -1,5 +1,9 @@
 """The two rules in onebigmap.contract's docstring: how to load, shown on a Parcel and
-an answer, and where to import from."""
+an answer, and where to import from.
+
+Both rules belong to the whole package, not to one model. So their tests sit in this
+file, apart from the model tests.
+"""
 
 import ast
 import json
