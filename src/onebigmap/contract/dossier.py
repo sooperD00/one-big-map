@@ -7,7 +7,9 @@ from pydantic import (
     AfterValidator,
     Field,
     NonNegativeInt,
+    ValidationInfo,
     computed_field,
+    field_validator,
     model_validator,
 )
 
@@ -62,10 +64,14 @@ class Dossier(ContractModel):
     """`verdict_counts` and `worst_verdict` are derived from `answers`.
 
     On input they may be omitted; if present, they must equal the derived values, so a
-    dossier dumped to JSON loads back unchanged. The two `*_given` fields hold what the
-    input said, for that check only, and are never serialized. (A model-level wrap or
-    before validator can't do this job: on a strict model it makes JSON input validate
-    as Python input, which rejects date strings and coordinate arrays.)
+    dossier dumped to JSON loads back equal. The two `*_given` fields receive those two
+    input keys. Each has a field validator that compares the input with the value
+    derived from `answers`, then stores None, so nothing the input said is kept or
+    serialized. `answers` is declared above them on purpose: a field validator sees
+    only the fields declared before it, and the disagreement tests in test_dossier.py
+    fail if the order changes. (A model-level wrap or before validator can't do this
+    job: on a strict model it makes JSON input validate as Python input, which rejects
+    date strings and coordinate arrays.)
     """
 
     parcels: Annotated[list[Parcel], Field(min_length=1)]
@@ -92,17 +98,27 @@ class Dossier(ContractModel):
     def verdict_counts(self) -> dict[Verdict, int]:
         return count_verdicts(answer.verdict for answer in self.answers)
 
-    @model_validator(mode="after")
-    def _derived_fields_agree(self) -> Self:
-        given = self.model_fields_set
-        if "worst_verdict_given" in given and self.worst_verdict_given != self.worst_verdict:
+    @field_validator("worst_verdict_given")
+    @classmethod
+    def _worst_verdict_agrees(cls, given: Verdict | None, info: ValidationInfo) -> None:
+        answers = info.data.get("answers")
+        if answers is not None and given != worst_of(
+            answer.verdict for answer in answers
+        ):
             raise ValueError("worst_verdict must equal the value derived from answers")
-        if (
-            "verdict_counts_given" in given
-            and self.verdict_counts_given != self.verdict_counts
+        return None
+
+    @field_validator("verdict_counts_given")
+    @classmethod
+    def _verdict_counts_agree(
+        cls, given: dict[Verdict, int] | None, info: ValidationInfo
+    ) -> None:
+        answers = info.data.get("answers")
+        if answers is not None and given != count_verdicts(
+            answer.verdict for answer in answers
         ):
             raise ValueError("verdict_counts must equal the value derived from answers")
-        return self
+        return None
 
     @model_validator(mode="after")
     def _parcels_are_distinct_and_in_one_county(self) -> Self:

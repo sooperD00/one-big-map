@@ -161,6 +161,14 @@ def test_a_dumped_dossier_loads_back_unchanged(dossier_json):
     assert load(json.loads(dumped)).model_dump_json() == dumped
 
 
+def test_a_dumped_dossier_loads_back_equal(dossier_json):
+    # The models compare equal, not only their JSON. A dump carries the two derived
+    # keys, and loading them checks each one and stores nothing.
+    dossier = load(dossier_json)
+    assert Dossier.model_validate_json(dossier.model_dump_json()) == dossier
+    assert Dossier.model_validate(dossier.model_dump()) == dossier
+
+
 def test_derived_fields_given_in_agreement_are_accepted(dossier_json):
     dossier_json["worst_verdict"] = "flag"
     assert load(dossier_json).worst_verdict is Verdict.FLAG
@@ -169,6 +177,7 @@ def test_derived_fields_given_in_agreement_are_accepted(dossier_json):
 def test_a_worst_verdict_that_disagrees_is_rejected(dossier_json):
     dossier_json["worst_verdict"] = "pass"
     rejects(dossier_json, "worst_verdict must equal")
+    rejects_at(dossier_json, "worst_verdict")
 
 
 def test_a_null_worst_verdict_that_disagrees_is_rejected(dossier_json):
@@ -186,6 +195,7 @@ def test_verdict_counts_that_disagree_are_rejected(dossier_json):
     dumped = json.loads(load(dossier_json).model_dump_json())
     dumped["verdict_counts"]["fail"] = 1
     rejects(dumped, "verdict_counts must equal")
+    rejects_at(dumped, "verdict_counts")
 
 
 def test_verdict_counts_missing_a_verdict_are_rejected(dossier_json):
@@ -198,6 +208,14 @@ def test_a_count_of_true_is_rejected(dossier_json):
     dumped = json.loads(load(dossier_json).model_dump_json())
     dumped["verdict_counts"]["pass"] = True
     rejects_at(dumped, "verdict_counts")
+
+
+def test_a_broken_answer_is_the_only_error_reported(dossier_json):
+    # With no valid answers to derive from, both input checks stand aside.
+    dossier_json["answers"][0]["verdict"] = "nope"
+    dossier_json["worst_verdict"] = "flag"
+    dossier_json["verdict_counts"] = {}
+    rejects_at(dossier_json, "answers")
 
 
 def test_a_dossier_built_from_python_objects_derives_the_same(dossier_json):

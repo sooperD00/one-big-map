@@ -666,7 +666,7 @@ F39 block:
 P24 was added on 2026-10-08, after TURN 2, from the coding agent's note under F40. It is
 docs. Do it before F40.
 
-- [ ] **P24.** (check before [s-2dd81c] leg a) In
+- [x] **P24.** (check before [s-2dd81c] leg a) In
       `docs/sprints/remaining/sprint-faab97-foundation.md`, replace the Decisions line on
       the derived fields (`:61`), which starts "`verdict_counts` and `worst_verdict` are
       computed fields.", with the P24 line. (D19)
@@ -674,6 +674,8 @@ docs. Do it before F40.
     `after` validator". After F40 they carry nothing.
   - run: ``git grep --untracked -n 'after` validator' -- ':/docs/sprints/remaining'``
     - expect: no hits. Before the edit it finds one line, `:61`.
+    - result: held. One line before, at `:61`, and no hits after. The line now equals
+      the block, and no other line in the sprint file changed.
 
 P24 block:
 
@@ -681,7 +683,7 @@ P24 block:
 - `verdict_counts` and `worst_verdict` are computed fields. On input they may be omitted, and if present must equal the derived values. Two input-only fields (`alias`, `exclude=True`) receive those two keys, and a field validator on each compares the input with the derived value and stores None (D19). A wrap validator can't do the job, because on a strict model it makes JSON input validate as Python (stack-notes, pydantic.md).
 ```
 
-- [ ] **F40.** (check before [s-2dd81c] leg a) In `src/onebigmap/contract/dossier.py`,
+- [x] **F40.** (check before [s-2dd81c] leg a) In `src/onebigmap/contract/dossier.py`,
       replace `_derived_fields_agree` (`:95-105`) with the two field validators in the
       first F40 block. (D19)
   - Add `ValidationInfo` and `field_validator` to the `pydantic` import (`:6-12`).
@@ -720,6 +722,18 @@ P24 block:
       checklist missed it. P24, just above F40, carries your sentence, cut in two. A
       search of the docs outside `reviews/` finds no other line that describes the
       `after` validator, apart from the `stack:` item P12 filed.
+  - result: held. With the source changed and no test edited: `484 passed`. After the
+    four test edits: `486 passed`. Both blocks are in `dossier.py` line for line. C15's
+    second search finds nothing in `src`, where it found 2.
+  - what the change does, tested: a disagreement is reported at the key that is wrong,
+    `("worst_verdict",)` or `("verdict_counts",)`, and an explicit null for either key is
+    a disagreement. The two `*_given` fields hold None whether the keys were given or
+    not. A dossier and the one loaded from its dump compare equal, though their
+    `model_fields_set` differ.
+  - the docstring's order claim, tested without writing a file: a copy of `dossier.py`
+    held in memory, with `answers` moved below the two `*_given` fields, accepts a
+    `worst_verdict` of `pass`, a null `worst_verdict` and an empty `verdict_counts`. So
+    the sentence is true of this file. C13 plants the same change against the suite.
 
 F40 block, the two validators:
 
@@ -761,7 +775,9 @@ F40 block, the docstring's second paragraph:
     date strings and coordinate arrays.)
 ```
 
-- [ ] End of TURN 4. Run `uv run pytest -q` → expect `486 passed`.
+- [x] End of TURN 4. Run `uv run pytest -q` → expect `486 passed`.
+  - result: held, on 2026-10-08. `486 passed`. `test_dossier.py` holds 62 tests. The
+    files changed are `dossier.py`, `test_dossier.py` and the sprint file.
 
 ### TURN 5: D20 tuples, and two small fixes
 
