@@ -192,7 +192,7 @@ these two sections for the reasons.
   - Docs first: P18, three lines in the sprint file that cite a submodule. Code: TURN 6,
     F42.
 
-- [ ] **D23.** Decide: should a record refuse a `parcel_id` written as a JSON object? My
+- [x] **D23.** Decide: should a record refuse a `parcel_id` written as a JSON object? My
       recommendation: no, leave it and say what is true in the docstring, because nothing
       in the pipeline writes that form, the two strings inside are still checked, and
       refusing it takes a `before` validator on a field that isn't a string.
@@ -272,6 +272,16 @@ Legs b to e are about to write their first contract imports. Settling the door n
 - [c] parcels/base.py: import Parcel from onebigmap.contract → F42
 - [c] Test: walk every module outside the contract package and its tests with ast; every onebigmap.contract import comes from the root → F42
 - [c] Test: pin __all__ as a set, and check each name in it imports. A name leaves only on purpose → F42
+
+### D23: No. Take the agent's recommendation.
+
+The leniency only matters if something sends the service a record it didn't write itself, and nothing does. Cache rows, fixtures and response read-backs are all produced by the service in array form. A record in object form also never survives a round trip: it always dumps as the array, so the leniency can't spread. The JSON Schema already tells outside readers "array only". Against that, the fix is a before validator that only works because of the same leniency it narrows. That's clever code with nothing to protect.
+
+What would change my answer: anything outside the service starting to write these records in. For example, Option F posting dossiers back from a GIS portal. Put that trigger in the docstring so the decision carries its own expiry.
+
+- [ ] F42 docstring: say what is true — parcel_id also loads from {"county_fips", "apn_normalized"}, because ParcelId is a NamedTuple, and always dumps as the array the spec and JSON Schema give. Revisit if anything outside this service starts writing LayerAnswer or Dossier JSON in
+- [ ] P23: add the stack: line about NamedTuple fields accepting objects under strict mode
+- [ ] No change to answer.py, and no new test
 
 ## Agent Checklist
 
