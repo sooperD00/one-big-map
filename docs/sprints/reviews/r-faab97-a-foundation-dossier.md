@@ -430,7 +430,7 @@ P14 block:
 
 No source file changes in this turn. Every test here passes on today's code.
 
-- [ ] **F38.** (already tracked: [s-faab97] leg a Follow-up, last line) In
+- [x] **F38.** (already tracked: [s-faab97] leg a Follow-up, last line) In
       `tests/contract/test_dossier.py`, make `match` required in `rejects` (`:24`), and
       add `rejects_at` under it. Copy both from `tests/contract/test_answer.py:16-27`,
       comments included. Then change eight call sites: (E19)
@@ -447,8 +447,13 @@ No source file changes in this turn. Every test here passes on today's code.
 
   - `test_parcel.py`'s 15 calls stay on the sprint file's open line. P21 rewords it.
   - expect: no test changes result. A call with no match now fails with `TypeError`.
+  - result: held. With the helpers and the eight call sites changed and nothing else,
+    the suite stayed at `469 passed`. `diff` finds the two helpers identical to
+    `test_answer.py:16-27`. `rejects({})` raises
+    `TypeError: rejects() missing 1 required positional argument: 'match'`. C15's first
+    search finds no call without a match, where it found 3.
 
-- [ ] **F32.** (check before [s-2dd81c] leg a) Add four tests to
+- [x] **F32.** (check before [s-2dd81c] leg a) Add four tests to
       `tests/contract/test_dossier.py`, for the gaps the mutation runs found. (E18, E3)
   - `test_every_stored_key_is_required`, one case for each of `parcels`, `answers`,
     `threshold_set`, `threshold_digest`, `region_digest`, `aggregate` and `assembled_at`.
@@ -462,8 +467,12 @@ No source file changes in this turn. Every test here passes on today's code.
   - `test_the_summaries_pool_every_parcel`. Add a second parcel, APN `50385012`, and one
     answer for it: `answer_json` with that `parcel_id` and `"verdict": "fail"`.
     `worst_verdict` is `fail`, the `fail` count is 1, and the counts sum to 5. (M13)
+  - result: added, and all ten cases pass on today's code. The seven keys are a list at
+    the top of the file, `STORED_FIELDS`, which F33 reads too. The two summary tests sit
+    under "Derived fields", the grammar test after `test_assembled_at_must_be_utc`, and
+    the required-key test in a new last section, "The record as a whole".
 
-- [ ] **F33.** (check before [s-2dd81c] leg a) Add two tests to
+- [x] **F33.** (check before [s-2dd81c] leg a) Add two tests to
       `tests/contract/test_dossier.py`, for the Python path the assembler will use. (E23)
   - Both build from a loaded dossier's seven stored fields, read with `getattr`, so they
     hold after TURN 5 turns the two lists into tuples.
@@ -472,14 +481,17 @@ No source file changes in this turn. Every test here passes on today's code.
   - `test_a_worst_verdict_keyword_that_disagrees_is_rejected`.
     `Dossier(**fields, worst_verdict=Verdict.PASS)` raises `ValidationError`, matching
     "worst_verdict must equal".
+  - result: added, and both pass. A helper, `stored_fields(dossier)`, does the `getattr`
+    read over `STORED_FIELDS`, so F41's list test can build from it too.
 
-- [ ] **F34.** (tick a follow-up) Add two tests to `tests/contract/test_dossier.py`. (E24)
+- [x] **F34.** (tick a follow-up) Add two tests to `tests/contract/test_dossier.py`. (E24)
   - `test_unknown_keys_are_rejected`. Add `"acres": 640.48` to `dossier_json`. Rejected
     at `acres`.
   - `test_the_model_is_frozen`, with the docstring `test_parcel.py:347` has. Assigning
     `dossier.aggregate = None` raises `ValidationError`, matching "frozen".
+  - result: added, and both pass. They are in "The record as a whole".
 
-- [ ] **F35.** (tick a follow-up) In `tests/contract/test_loading.py`, make
+- [x] **F35.** (tick a follow-up) In `tests/contract/test_loading.py`, make
       `test_parsed_json_fails_model_validate` (`:17`) compare error types in place of
       its two `match` strings. (E28)
   - `Parcel.model_validate(parcel_json)` raises exactly these types: `date_type`,
@@ -489,8 +501,18 @@ No source file changes in this turn. Every test here passes on today's code.
   - Why: `match="valid date"` also matches "valid datetime", so the date was never
     pinned apart from the datetime, and no tuple was asserted. The package docstring
     names all four kinds.
+  - result: held, comparing each set of types. The Parcel raises `date_type` at
+    `last_sale_date`, `datetime_type` at `source_fetched_at`, and `tuple_type` five times
+    at `geometry`. The answer raises `datetime_type` at `fetched_at`, and `is_instance_of`
+    at `statistic`, `units` and `verdict`.
+  - seen on the way, for the review agent: the answer's `parcel_id` raises nothing. In
+    Python mode a two-item list validates and becomes a `ParcelId` (tested). So the
+    docstring's "the arrays it uses for tuples" is true of coordinates and not of
+    `parcel_id`. Nothing was changed for it.
 
-- [ ] End of TURN 2. Run `uv run pytest -q` → expect `483 passed`: 14 new tests.
+- [x] End of TURN 2. Run `uv run pytest -q` → expect `483 passed`: 14 new tests.
+  - result: held, on 2026-10-08. `483 passed`. All 14 new tests are in
+    `test_dossier.py`, which now holds 59. Two test files changed, and no source file.
 
 ### TURN 3: D17 and D18, one county and each parcel once
 

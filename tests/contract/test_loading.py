@@ -15,10 +15,19 @@ def test_json_text_loads_with_model_validate_json(parcel_json, answer_json):
 
 
 def test_parsed_json_fails_model_validate(parcel_json, answer_json):
-    with pytest.raises(ValidationError, match="valid date"):
+    # The four kinds the docstring names, by error type: a date, a datetime and a tuple
+    # on the Parcel, an enum and a datetime on the answer. Message text can't tell them
+    # apart: "valid date" also matches "valid datetime".
+    with pytest.raises(ValidationError) as caught:
         Parcel.model_validate(parcel_json)
-    with pytest.raises(ValidationError, match="instance of Verdict"):
+    assert {error["type"] for error in caught.value.errors()} == {
+        "date_type", "datetime_type", "tuple_type"
+    }
+    with pytest.raises(ValidationError) as caught:
         LayerAnswer.model_validate(answer_json)
+    assert {error["type"] for error in caught.value.errors()} == {
+        "is_instance_of", "datetime_type"
+    }
 
 
 def test_python_objects_load_with_model_validate(parcel_json):
