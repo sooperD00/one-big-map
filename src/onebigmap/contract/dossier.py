@@ -19,6 +19,8 @@ and nobody types it in. A rule across fields is a table CHECK.
 
 Comments that start "Import time", "Load time", "Read time" or "Dump time" mark when
 each part of the file runs.
+
+(See docs/field-guide.md#dossiers-worst-verdict-counts-digests.)
 """
 
 from collections.abc import Iterable
@@ -49,7 +51,8 @@ from onebigmap.contract.parcel import Parcel
 # Import time. Everything at module level runs once, when this file is first imported:
 # the ranking, the helpers and the two classes are built then.
 RANKED_VERDICTS = (Verdict.FAIL, Verdict.FLAG, Verdict.PASS)
-"""Worst first. The other five verdicts are not ranked."""
+"""Worst first. The other five verdicts are not ranked, on purpose. (See
+docs/field-guide.md#dossiers-worst-verdict-counts-digests.)"""
 
 
 # The next two have no leading underscore: they are public, and the package exports

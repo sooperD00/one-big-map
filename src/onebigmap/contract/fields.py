@@ -79,7 +79,8 @@ CountyFips = Annotated[str, StringConstraints(pattern=r"^[0-9]{5}$")]
 ApnNormalized = Annotated[str, StringConstraints(pattern=r"^[A-Z0-9]+$")]
 
 FileDigest = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{12}$")]
-"""The first 12 hex characters of SHA-256 over a threshold or region file's bytes."""
+"""The first 12 hex characters of SHA-256 over a threshold or region file's bytes.
+(See docs/field-guide.md#dossiers-worst-verdict-counts-digests.)"""
 
 # A spec "number" greater than 0: an int stays an int and a float stays a float. The
 # bound sits on each member, so the JSON Schema says `exclusiveMinimum` for both. On

@@ -61,3 +61,25 @@ Four lines that look wrong and aren't:
 | A null `value` under `pass` or `fail` | A proximity layer that found nothing inside its search radius | It isn't a bug. The verdict is judged as if the distance were beyond the radius. `value`, `statistic` and `units` are all null, and `rule` states the bound in place of a value |
 | `percent` | Slope gradient: rise ÷ run × 100 | Never a share. 45° is 100%, and steeper ground reads above 100. A share is a `fraction`, 0 to 1 |
 | `fraction`, twice | Both a statistic and a unit | Flood and wetlands declare the pair (`fraction`, `fraction`): the share of the parcel that overlaps. It reads like a typo and is right |
+
+## Dossiers (worst verdict, counts, digests)
+
+Used by: `onebigmap/contract/dossier.py`, the assembler, the routes, the export.
+
+**A dossier is the report an analyst gets back.** Ask about one parcel, or as many as 50 in one county, and the dossier is the whole reply: the parcels themselves, every layer's answer about each one, the threshold set that judged them, and a two-line summary on top. One parcel is the common case. It is the reply to one request, not a saved case file. The cache keeps parcels and answers, and a dossier is assembled from them each time (interface spec, Cache). A dossier saved as JSON is still the record two runs are compared by, because it names its threshold and region files by digest (design.md, commitment 3).
+
+**The worst verdict ranks three verdicts and ignores five.** `worst_verdict` is `fail` if any answer failed, `flag` if none failed and one was flagged, `pass` if every ranked answer passed, and null when no answer is any of the three. So a dossier with one `pass` and ten `unavailable` answers reads `pass`. It looks like a bug, and it is the design: an unanswered question is not a worse answer, it is a different kind of row (design.md, Why there is no single overall verdict). That is why the worst verdict is never shown alone. `verdict_counts` sits beside it and lists all eight verdicts, zeros included, so the ten `unavailable` answers are in plain sight. Ranking `unavailable` above `fail` would let a slow server outrank a real finding about the land.
+
+**The two summaries are computed, never typed in.** `worst_verdict` and `verdict_counts` are worked out from `answers` each time they are read, so they can't disagree with the answers under them. JSON may carry both on the way in. If it does, they must match what the answers give, or the record is rejected. That is what lets a dossier be written to JSON and read back as an equal object.
+
+**A dossier is one county.** Every parcel in it has the same `county_fips`, and no parcel appears twice. The rule looks arbitrary without the domain. APN formats, parcel accuracy and data terms change at the county line, so a region file covers one county, and a dossier names one region file by its digest (design.md, Why a dossier is one county). The same APN can exist in two counties, which is why an answer names its parcel by the pair, county and APN, and never by the APN alone.
+
+Five lines that look wrong and aren't:
+
+| Term | What it is | Where it bites |
+|---|---|---|
+| `verdict_counts` over several parcels | One pool: every answer for every parcel | One `fail` among 550 answers doesn't say which parcel. The per-layer view is `aggregate.worst_verdict_by_layer`, and Phase 0 leaves `aggregate` null |
+| `aggregate: null` | The site-level summary for several parcels: total acres, distinct owners, worst verdict per layer | Null for one parcel, by rule. Null for several too in this build, because nothing computes it yet. A non-null one isn't checked against its parcels ([t-056c84]) |
+| `threshold_digest`, `region_digest` | The first 12 hex characters of the SHA-256 of a config file's bytes | 12 and not 64, on purpose, and not the 16 of the geometry hash. It marks an edit. It isn't security. It hashes bytes, so a whitespace-only edit changes it |
+| A null `threshold_set` on an answer | The answer read no threshold key, as the two stubs do | It isn't a missing value. The dossier's own `threshold_set` is never null, and the model allows an answer exactly two things: the dossier's value, or null |
+| `assembled_at` later than `fetched_at` | Three clocks: when the dossier was put together, when the app pulled an answer's data (`fetched_at`), and when the publisher last updated it (`source_date`) | An answer served from the cache keeps its original `fetched_at`, so it can be days older than the dossier around it. `source_date` can be years older still. None of that is a bug (design.md, Why two timestamps) |
