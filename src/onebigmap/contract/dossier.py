@@ -59,6 +59,9 @@ docs/field-guide.md#dossiers-worst-verdict-counts-digests.)"""
 # them in `__all__`. An underscore marks a name as private to its file. That is a
 # convention, not a lock. Both take plain verdicts, so code outside the contract can
 # reuse them. `_ranked`, further down, is the private one.
+# [SPRINT-faab97-e-CLEANUP] Nothing outside this file calls them yet. Engine foundation,
+# leg e (the layer protocol) is their first planned caller. When it calls them, say so
+# here and drop this marker.
 def worst_of(verdicts: Iterable[Verdict]) -> Verdict | None:
     """`fail` over `flag` over `pass`. None when none of the three is present.
 

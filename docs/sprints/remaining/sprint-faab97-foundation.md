@@ -200,6 +200,8 @@ Adds the package and everything the adapters and layers import: the contract mod
 - [ ] The ε-band verdict runs a layer's verdict rule at both bounds, per step 4 of Positional uncertainty. When the two differ, as with `pass` at one bound and `fail` at the other, the verdict is `flag`, `boundary_uncertain` is true, and `caveats` gains `<layer>: verdict changes within ε = <ε> m`. The overlap and proximity kinds both use it.
 - [ ] `species` and `permits` answer through one stub implementation. Each answer validates as a `LayerAnswer` matching the spec: `not_evaluated`, `value` and `statistic` null, `source` `none`, `method` `not evaluated in this build`, `threshold_set` null, and `fetched_at` equal to `ctx.now`.
 - [ ] `species` carries the spec's `planned_source` text verbatim. `permits` names the jurisdiction in its caveat (`Permitting authority: BUCKEYE.`), says `unknown` when the Parcel has none, and carries `jurisdiction` and a null `planned_source`.
+- [ ] The cleanup marker for this leg, above `worst_of` and `count_verdicts` in `contract/dossier.py`, is gone. Either this leg calls the two helpers and the comment there says so, or the comment names who will and the marker moves to that leg. `git grep --untracked -n 'CLEANUP' -- ':/src'` finds no marker naming this leg.
+      (From the dossier.py review, 2026-10-08. The helpers are public for this leg and the aggregate, per leg a's Decisions.)
 
 **Commits**
 | # | | |
