@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Protocol
 
-from onebigmap.contract.parcel import Parcel
+from onebigmap.contract import Parcel
 
 BBox = tuple[float, float, float, float]
 """(min_lon, min_lat, max_lon, max_lat), CRS84."""

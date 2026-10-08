@@ -5,7 +5,7 @@ from datetime import date
 
 import pytest
 
-from onebigmap.contract.parcel import Parcel
+from onebigmap.contract import Parcel
 from onebigmap.parcels.base import BBox, Page, ParcelSource, SourceUnavailable
 
 # The spec's six signatures, parameter by parameter, after `self`.

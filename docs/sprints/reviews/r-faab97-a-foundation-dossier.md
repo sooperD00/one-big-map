@@ -839,7 +839,7 @@ F40 block, the docstring's second paragraph:
 
 ### TURN 6: D22, one door
 
-- [ ] **F42.** (check before leg b) Make the package root the one door. (D22)
+- [x] **F42.** (check before leg b) Make the package root the one door. (D22)
   - `src/onebigmap/contract/__init__.py`:
     - Add the F42 paragraph to the docstring, between its first line and "Loading rule".
     - Replace the "Loading rule" paragraph with the second F42 block, which is two
@@ -871,6 +871,21 @@ F40 block, the docstring's second paragraph:
       that is five files. Parse each with `ast`. Fail on any `import` or `from ... import`
       whose module name starts with `onebigmap.contract.`, and list the file and line.
       Assert the walk found at least one file.
+  - result: held. With the source changed and `test_loading.py` not yet edited:
+    `489 passed`. After its three edits: `490 passed`. Both docstring blocks are in
+    `contract/__init__.py` line for line. `__all__` holds 21 names, sorted, with no
+    repeats. The walk reads five files. C15's third search finds nothing, where it
+    found 2.
+  - the new paragraph's facts, tested before it went in: a `parcel_id` written as an
+    object of its two field names loads as a `ParcelId`, in JSON mode and in Python
+    mode. It dumps as the array, and equals the record loaded from the array. A number
+    in place of either string is rejected, and so is a third item.
+  - seen on the way, for the review agent: the walk passes
+    `from onebigmap.contract import fields`. That line comes from the root, as the
+    rule's first sentence asks, and then reaches a submodule and every name in it. The
+    second sentence, "`__all__` is the list", doesn't allow that. One more condition
+    would close it: each name imported from the root is in `__all__`. Nothing was added
+    for it, because the item gives the test's rule.
 
 F42 block, the docstring paragraph:
 
@@ -898,7 +913,10 @@ outside the service writes LayerAnswer or Dossier JSON in, such as a GIS portal 
 posts dossiers back.
 ```
 
-- [ ] End of TURN 6. Run `uv run pytest -q` → expect `490 passed`.
+- [x] End of TURN 6. Run `uv run pytest -q` → expect `490 passed`.
+  - result: held, on 2026-10-08. `490 passed`. `test_loading.py` holds 5 tests. The
+    files changed are `contract/__init__.py`, `parcels/base.py`,
+    `tests/parcels/test_base.py` and `test_loading.py`.
 
 ### TURN 7: closing checks
 

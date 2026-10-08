@@ -1,12 +1,17 @@
-"""The loading rule in onebigmap.contract's docstring, shown on a Parcel and an answer."""
+"""The two rules in onebigmap.contract's docstring: how to load, shown on a Parcel and
+an answer, and where to import from."""
 
+import ast
 import json
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
 
 from onebigmap import contract
 from onebigmap.contract import LayerAnswer, Parcel
+
+REPO = Path(__file__).parents[2]
 
 
 def test_json_text_loads_with_model_validate_json(parcel_json, answer_json):
@@ -36,5 +41,38 @@ def test_python_objects_load_with_model_validate(parcel_json):
 
 
 def test_the_package_exports():
-    for name in contract.__all__:
-        assert getattr(contract, name)
+    # The public list. A name joins or leaves it only on purpose, with an edit here too.
+    public = {
+        "Aggregate", "ContractModel", "Dossier", "LayerAnswer", "MailAddress",
+        "MultiPolygon", "NAME_PATTERN", "Parcel", "ParcelId", "Polygon",
+        "PositionalErrorBasis", "RANKED_VERDICTS", "Statistic", "Unit",
+        "VERSION_PATTERN", "Verdict", "count_verdicts", "format_number", "unit_of",
+        "utc_now", "worst_of",
+    }
+    assert len(contract.__all__) == len(set(contract.__all__))
+    assert set(contract.__all__) == public
+    assert [name for name in contract.__all__ if not hasattr(contract, name)] == []
+
+
+def test_code_outside_the_contract_imports_from_its_root():
+    # The contract's own modules, and their tests, import by module. Everything else
+    # under src and tests comes through the package root.
+    files = [
+        path
+        for folder in ("src", "tests")
+        for path in sorted((REPO / folder).rglob("*.py"))
+        if "contract" not in path.relative_to(REPO).parts[:-1]
+    ]
+    assert files
+    through_a_submodule = []
+    for path in files:
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Import):
+                modules = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                modules = [node.module or ""]
+            else:
+                continue
+            if any(module.startswith("onebigmap.contract.") for module in modules):
+                through_a_submodule.append(f"{path.relative_to(REPO)}:{node.lineno}")
+    assert through_a_submodule == []
