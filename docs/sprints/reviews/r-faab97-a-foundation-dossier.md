@@ -1132,14 +1132,32 @@ P25 block:
     `test_loading.py` holds 5. The files changed are `dossier.py`, `test_dossier.py`,
     `test_loading.py` and the sprint file.
 
-### Not ordered yet
+### Follow-ups from the maintainer's read of the teaching notes
 
-- **F31.** The module docstring for `src/onebigmap/contract/dossier.py`, and one sentence
-  in `worst_of` and `count_verdicts` saying each reads its iterable once (N5, E4). It
-  waits for the maintainer's pick: a draft is in the teaching notes. Write it after
-  TURN 5, so it describes the file as it then stands.
-- Field-guide entries and their pointers in source. They wait for the maintainer's pick
-  from the teaching notes.
+Done by the review agent on 2026-10-08, at the maintainer's word, after the checklist
+closed. Each is comments, docstrings or docs. The suite stayed at `491 passed` after each
+commit, and `dossier.py` is still at 74 statements and 22 branches, all covered.
+
+- [x] **F31.** `src/onebigmap/contract/dossier.py` has a module docstring that says what
+      the file builds, in reading order, and `worst_of` and `count_verdicts` each say
+      they read their iterable once (N5, E4). Commit `bfe4a20`.
+  - The same commit adds a comment above the two helpers that says why they carry no
+    leading underscore, and five short comments that mark when each part of the file
+    runs: import time, load time, read time and dump time.
+- [x] `tests/contract/test_loading.py`'s docstring says why its tests sit apart from the
+      model tests: both rules belong to the whole package. Commit `825372b`.
+- [x] The field guide has a section, "Dossiers (worst verdict, counts, digests)": four
+      paragraphs and a table of five lines that look wrong and aren't. Three pointers
+      lead to it from source: the `dossier.py` docstring, `RANKED_VERDICTS`, and
+      `FileDigest` in `fields.py`. Commit `541e7e8`.
+- [x] `README.md` opens with the problem, what the service does, what a dossier is and
+      what that buys. `docs/design.md`'s problem section gains the same clock and the
+      dossier, and `docs/ESSAY.md` gains one paragraph that names the dossier. Commit
+      `d315ecc`.
+  - The clock is site control. FERC's model procedures ask for evidence of it over 90%
+    of a large generator's site when a request is filed, and all of it at the
+    facilities study agreement. Read in FERC's own text: the pro forma LGIP, sections
+    3.4.2 and 8.1.
 
 ### Already tracked, and handled by design
 
@@ -1177,3 +1195,5 @@ Sources:
 - https://pydantic.dev/docs/validation/latest/concepts/fields/ — `computed_field` is included when serializing and in the serialization schema, and Pydantic adds no validation to it; `exclude` keeps a field out of dumps (E6, N6, F37)
 - https://pydantic.dev/docs/validation/latest/concepts/validators/ — a field validator reads already validated fields from `info.data`, in definition order; an `after` model validator runs once the whole model is valid (D19)
 - https://pydantic.dev/docs/validation/latest/concepts/models/ — a frozen model's mutable contents can still change; `model_copy` updates aren't validated; `model_fields_set` (E10, D19, D20)
+- https://www.ferc.gov/sites/default/files/2024-08/LGIP.pdf — FERC's pro forma LGIP: site control defined, 90% in section 3.4.2, 100% in section 8.1 (the README's problem statement)
+- https://www.federalregister.gov/documents/2023/09/06/2023-16628/improvements-to-generator-interconnection-procedures-and-agreements — Order No. 2023: docket RM22-14-000, 88 FR 61014, in force 2023-11-06 (the README's problem statement)
