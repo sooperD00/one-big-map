@@ -422,6 +422,9 @@ P14 block:
   - result: held, on 2026-10-08. `469 passed` before the edits and after. A script
     compared the eight paste blocks above with their target files, and each is in place
     line for line. Seven doc files changed, and no source or test file.
+  - filed after the turn, at the maintainer's word: two `kit:` items the coding agent
+    raised. [h-9e927b] is where a review turn's record goes, and [h-3e44b4] is that a
+    review turn has no reading list of its own.
 
 ### TURN 2: test gaps, tests only
 

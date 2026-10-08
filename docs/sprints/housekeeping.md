@@ -144,3 +144,12 @@ Delete this comment when the first item lands. -->
       - [ ] The template wants `F#`, `C#` and `P#` in "Lands in" at COMPARE, and the prompt compiles the Agent Checklist at step 5. Say that IDs for items waiting on no decision are reserved at step 3.
 - [ ] [h-c0acc2] kit: write down how a module docstring is written, as an ADR or a handbook section. The model is `fields.py` in one-big-map's contract package: what the file builds and why, in the order a reader meets it, with one comparison to something the reader already knows, such as SQL or a spreadsheet. A docstring says what the file does, never what the language does. A one-line docstring that only names the object orients nobody. Check sprinter-kit's drafts folder first, where a draft may already sit.
       (Raised in the dossier.py review, 2026-10-08.)
+- [ ] [h-9e927b] kit: say in one place where a review turn's record goes: in the `r-` file, as a tick and a `result:` line. Three sources gave the coding agent three answers.
+      (Raised in the dossier.py review, 2026-10-08.)
+      - [ ] The coding prompt's REVIEW TURNS section says to answer in the `r-` file. Say what an answer is: tick each box as its turn ends, and put a `result:` line under an item that has an `expect` or a `run`.
+      - [ ] The checklist's closing item says "Tick each item in this checklist", as if every box waits for the last turn. In the `r-` template, make it: confirm every box is ticked.
+      - [ ] Say that `a-` files are retired. `docs/sprints/reviews/` holds four, and git shows the answer.py review writing to one in every turn, so a new agent finds the old workflow and may copy it.
+- [ ] [h-3e44b4] kit: a review turn has no reading list of its own, so the coding agent works the review checklist under the leg's list, which was written for the first coding session.
+      (Raised in the dossier.py review, 2026-10-08.)
+      - [ ] The leg's list forbids files a checklist edits. Leg a's puts `design.md`, `plan.md` and the other sprint files under DO NOT READ and says not to edit the spec, and TURN 1 of the dossier.py checklist edits all four. Say in the coding prompt's guards that a file a checklist item names is open at the place it names, without asking first, and that a decided spec edit overrides the list.
+      - [ ] The list's line numbers go stale. Leg a's were written at `53b0f8b`, and the spec's Dossier section has since moved from line 715 to line 737. Say to read a listed section by its heading when the numbers no longer fit.
