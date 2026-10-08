@@ -1158,6 +1158,13 @@ commit, and `dossier.py` is still at 74 statements and 22 branches, all covered.
     of a large generator's site when a request is filed, and all of it at the
     facilities study agreement. Read in FERC's own text: the pro forma LGIP, sections
     3.4.2 and 8.1.
+- [x] The comment above `worst_of` and `count_verdicts` carries a cleanup marker that
+      names [s-faab97-e], the first planned caller, and says nothing outside the file
+      calls them yet. Leg e's Done-when has the line that proves the marker expired.
+      Commit `96c6b3a`.
+- [x] [s-dd0946] leg b redraws the contract's import graph as
+      `docs/contract-import-graph.svg`, once the code has stopped moving. A first
+      drawing is in the maintainer's teaching notes. Commit `8f65ead`.
 
 ### Already tracked, and handled by design
 
