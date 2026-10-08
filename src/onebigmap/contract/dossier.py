@@ -105,6 +105,16 @@ class Dossier(ContractModel):
         return self
 
     @model_validator(mode="after")
+    def _parcels_are_distinct_and_in_one_county(self) -> Self:
+        if len({parcel.parcel_id for parcel in self.parcels}) != len(self.parcels):
+            raise ValueError("every parcel appears once in parcels")
+        counties = sorted({parcel.county_fips for parcel in self.parcels})
+        if len(counties) > 1:
+            found = " and ".join(counties)
+            raise ValueError(f"every parcel in a dossier is in one county, not {found}")
+        return self
+
+    @model_validator(mode="after")
     def _answers_fit_the_dossier(self) -> Self:
         parcel_ids = {parcel.parcel_id for parcel in self.parcels}
         seen = set()

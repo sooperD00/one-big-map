@@ -556,7 +556,7 @@ No source file changes in this turn. Every test here passes on today's code.
 
 P22 and P23 were added on 2026-10-08, after TURN 2. Both are docs. Do them before F39.
 
-- [ ] **P22.** (check before [s-2dd81c] leg a) In `docs/design.md`, give D17's reason a
+- [x] **P22.** (check before [s-2dd81c] leg a) In `docs/design.md`, give D17's reason a
       section of its own. (D17; answers the note under P17)
   - Cut the paragraph that starts "A dossier is one county too." from
     "## Why a region file".
@@ -565,6 +565,8 @@ P22 and P23 were added on 2026-10-08, after TURN 2. Both are docs. Do them befor
     "## Why the licensed stub is a national feed".
   - expect: "Why a region file" has its four paragraphs again, as it had before TURN 1.
     `git diff 0fdcb50 -- docs/design.md` shows the new section and nothing else.
+  - result: held. That diff is four added lines: the heading, the paragraph, and a blank
+    line after each. "Why a region file" has four paragraphs.
 
 P22 block:
 
@@ -574,13 +576,15 @@ P22 block:
 A dossier names one region file by its digest, and a region is one county, so every parcel in a dossier is in that county. Every route works in one county too. The rule can be loosened later without harm, because every dossier saved before then would still validate. Tightening it later would reject saved dossiers, so it is tight from the start.
 ```
 
-- [ ] **P23.** (tick a follow-up) Edit `docs/sprints/housekeeping.md` in two places. (N8,
+- [x] **P23.** (tick a follow-up) Edit `docs/sprints/housekeeping.md` in two places. (N8,
       and the kit item P13 filed)
   - Append the P23 item. It is a `stack:` line, written for a public repo. Its ID is new.
   - In [h-5a79e2], tick the third sub-bullet, which starts "Pick one home for
     Exercises", and add this sentence to its end: "Done in the kit on 2026-10-08: the
     section moved from the `r-` template to the `l-` template." The maintainer made that
     change.
+  - result: done in both places. The item is the last in the file. Before the paste, the
+    ID was in this file only.
 
 P23 block:
 
@@ -589,7 +593,7 @@ P23 block:
       (Found in the dossier.py review, 2026-10-08.)
 ```
 
-- [ ] **F39.** (check before [s-2dd81c] leg a) In `src/onebigmap/contract/dossier.py`,
+- [x] **F39.** (check before [s-2dd81c] leg a) In `src/onebigmap/contract/dossier.py`,
       add the `after` validator in the F39 block, above `_answers_fit_the_dossier`
       (`:107`). (D17, D18)
   - The two messages are the two halves of the spec bullet. The repeat check comes
@@ -607,6 +611,12 @@ P23 block:
       `rejects(dossier_json, "every parcel appears once in parcels")`.
     - Leave `test_the_same_apn_in_another_county_is_not_the_parcel` (`:207`) alone. It is
       the APN collision test now.
+  - result: held. With the validator in and no test edited: `1 failed, 482 passed`. The
+    one was `test_one_apn_in_two_counties_is_two_parcels`, rejected with "every parcel in
+    a dossier is in one county, not 04013 and 04021". After the two test edits:
+    `484 passed`. The block is in `dossier.py` line for line. A dossier that breaks both
+    rules, one parcel twice and a third in another county, is reported as a repeat
+    (tested).
 
 F39 block:
 
@@ -622,7 +632,9 @@ F39 block:
         return self
 ```
 
-- [ ] End of TURN 3. Run `uv run pytest -q` → expect `484 passed`.
+- [x] End of TURN 3. Run `uv run pytest -q` → expect `484 passed`.
+  - result: held, on 2026-10-08. `484 passed`. `test_dossier.py` holds 60 tests. The
+    files changed are `dossier.py`, `test_dossier.py`, `design.md` and `housekeeping.md`.
 
 ### TURN 4: D19, the two input checks become field validators
 

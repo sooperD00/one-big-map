@@ -247,14 +247,15 @@ def two_county_json(dossier_json, parcel_json, answer_json) -> dict:
     return dossier_json
 
 
-def test_one_apn_in_two_counties_is_two_parcels(two_county_json):
-    dossier = load(two_county_json)
-    assert [parcel.parcel_id for parcel in dossier.parcels] == [
-        ("04013", "50385011"),
-        ("04021", "50385011"),
-    ]
-    slope = [answer.parcel_id for answer in dossier.answers if answer.layer == "slope"]
-    assert slope == [("04013", "50385011"), ("04021", "50385011")]
+def test_parcels_in_two_counties_are_rejected(two_county_json):
+    # The two parcels share an APN. A match on the county message, not the repeat
+    # message, shows the model saw two parcels and not one parcel twice.
+    rejects(two_county_json, "in one county, not 04013 and 04021")
+
+
+def test_the_same_parcel_twice_is_rejected(dossier_json, parcel_json):
+    dossier_json["parcels"].append(dict(parcel_json))
+    rejects(dossier_json, "every parcel appears once in parcels")
 
 
 def test_the_same_apn_in_another_county_is_not_the_parcel(dossier_json):

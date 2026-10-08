@@ -174,11 +174,13 @@ Everything that changes between counties lives in one file: which adapter serves
 
 A region is one county. APN formats, parcel accuracy and data terms all change at the county line, so a file holding two counties would need exceptions inside it.
 
-A dossier is one county too. It names one region file by its digest, and every route works in one county. The rule can be loosened later without harm, because every dossier saved before then would still validate. Tightening it later would reject saved dossiers, so it is tight from the start.
-
 That box is the extent of the parcels, not the county outline or the measurement CRS's area of use. It bounds what can be screened, so local data loads only what a screen can reach. Maricopa's county line runs a little south of any parcel, and a CRS's area of use can be far larger than the region it measures.
 
 County two is a new region file and, at worst, a new adapter. Utah is a non-disclosure state. Its region file sets `sale_prices_public: false`, and comps answers `unknown` there without anyone writing code.
+
+## Why a dossier is one county
+
+A dossier names one region file by its digest, and a region is one county, so every parcel in a dossier is in that county. Every route works in one county too. The rule can be loosened later without harm, because every dossier saved before then would still validate. Tightening it later would reject saved dossiers, so it is tight from the start.
 
 ## Why the licensed stub is a national feed
 
