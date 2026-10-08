@@ -125,6 +125,9 @@ C13 run early at `752731b`, after TURN 6, with the suite at 490 passed: 19 of 20
 fail a test. The one that passes is the root import in N10, which F43 closes. Coverage of
 `dossier.py` from `test_dossier.py` alone is still 100%: 74 statements, 22 branches.
 
+C13 at `3212eb0`, the finished code, with the suite at 491 passed: 21 plants, and every
+one fails a test. That includes the two rows added for F43 and F44.
+
 ### Intent pass
 
 The prompt's memory tools don't exist in this harness, and its memory folder is empty, so

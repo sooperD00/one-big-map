@@ -95,6 +95,8 @@ Adds the package and everything the adapters and layers import: the contract mod
 - [x] D21: Filed as [t-056c84]. No code.
 - [x] D22: Code outside `onebigmap.contract` imports from the package root only. Add `ContractModel`, `NAME_PATTERN`, `VERSION_PATTERN` and `RANKED_VERDICTS` to `__all__`, import `Parcel` from the root in `parcels/base.py`, and pin both with tests.
 - [x] Close the test gaps the review's mutation runs found, name the parcel in the two fit errors, and narrow the output schema of `worst_verdict`: F32 to F38 in `docs/sprints/reviews/r-faab97-a-foundation-dossier.md`.
+- [x] D23: A `parcel_id` written as a JSON object stays accepted, and the package docstring says why. No change to `answer.py`.
+- [x] Hold every name that outside code imports from the contract's root to `__all__`, and name the three ranked verdicts in every JSON Schema: F43 and F44 in `docs/sprints/reviews/r-faab97-a-foundation-dossier.md`.
 
 ## leg b — APN identity and owner-name normalization (feature) --- planned
 

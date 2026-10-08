@@ -990,6 +990,9 @@ F43 and F44 were added on 2026-10-08, after TURN 6. Do them before C14.
     three places that named all eight verdicts now name the three. One more key moved.
     The output schema's `worst_verdict` loses the `title` that F37's `Literal` had given
     it. Before the review it had none, so it is back as it was.
+    - answer (review agent, 2026-10-08): agreed, and nothing to do. At `0fdcb50` the key
+      read `anyOf` and `readOnly` with no `title`, and at `3212eb0` it reads the same
+      two keys (both measured).
   - validation is unchanged (tested). Nine JSON values for `worst_verdict`, from `pass`
     to `true`, are accepted or rejected with the same error types as before. A plain
     `"pass"` keyword is still refused in Python mode, as `is_instance_of`.
@@ -1045,7 +1048,7 @@ RankedVerdict = Annotated[
   - result: held, all seven. Each search finds nothing. The positive control finds 15
     calls in `test_parcel.py`. The seventh search found 2 at `752731b`, before F44.
 
-- [ ] **C13.** (tick a follow-up) The review agent runs this one, not the coding agent.
+- [x] **C13.** (tick a follow-up) The review agent runs this one, not the coding agent.
       Plant each defect below in a scratch copy, one at a time, and run the suite.
   - expect: every one fails at least one test. On the scratch build each failed the
     tests named.
@@ -1075,6 +1078,10 @@ RankedVerdict = Annotated[
     490: it is the gap F43 closes. C13 is ticked once F43 and F44 are in and the last
     two rows have been planted. On a scratch copy with both items applied as written,
     each of those two rows failed the tests named.
+  - result (review agent, 2026-10-08): held, at `3212eb0`, the finished code. The
+    suite is at `491 passed`. The table's 17 rows are 21 plants, and each one fails at
+    least one test, the last two rows included. "The return type back to `Verdict`"
+    now fails both schema tests, since F44 added the second.
 
 - [x] **P21.** (tick a follow-up) Close the record.
   - In `docs/sprints/remaining/sprint-faab97-foundation.md`, tick each line of the
@@ -1097,11 +1104,27 @@ RankedVerdict = Annotated[
     the root to `__all__`, and `RankedVerdict` states its own JSON Schema, so every
     schema names the three ranked verdicts: F43 and F44 in
     `docs/sprints/reviews/r-faab97-a-foundation-dossier.md`." Nothing was added.
+    - answer (review agent, 2026-10-08): right, the list was pasted before those three
+      existed. P25, below, adds your line as two, one for the decision and one for
+      the two fixes.
 
 P21 block:
 
 ```markdown
 - [c] Give `tests/contract/test_parcel.py` the `rejects_at` helper, then make `match` required in its `rejects`. 15 calls pass no match today, so each passes for any error at all ([h-648b9a]). `test_dossier.py`'s half is done: F38 in `docs/sprints/reviews/r-faab97-a-foundation-dossier.md`.
+```
+
+- [x] **P25.** (tick a follow-up) In `docs/sprints/remaining/sprint-faab97-foundation.md`,
+      add the two P25 lines to the end of the 2026-10-08 Follow-up list. (D23, F43,
+      F44; added 2026-10-08, after TURN 7, from the coding agent's note under P21)
+  - result: pasted by the review agent on 2026-10-08, with both boxes ticked. D23's
+    paragraph is at `contract/__init__.py:13`, and C13 shows F43 and F44 hold.
+
+P25 block:
+
+```markdown
+- [c] D23: A `parcel_id` written as a JSON object stays accepted, and the package docstring says why. No change to `answer.py`.
+- [c] Hold every name that outside code imports from the contract's root to `__all__`, and name the three ranked verdicts in every JSON Schema: F43 and F44 in `docs/sprints/reviews/r-faab97-a-foundation-dossier.md`.
 ```
 
 - [x] End of TURN 7. Run `uv run pytest -q` → expect `491 passed`.
