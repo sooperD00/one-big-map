@@ -164,6 +164,21 @@ def test_the_output_schema_names_the_three_ranked_verdicts():
     ]
 
 
+def test_every_schema_names_the_three_ranked_verdicts():
+    # Wherever a schema describes a ranked verdict: the aggregate's value for each layer
+    # and the dossier's own worst_verdict, on input and on output.
+    ranked_or_null = [
+        {"enum": ["fail", "flag", "pass"], "type": "string"},
+        {"type": "null"},
+    ]
+    for mode in ("validation", "serialization"):
+        schema = Dossier.model_json_schema(mode=mode)
+        by_layer = schema["$defs"]["Aggregate"]["properties"]["worst_verdict_by_layer"]
+        (per_layer,) = by_layer["patternProperties"].values()
+        assert per_layer["anyOf"] == ranked_or_null, mode
+        assert schema["properties"]["worst_verdict"]["anyOf"] == ranked_or_null, mode
+
+
 def test_a_dumped_dossier_loads_back_unchanged(dossier_json):
     dumped = load(dossier_json).model_dump_json()
     assert load(json.loads(dumped)).model_dump_json() == dumped

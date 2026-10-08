@@ -1,13 +1,14 @@
 """The Dossier object and its verdict summaries (interface spec, The Dossier object)."""
 
 from collections.abc import Iterable
-from typing import Annotated, Literal, Self
+from typing import Annotated, Self
 
 from pydantic import (
     AfterValidator,
     Field,
     NonNegativeInt,
     ValidationInfo,
+    WithJsonSchema,
     computed_field,
     field_validator,
     model_validator,
@@ -48,7 +49,14 @@ def _ranked(verdict: Verdict) -> Verdict:
     return verdict
 
 
-RankedVerdict = Annotated[Verdict, AfterValidator(_ranked)]
+RankedVerdict = Annotated[
+    Verdict,
+    AfterValidator(_ranked),
+    # A JSON Schema can't show the validator, so the type names the three itself.
+    WithJsonSchema(
+        {"enum": [verdict.value for verdict in RANKED_VERDICTS], "type": "string"}
+    ),
+]
 
 
 class Aggregate(ContractModel):
@@ -90,7 +98,7 @@ class Dossier(ContractModel):
 
     @computed_field
     @property
-    def worst_verdict(self) -> Literal[Verdict.FAIL, Verdict.FLAG, Verdict.PASS] | None:
+    def worst_verdict(self) -> RankedVerdict | None:
         return worst_of(answer.verdict for answer in self.answers)
 
     @computed_field
