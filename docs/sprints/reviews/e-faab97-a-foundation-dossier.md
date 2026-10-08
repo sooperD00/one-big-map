@@ -88,6 +88,8 @@ Findings that no E-line predicted.
 | N7 | `plan.md` lists [s-faab97] as `planned`. The sprint file says `in progress`, and leg a is handed off. | `docs/sprints/plan.md`, Order table; `sprint-faab97-foundation.md:4`, `:17` | review agent | P15 |
 | N8 | A `parcel_id` loads from more shapes than the spec gives. Python input: a list, a tuple or a dict. JSON input: an array, or an object of its two field names. The package docstring says strict Python input rejects "the arrays it uses for tuples". | Tested, after TURN 2. A NamedTuple field isn't held to strict mode for its container, and a plain `tuple[...]` field is. Its two strings stay strict. Spec, LayerAnswer table: `[county_fips, apn_normalized]`. The JSON Schema says array only. Pydantic's conversion table didn't render when checked | coding agent (its note under F35), then tool | D23, F42, P23 |
 | N9 | The sprint file's Decisions line on the derived fields says the two input-only fields "carry what the input said to an `after` validator". D19 makes that false. The checklist reworded the line's neighbour at `:51` and missed this one. | `sprint-faab97-foundation.md:61`; the coding agent's note under F40 | coding agent | P24 |
+| N10 | The import walk that D22 added passes `from onebigmap.contract import fields`. The line comes from the root, then reaches every name in a submodule, though the docstring says "`__all__` is the list". | Tested, after TURN 6: planted in `parcels/base.py`, it leaves all 490 tests green. The coding agent's note under F42 | coding agent, then tool | F43 |
+| N11 | Two more schemas name all eight verdicts where the model takes three: the aggregate's `worst_verdict_by_layer` values, in both schema modes, and the dossier's input key `worst_verdict`, in the validation schema. F37 narrowed only the computed field. | Tested, after TURN 6. A schema annotation on `RankedVerdict` fixes all three with no change to validation. Making it a `Literal` would take a plain `"pass"` in Python mode, which the strict enum refuses. The coding agent's note under F37 | coding agent, then tool | F44 |
 
 ### Mutation runs
 
@@ -118,6 +120,10 @@ M7, M8).
 
 Planted again at `79cedad`, after TURN 2 added its tests: M2 to M6 and M13 each fail a
 test now, and the suite stands at 483 passed. C13 repeats this on the finished code.
+
+C13 run early at `752731b`, after TURN 6, with the suite at 490 passed: 19 of 20 plants
+fail a test. The one that passes is the root import in N10, which F43 closes. Coverage of
+`dossier.py` from `test_dossier.py` alone is still 100%: 74 statements, 22 branches.
 
 ### Intent pass
 

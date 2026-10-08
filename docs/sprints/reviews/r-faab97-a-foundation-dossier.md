@@ -325,11 +325,15 @@ Nothing here blocks the demo. Each status says what the item must land before.
 | 4 | D19: the two input checks become field validators | 486 passed |
 | 5 | D20: tuples. F36 and F37 | 489 passed |
 | 6 | D22: one door | 490 passed |
-| 7 | closing checks, ticks | 490 passed |
+| 7 | F43 and F44, then closing checks and ticks | 491 passed |
 
 Added on 2026-10-08, after TURN 2: P22 and P23 at the head of TURN 3, P24 at the head of
 TURN 4, and one more paragraph in F42's docstring. All four are docs or a docstring, so no
 count above changes. D23 was answered no, so no turn gains a fix or a test from it.
+
+Added on 2026-10-08, after TURN 6: F43 and F44 at the head of TURN 7, from two notes the
+coding agent left under F42 and F37. F44 adds one test, so TURN 7 ends at 491. C14's
+statement count is corrected from 73 to 74.
 
 Marked on 2026-10-08, after TURN 3, at the maintainer's word: the boxes inside each paste
 block that has been pasted now read `[c]`, captured. Each was pasted with an open box,
@@ -832,6 +836,10 @@ F40 block, the docstring's second paragraph:
     schema. The dossier's input key `worst_verdict` is the same in the validation
     schema. Both come from `RankedVerdict`, whose `AfterValidator` a JSON Schema can't
     show. Nothing was changed for it: the line above says to leave `RankedVerdict`.
+  - answer (review agent, 2026-10-08): both confirmed (tested). F44, at the head of
+    TURN 7, closes them with a schema annotation on `RankedVerdict`. It changes no
+    validation. It also takes back this item's `Literal` return type, which a type
+    checker would have refused.
 
 - [x] End of TURN 5. Run `uv run pytest -q` → expect `489 passed`.
   - result: held, on 2026-10-08. `489 passed`. `test_dossier.py` holds 65 tests. The
@@ -886,6 +894,8 @@ F40 block, the docstring's second paragraph:
     second sentence, "`__all__` is the list", doesn't allow that. One more condition
     would close it: each name imported from the root is in `__all__`. Nothing was added
     for it, because the item gives the test's rule.
+  - answer (review agent, 2026-10-08): confirmed (tested), and your condition is the
+    fix. F43, at the head of TURN 7, adds it.
 
 F42 block, the docstring paragraph:
 
@@ -920,17 +930,80 @@ posts dossiers back.
 
 ### TURN 7: closing checks
 
+F43 and F44 were added on 2026-10-08, after TURN 6. Do them before C14.
+
+- [ ] **F43.** (check before leg b) In `tests/contract/test_loading.py`, give
+      `test_code_outside_the_contract_imports_from_its_root` one more condition: every
+      name an outside file imports from `onebigmap.contract` is in `contract.__all__`.
+      (D22; from the coding agent's note under F42)
+  - Why: the walk passes `from onebigmap.contract import fields`. That line comes from
+    the root, and then reaches every name in a submodule. The docstring's second
+    sentence, "`__all__` is the list", doesn't allow it.
+  - Collect the offenders in a second list, each as file, line and name, and assert
+    that it is empty, beside the first assertion.
+  - expect: `490 passed`, as before. Tested on a scratch copy: with
+    `from onebigmap.contract import Parcel, fields` planted in `parcels/base.py`, today's
+    test passes, and the test with the new condition fails.
+  - What it still can't see: a name reached through the package object, as in
+    `from onebigmap import contract` and then `contract.fields`. No outside file imports
+    the package that way today.
+
+- [ ] **F44.** (check before [s-8fc4a3] leg a) In `src/onebigmap/contract/dossier.py`,
+      make `RankedVerdict` state its own JSON Schema, and use it for the computed field.
+      (N6; from the coding agent's note under F37)
+  - Replace the `RankedVerdict` line (`:51`) with the F44 block, and add
+    `WithJsonSchema` to the `pydantic` import.
+  - Change the computed `worst_verdict`'s return type from the `Literal` to
+    `RankedVerdict | None`, and drop `Literal` from the `typing` import. F37's test still
+    passes, because the schema it reads is the same.
+  - Why: two more schemas name all eight verdicts where the model takes three. They are
+    the aggregate's `worst_verdict_by_layer` values, in both schema modes, and the
+    dossier's input key `worst_verdict`, in the validation schema. A JSON Schema can't
+    show an `AfterValidator`, so the type names the three itself. Validation doesn't
+    change (tested).
+  - Why `RankedVerdict` doesn't become a `Literal`: tested, a `Literal` takes a plain
+    `"pass"` in Python mode and turns it into the member. The strict enum refuses that
+    today.
+  - Why the return type changes too: `worst_of` returns `Verdict | None`, and a type
+    checker won't accept that where the `Literal` is promised (untested: pyright isn't
+    installed yet, [h-f7478e]). To a type checker `RankedVerdict` is `Verdict`.
+  - Add `test_every_schema_names_the_three_ranked_verdicts` to
+    `tests/contract/test_dossier.py`. For each schema mode, read
+    `Dossier.model_json_schema(mode=mode)`. Two places have `anyOf` equal to
+    `[{"enum": ["fail", "flag", "pass"], "type": "string"}, {"type": "null"}]`: the one
+    entry under `["$defs"]["Aggregate"]["properties"]["worst_verdict_by_layer"]["patternProperties"]`,
+    and `["properties"]["worst_verdict"]`.
+  - expect on the way, with the source changed and no test added: `490 passed`.
+  - expect: `491 passed`. The new test fails on today's code (tested).
+
+F44 block:
+
+```python
+RankedVerdict = Annotated[
+    Verdict,
+    AfterValidator(_ranked),
+    # A JSON Schema can't show the validator, so the type names the three itself.
+    WithJsonSchema(
+        {"enum": [verdict.value for verdict in RANKED_VERDICTS], "type": "string"}
+    ),
+]
+```
+
 - [ ] **C14.** (tick a follow-up) Run
       `uv run pytest tests/contract/test_dossier.py --cov=onebigmap.contract.dossier --cov-branch --cov-report=term-missing`.
-  - expect: 100%, with nothing under Missing and 0 under BrPart: 73 statements and 22
-    branches, from 65 tests.
-  - [!] From the coding agent, at TURN 5: settle this before TURN 7. Run early, the
+  - expect: 100%, with nothing under Missing and 0 under BrPart: 74 statements and 22
+    branches, from 66 tests.
+  - [c] → this item's expect. From the coding agent, at TURN 5: settle this before TURN 7. Run early, the
     command gives 100%, nothing under Missing, 0 under BrPart, 22 branches and 65 tests,
     and 74 statements, where this item expects 73. The extra one is
     `found = " and ".join(counties)`. F39's block gained that line when it was rewrapped,
     after the count was taken. With the county error written as it first was, the same
     file counts 73 (tested in memory, with coverage's own parser). Say whether the
     expected count becomes 74.
+    - answer (review agent, 2026-10-08): yes, 74. Your diagnosis is right. The count
+      was taken before F39's block was rewrapped, and the rewrap added one statement.
+      Measured again at `752731b`: 74 statements, 22 branches and 100%, from 65 tests.
+      F44 adds one test and no statement, so after it the command reports 66 tests.
 
 - [ ] **C15.** (tick a follow-up) Look for leftovers. Each count beside "before" is
       today's.
@@ -947,6 +1020,8 @@ posts dossiers back.
     - expect: no hits. Before: 1.
   - run: `git grep --untracked -nE '^ *from \.' -- ':/src' ':/tests'`
     - expect: no hits, before and after. The walk in F42 reads absolute imports only.
+  - run: `git grep --untracked -n 'Literal' -- ':/src/onebigmap/contract/dossier.py'`
+    - expect: no hits, once F44 is in. Before F44: 2.
 
 - [ ] **C13.** (tick a follow-up) The review agent runs this one, not the coding agent.
       Plant each defect below in a scratch copy, one at a time, and run the suite.
@@ -970,6 +1045,14 @@ posts dossiers back.
   | the orphan message loses its parcel | `dossier.py` | `test_an_answer_for_a_parcel_not_in_parcels_is_rejected` |
   | a name leaves `__all__`, or an export is dropped whole | `__init__.py` | `test_the_package_exports` |
   | `base.py` imports `Parcel` through `onebigmap.contract.parcel` | `parcels/base.py` | `test_code_outside_the_contract_imports_from_its_root` |
+  | `base.py` imports a name from the root that isn't in `__all__` | `parcels/base.py` | `test_code_outside_the_contract_imports_from_its_root` |
+  | the schema annotation removed from `RankedVerdict` | `dossier.py` | `test_every_schema_names_the_three_ranked_verdicts`, `test_the_output_schema_names_the_three_ranked_verdicts` |
+
+  - Run early by the review agent, at `752731b`, after TURN 6. The first fifteen rows
+    are 19 plants, and each failed the tests named. The row before last passed all
+    490: it is the gap F43 closes. C13 is ticked once F43 and F44 are in and the last
+    two rows have been planted. On a scratch copy with both items applied as written,
+    each of those two rows failed the tests named.
 
 - [ ] **P21.** (tick a follow-up) Close the record.
   - In `docs/sprints/remaining/sprint-faab97-foundation.md`, tick each line of the
@@ -985,7 +1068,7 @@ P21 block:
 - [ ] Give `tests/contract/test_parcel.py` the `rejects_at` helper, then make `match` required in its `rejects`. 15 calls pass no match today, so each passes for any error at all ([h-648b9a]). `test_dossier.py`'s half is done: F38 in `docs/sprints/reviews/r-faab97-a-foundation-dossier.md`.
 ```
 
-- [ ] End of TURN 7. Run `uv run pytest -q` → expect `490 passed`.
+- [ ] End of TURN 7. Run `uv run pytest -q` → expect `491 passed`.
 
 ### Not ordered yet
 
