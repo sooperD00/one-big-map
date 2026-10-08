@@ -51,7 +51,7 @@ Expected: 2026-10-08 · Compared: 2026-10-08
 | E# | Expect | Status | Evidence | Found by | Lands in |
 |---|---|---|---|---|---|
 | E17 | Every line and branch of `dossier.py` runs under this file alone. | met | 100% of lines and of branches: 58 statements, 18 branches (tool) | — | — |
-| E18 | Every rule in `dossier.py` has a test that fails when the rule is removed or loosened. | partly | 35 one-line changes to `dossier.py`: 27 fail a test in this file, and 8 pass all 469. Three of the eight change no outcome (M1, M7, M8). Five are gaps: an empty `answers` list (M2), the dossier's own `threshold_set` grammar (M3), and three keys that could become optional, one of them with a clock default (M4–M6) | tool | F32 |
+| E18 | Every rule in `dossier.py` has a test that fails when the rule is removed or loosened. | partly | 37 changes to `dossier.py`: 28 fail a test in this file, and 9 pass all 469. Three of the nine change no outcome (M1, M7, M8). Six are gaps: an empty `answers` list (M2), the dossier's own `threshold_set` grammar (M3), three keys that could become optional, one of them with a clock default (M4–M6), and summaries that pool one parcel's answers only (M13) | tool | F32 |
 | E19 | Every rejection test asserts the specific error (location, type or message), so it can't pass for an unrelated one. | partly | Three `rejects` calls pass no match (`test_dossier.py:160`, `:168`, `:273`). Four match on a bare field name (`:148`, `:154`, `:215`, `:225`) | tool | already tracked: [s-faab97] leg a Follow-up, last line. F38 does this file's half |
 | E20 | Each rejection test changes one thing from a baseline that another test proves valid. | met | `dossier_json` loads at `test_dossier.py:104-111`, the two-parcel record at `:248-249`, and `aggregate()` at `:252-254`. One test brings its own aggregate payload (`:218-225`). Removing its rule does fail it (control), so that payload is valid today | — | — |
 | E21 | `worst_of` is tested where rank order and alphabetical order disagree, in more than one input order, on empty input and on a generator. | met | `test_dossier.py:71-83`: empty input, five unranked verdicts, and every case through a generator. `[pass, flag]` separates the ranking from `max()` (control). Nothing can separate it from `min()` (M1). Input order can't matter, because `worst_of` builds a set | — | — |
@@ -107,10 +107,12 @@ unless the row names another file.
 | M10 | `__init__.py` `Verdict` leaves the root: its import and its `__all__` entry | 469 pass |
 | M11 | `__init__.py` `format_number` leaves the root the same way | 469 pass |
 | M12 | `__init__.py` `Dossier` leaves the root the same way | `test_loading.py` alone: 4 pass. Whole suite: a collection error in `test_spec_tables.py` |
-| controls | Thirty more. `dossier.py`, 27: flag ranked before fail; `max()`; a `pass` default for nothing ranked; alphabetical count keys; a count stuck at 1; `_ranked` accepting any verdict; six loosened Aggregate types; `parcels` allowed empty; each digest any string; an input-only field serialized; an explicit null not compared; each agreement check removed; counts compared on non-zero entries only; the orphan, duplicate-answer and threshold-set checks removed; one answer per layer across all parcels; a null answer `threshold_set` rejected; an aggregate allowed for one parcel, and never allowed. `__init__.py`, 2: an import dropped with its name left in `__all__`; an unbound name added. `fields.py`, 1: strict turned off | each fails 1 to 16 tests |
+| M13 | `:88`, `:93` both summaries read the first parcel's answers only | 469 pass. Added at TEACH, while tracing the spec's rules to tests: "pool every answer in the dossier, across parcels" has no test |
+| controls | Thirty-one more. `dossier.py`, 28: flag ranked before fail; `max()`; a `pass` default for nothing ranked; alphabetical count keys; a count stuck at 1; `_ranked` accepting any verdict; six loosened Aggregate types; `parcels` allowed empty; each digest any string; `assembled_at` a plain datetime (added at TEACH); an input-only field serialized; an explicit null not compared; each agreement check removed; counts compared on non-zero entries only; the orphan, duplicate-answer and threshold-set checks removed; one answer per layer across all parcels; a null answer `threshold_set` rejected; an aggregate allowed for one parcel, and never allowed. `__init__.py`, 2: an import dropped with its name left in `__all__`; an unbound name added. `fields.py`, 1: strict turned off | each fails 1 to 16 tests |
 
-42 changes in all: 30 caught, 11 missed by the whole suite (M1–M11), and 1 missed by this
-file's tests and caught by another (M12). Three of the 11 change no outcome (M1, M7, M8).
+44 changes in all: 31 caught, 12 missed by the whole suite (M1–M11 and M13), and 1 missed
+by this file's tests and caught by another (M12). Three of the 12 change no outcome (M1,
+M7, M8).
 
 ### Intent pass
 
