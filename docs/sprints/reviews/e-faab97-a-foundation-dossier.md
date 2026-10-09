@@ -128,6 +128,10 @@ fail a test. The one that passes is the root import in N10, which F43 closes. Co
 C13 at `3212eb0`, the finished code, with the suite at 491 passed: 21 plants, and every
 one fails a test. That includes the two rows added for F43 and F44.
 
+C13 once more at `8406f42`, after the comment, docstring and README follow-ups: the same
+21 plants, and every one fails a test. The suite is at 491 passed, and `dossier.py` is at
+74 statements and 22 branches, all covered.
+
 ### Intent pass
 
 The prompt's memory tools don't exist in this harness, and its memory folder is empty, so
