@@ -1,7 +1,5 @@
 # One Big Map
 
-
-
 A parcel-screening service for utility-scale renewable energy siting. Prototype. Built against Maricopa County, Arizona.
 
 Click a parcel. Get the answer a land analyst would otherwise assemble from four browser tabs.
