@@ -163,7 +163,70 @@ be settled before. A yes to D24, D27, D30 or D31 is a spec edit first, then code
 
 ## Decisions
 
-<!-- Answers go here. -->
+D24	Yes, make Page.parcels a tuple
+D25	Yes, keep them as plain writable attributes for now
+D26	No inheritance, plus one catch on the test the agent proposes
+D27	Yes, limit is at least 1, and the API rejects anything smaller with a 422
+D28	Yes, parse the spec, and let the parsed block replace the hand-typed SPEC table
+D29	Yes as the agent recommends, unless your docstring ADR draft says otherwise
+D30	Yes, and keep request parameters out of the message
+D31	Drop the group
+D32	File it as tech debt
+
+### D24 and D25: the Page and the protocol attributes
+
+D24 follows D20's reasoning: something that claims to be frozen shouldn't hold a list you can still change. For D25, switching to read-only properties later would loosen the protocol, since a plain attribute satisfies a read-only property too. So waiting costs nothing.
+
+- [ ] Spec code block, base.py:23 and test_page_fields: Page.parcels becomes tuple[Parcel, ...]
+- [ ] Watch for [s-8df673] leg b (first adapter): build each Page once with tuple(...); get_by_point keeps returning a list
+- [ ] Watch for [s-8df673] leg b: set name, version and coverage as class attributes or in __init__. ClassVar, Final, @property and frozen dataclasses don't satisfy the protocol
+D26: no inheritance
+
+One catch on the proposed test: typing.get_protocol_members only exists from Python 3.13 on. I checked: 3.12 doesn't have it. If the project is still pinned to 3.12, use typing_extensions.get_protocol_members, which is already installed with Pydantic.
+
+- [ ] base.py docstring: adapters are plain classes that match ParcelSource by shape. Never subclass it: an unwritten method would run the protocol's empty body and return None
+- [ ] [s-8df673] leg b, one test per adapter class: each of the nine protocol members is defined on the class itself, and ParcelSource is not in its __mro__ (get_protocol_members comes from typing_extensions on 3.12)
+
+### D27: limit at least 1
+
+- [ ] Spec, under the port's Situation table: "`limit` is at least 1. Callers guarantee it, and adapters may assume it."
+- [ ] Spec, HTTP API 422 row: "a limit under 1 or over its maximum"
+- [ ] Watch for [s-8fc4a3] leg a (routes): declare each limit with both bounds, e.g. Query(ge=1, le=2000)
+
+### D28: the parsed block replaces SPEC
+
+If both are kept, every spec change to a signature means three edits: the spec, base.py and the hand-typed table. And the table catches nothing the parse doesn't. You can keep the agent's reason for wanting SPEC, comparing types as objects rather than text. Evaluate the parsed annotation text in base.py's namespace and compare the result with get_type_hints. The spec stays the one source.
+
+- [ ] Test: parse the spec's Parcel source port code block, eval each annotation in onebigmap.parcels.base's namespace, compare with get_type_hints for all six methods
+- [ ] Delete the hand-typed SPEC table at test_base.py:11-28
+
+###  D29: what base.py's docstrings say
+
+Write you recommendation first and put it in the l- doc for me to review as I'm learning.
+Then, read the ADR draft: `~/repos/sprinter-kit/docs/sprints/drafts/s-b45e6c-adr-NNN-docstrings.md`
+. I whitelist this doc when you reach this step. Write a 2nd docstring draft based on the ADR
+guidelines and put that in another block in the l- doc. Finally, compare them and make recommendation
+on should anything be added to the ADR draft.
+
+### D30: how adapters raise SourceUnavailable
+
+Yes, with two additions:
+
+The layer needs to carry the message forward, or the chain stops at the port.
+The message must never include request parameters. Caveats reach the CSV's Flags column, which the export rule doesn't gate, and an owner search carries a name.
+
+- [ ] Spec, Parcel source port: "Raise SourceUnavailable with a message that starts with the adapter's name, `raise SourceUnavailable("maricopa: read timed out") from error`. The message never includes request parameters: caveats reach the CSV's Flags column, and an owner query carries a name."
+- [ ] Spec, Verdicts: an unavailable answer's caveat is the exception's message
+- [ ] Watch for [s-8df673] leg a (the client): test the message prefix and that __cause__ is kept
+
+### D31: drop the truncated group
+
+- [ ] Spec, comps step 4: add "or when its get_by_deed page is truncated" to the drop rules. The existing "groups were dropped" caveat counts it
+
+### D32: file it
+
+- [ ] [t-<id>] Write the merge rule for point and bbox lookups across adapters. The spec's Routing paragraph says the results "are merged" but not whether `limit` applies per adapter or to the merged result, how `truncated` combines, or what happens when two adapters return the same parcel. It waits because the demo loads one adapter, so the rule has no caller. Lands before a second adapter loads in one process, likely with Option C: put the rule in the spec's Routing paragraph and test it in [s-8df673] with two fake adapters.
+      (Found during [s-8df673] review, 2026-10-10.)
 
 ## Held for the Agent Checklist
 
