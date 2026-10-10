@@ -168,7 +168,7 @@ D25	Yes, keep them as plain writable attributes for now
 D26	No inheritance, plus one catch on the test the agent proposes
 D27	Yes, limit is at least 1, and the API rejects anything smaller with a 422
 D28	Yes, parse the spec, and let the parsed block replace the hand-typed SPEC table
-D29	Yes as the agent recommends, unless your docstring ADR draft says otherwise
+D29	see instructions -- I'll compare
 D30	Yes, and keep request parameters out of the message
 D31	Drop the group
 D32	File it as tech debt
