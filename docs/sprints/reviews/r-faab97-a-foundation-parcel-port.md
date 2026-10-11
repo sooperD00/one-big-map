@@ -14,8 +14,9 @@ is `752731b`.
   source or tests changed.
 - IDs continue this leg's series. D1–D23, C1–C15, F1–F44 and P1–P25 belong to this leg's
   earlier reviews.
-- This file holds the decisions. The Agent Checklist is compiled at step 5, from the
-  answers.
+- This file holds two things: the decisions, and the coding agent's checklist. All nine
+  decisions were answered on 2026-10-10, and the checklist was compiled from them. The
+  new items are P26–P36, F45–F53 and C16–C20.
 
 ## Vocabulary
 
@@ -35,7 +36,7 @@ Three change leg a's own files or the spec block they copy, so they should be an
 before this review's seal: D24, D28 and D29. The other six each name the leg they should
 be settled before. A yes to D24, D27, D30 or D31 is a spec edit first, then code.
 
-- [ ] **D24.** Decide: does `Page.parcels` become `tuple[Parcel, ...]`? My recommendation:
+- [x] **D24.** Decide: does `Page.parcels` become `tuple[Parcel, ...]`? My recommendation:
       yes, because `Page` is declared frozen and the list inside it isn't, and D20 already
       made the Dossier's two lists tuples for the same reason.
   - Status: answer before the seal. It changes the spec's code block, `base.py:23` and
@@ -50,7 +51,7 @@ be settled before. A yes to D24, D27, D30 or D31 is a spec edit first, then code
     bare return value and nothing calls it frozen.
   - Tested: with the change made, one test fails, `test_page_fields`, and 490 pass (M15).
 
-- [ ] **D25.** Decide: do `name`, `version` and `coverage` stay plain writable attributes
+- [x] **D25.** Decide: do `name`, `version` and `coverage` stay plain writable attributes
       in the protocol? My recommendation: yes for now, with a Watch line for [s-8df673]
       leg b naming the two adapter shapes that satisfy it, because both planned adapters
       fit and loosening the protocol later breaks no adapter.
@@ -66,7 +67,7 @@ be settled before. A yes to D24, D27, D30 or D31 is a spec edit first, then code
     is rewritten, since `get_type_hints` no longer sees the three.
   - Nothing in the spec has the engine assign to any of the three.
 
-- [ ] **D26.** Decide: may an adapter class inherit from `ParcelSource`? My
+- [x] **D26.** Decide: may an adapter class inherit from `ParcelSource`? My
       recommendation: no. Adapters are plain classes that match the protocol by shape, and
       `base.py` says so, because an inherited method that was never written runs the
       protocol's empty body and returns `None`.
@@ -81,7 +82,7 @@ be settled before. A yes to D24, D27, D30 or D31 is a spec edit first, then code
   - Either way, leg b owes one test per adapter class: each of the protocol's nine members
     (`typing.get_protocol_members(ParcelSource)`) is defined on the adapter itself.
 
-- [ ] **D27.** Decide: what is the smallest `limit`, and who rejects a smaller one? My
+- [x] **D27.** Decide: what is the smallest `limit`, and who rejects a smaller one? My
       recommendation: `limit` is at least 1 at the port, the caller guarantees it, and the
       API answers 422 for a limit under 1, because the spec already puts the upper bound
       at the route and the layers pass constants.
@@ -94,7 +95,7 @@ be settled before. A yes to D24, D27, D30 or D31 is a spec edit first, then code
   - A yes is two spec edits: one sentence under the port's Situation table, and "a limit
     under 1" in the 422 row.
 
-- [ ] **D28.** Decide: do the port's tests read the signatures from the spec, or keep the
+- [x] **D28.** Decide: do the port's tests read the signatures from the spec, or keep the
       hand-typed `SPEC` table? My recommendation: add one test that parses the spec's
       Parcel source port code block and compares it with `base.py`, because the suite
       already does this for the models and a changed spec passes all 491 today.
@@ -110,7 +111,7 @@ be settled before. A yes to D24, D27, D30 or D31 is a spec edit first, then code
     it. I'd keep it. It reads types as objects (`Parcel | None`), and the parsed block
     reads them as text.
 
-- [ ] **D29.** Decide: what does `base.py` say in its docstrings, given that the spec
+- [x] **D29.** Decide: what does `base.py` say in its docstrings, given that the spec
       holds the same facts? My recommendation: keep the Situation table in the module
       docstring and pin it to the spec with a test, and give each method one line from the
       spec's Returns table, because an adapter author reads this file and nothing shows
@@ -125,7 +126,7 @@ be settled before. A yes to D24, D27, D30 or D31 is a spec edit first, then code
   - Blocked on one thing: the docstring ADR draft the g- note names is outside this
     session's whitelist. I haven't read it, and my recommendation may not match it.
 
-- [ ] **D30.** Decide: does the spec say how an adapter raises `SourceUnavailable`? My
+- [x] **D30.** Decide: does the spec say how an adapter raises `SourceUnavailable`? My
       recommendation: yes, one sentence: the message starts with the adapter's `name`, and
       the upstream error is chained with `raise ... from`. The class stays bare.
   - Status: check before [s-8df673] leg a, which writes the client that raises it.
@@ -138,7 +139,7 @@ be settled before. A yes to D24, D27, D30 or D31 is a spec edit first, then code
   - What a no means: each adapter author chooses. A bare `raise SourceUnavailable()` has
     an empty message (tested), and the layer's caveat has nothing to say.
 
-- [ ] **D31.** Decide: what does `comps` do with a deed whose `get_by_deed` page comes
+- [x] **D31.** Decide: what does `comps` do with a deed whose `get_by_deed` page comes
       back truncated? My recommendation: drop the group and count it in the truncation
       caveat, because a partial page undercounts the deed's acres and overstates price per
       acre, the error the layer exists to remove.
@@ -150,7 +151,7 @@ be settled before. A yes to D24, D27, D30 or D31 is a spec edit first, then code
     overstatement that reads like the others.
   - The demo deed has 61 parcels, far under 2,000.
 
-- [ ] **D32.** Decide: is the merge rule for point and bbox lookups across adapters
+- [x] **D32.** Decide: is the merge rule for point and bbox lookups across adapters
       written now, or filed? My recommendation: file it as tech debt, because the demo
       loads one adapter and the rule has no caller until a second one loads.
   - Status: tech debt. Check before a second adapter is loaded in one process.
@@ -177,28 +178,28 @@ D32	File it as tech debt
 
 D24 follows D20's reasoning: something that claims to be frozen shouldn't hold a list you can still change. For D25, switching to read-only properties later would loosen the protocol, since a plain attribute satisfies a read-only property too. So waiting costs nothing.
 
-- [ ] Spec code block, base.py:23 and test_page_fields: Page.parcels becomes tuple[Parcel, ...]
-- [ ] Watch for [s-8df673] leg b (first adapter): build each Page once with tuple(...); get_by_point keeps returning a list
-- [ ] Watch for [s-8df673] leg b: set name, version and coverage as class attributes or in __init__. ClassVar, Final, @property and frozen dataclasses don't satisfy the protocol
+- [c] Spec code block, base.py:23 and test_page_fields: Page.parcels becomes tuple[Parcel, ...] → P26, F49
+- [c] Watch for [s-8df673] leg b (first adapter): build each Page once with tuple(...); get_by_point keeps returning a list → P33
+- [c] Watch for [s-8df673] leg b: set name, version and coverage as class attributes or in __init__. ClassVar, Final, @property and frozen dataclasses don't satisfy the protocol → P33
 D26: no inheritance
 
 One catch on the proposed test: typing.get_protocol_members only exists from Python 3.13 on. I checked: 3.12 doesn't have it. If the project is still pinned to 3.12, use typing_extensions.get_protocol_members, which is already installed with Pydantic.
 
-- [ ] base.py docstring: adapters are plain classes that match ParcelSource by shape. Never subclass it: an unwritten method would run the protocol's empty body and return None
-- [ ] [s-8df673] leg b, one test per adapter class: each of the nine protocol members is defined on the class itself, and ParcelSource is not in its __mro__ (get_protocol_members comes from typing_extensions on 3.12)
+- [c] base.py docstring: adapters are plain classes that match ParcelSource by shape. Never subclass it: an unwritten method would run the protocol's empty body and return None → F53
+- [c] [s-8df673] leg b, one test per adapter class: each of the nine protocol members is defined on the class itself, and ParcelSource is not in its __mro__ (get_protocol_members comes from typing_extensions on 3.12) → P33
 
 ### D27: limit at least 1
 
-- [ ] Spec, under the port's Situation table: "`limit` is at least 1. Callers guarantee it, and adapters may assume it."
-- [ ] Spec, HTTP API 422 row: "a limit under 1 or over its maximum"
-- [ ] Watch for [s-8fc4a3] leg a (routes): declare each limit with both bounds, e.g. Query(ge=1, le=2000)
+- [c] Spec, under the port's Situation table: "`limit` is at least 1. Callers guarantee it, and adapters may assume it." → P27
+- [c] Spec, HTTP API 422 row: "a limit under 1 or over its maximum" → P28
+- [c] Watch for [s-8fc4a3] leg a (routes): declare each limit with both bounds, e.g. Query(ge=1, le=2000) → P34
 
 ### D28: the parsed block replaces SPEC
 
 If both are kept, every spec change to a signature means three edits: the spec, base.py and the hand-typed table. And the table catches nothing the parse doesn't. You can keep the agent's reason for wanting SPEC, comparing types as objects rather than text. Evaluate the parsed annotation text in base.py's namespace and compare the result with get_type_hints. The spec stays the one source.
 
-- [ ] Test: parse the spec's Parcel source port code block, eval each annotation in onebigmap.parcels.base's namespace, compare with get_type_hints for all six methods
-- [ ] Delete the hand-typed SPEC table at test_base.py:11-28
+- [c] Test: parse the spec's Parcel source port code block, eval each annotation in onebigmap.parcels.base's namespace, compare with get_type_hints for all six methods → F51
+- [c] Delete the hand-typed SPEC table at test_base.py:11-28 → F51
 
 ###  D29: what base.py's docstrings say
 
@@ -219,36 +220,524 @@ Yes, with two additions:
 The layer needs to carry the message forward, or the chain stops at the port.
 The message must never include request parameters. Caveats reach the CSV's Flags column, which the export rule doesn't gate, and an owner search carries a name.
 
-- [ ] Spec, Parcel source port: "Raise SourceUnavailable with a message that starts with the adapter's name, `raise SourceUnavailable("maricopa: read timed out") from error`. The message never includes request parameters: caveats reach the CSV's Flags column, and an owner query carries a name."
-- [ ] Spec, Verdicts: an unavailable answer's caveat is the exception's message
-- [ ] Watch for [s-8df673] leg a (the client): test the message prefix and that __cause__ is kept
+- [c] Spec, Parcel source port: "Raise SourceUnavailable with a message that starts with the adapter's name, `raise SourceUnavailable("maricopa: read timed out") from error`. The message never includes request parameters: caveats reach the CSV's Flags column, and an owner query carries a name." → P27, P31
+- [c] Spec, Verdicts: an unavailable answer's caveat is the exception's message → P29
+- [c] Watch for [s-8df673] leg a (the client): test the message prefix and that __cause__ is kept → P33
 
 ### D31: drop the truncated group
 
-- [ ] Spec, comps step 4: add "or when its get_by_deed page is truncated" to the drop rules. The existing "groups were dropped" caveat counts it
+- [c] Spec, comps step 4: add "or when its get_by_deed page is truncated" to the drop rules. The existing "groups were dropped" caveat counts it → P30, P31, P35
 
 ### D32: file it
 
-- [ ] [t-<id>] Write the merge rule for point and bbox lookups across adapters. The spec's Routing paragraph says the results "are merged" but not whether `limit` applies per adapter or to the merged result, how `truncated` combines, or what happens when two adapters return the same parcel. It waits because the demo loads one adapter, so the rule has no caller. Lands before a second adapter loads in one process, likely with Option C: put the rule in the spec's Routing paragraph and test it in [s-8df673] with two fake adapters.
+- [c] [t-<id>] Write the merge rule for point and bbox lookups across adapters. The spec's Routing paragraph says the results "are merged" but not whether `limit` applies per adapter or to the merged result, how `truncated` combines, or what happens when two adapters return the same parcel. It waits because the demo loads one adapter, so the rule has no caller. Lands before a second adapter loads in one process, likely with Option C: put the rule in the spec's Routing paragraph and test it in [s-8df673] with two fake adapters. → P32
       (Found during [s-8df673] review, 2026-10-10.)
-
-## Held for the Agent Checklist
-
-These need no decision. They become F, C and P items at step 5.
-
-- Test gaps from the mutation runs: a seventh method that isn't `async` (M1), a default
-  on `limit` (M2), `limit` keyword-only (M3), a default on `truncated` (M4), the class no
-  longer a `Protocol` (M5, M6), `SourceUnavailable` under `TimeoutError` (M7), `eq=False`
-  on `Page` (M11), a default on `name` (M13).
-- `base.py` has no `__all__` (N2).
-- A Watch line for [s-8df673] legs b and c: exactly `limit` matches gives
-  `truncated=False` (E8).
-- already tracked: [h-f7478e]. Pyright's first run reports `test_base.py:67` (N4).
 
 ## Agent Checklist
 
-Compiled at step 5.
+Compiled 2026-10-10 from D24–D32 and the `e-` file's findings. Every "expect" below was
+measured that day by applying the whole change set to a scratch copy, turn by turn. None
+of it is in the repo.
+
+Rules for the agent:
+
+1. Work the turns in order. Stop after each one and report what changed, the last line of
+   `uv run pytest -q`, and any item whose "expect" didn't hold.
+2. TURN 1 is docs only. No source or test file changes before it is done.
+3. If an "expect" doesn't hold, stop and say so. Don't bend code or a test to fit it.
+4. Item letters: **P** is text to paste into a doc, **C** is a check that changes
+   nothing, **F** is a fix to source or tests.
+5. Searches run from any folder in the repo. This Mac's `git grep -E` has no `\b`.
+6. `housekeeping.md` and `techdebt.md` may hold uncommitted edits. Append to them. Don't
+   reorder or reformat what is there.
+7. Every decision is closed. If an item reads as a choice, stop and ask. Don't choose.
+8. Line numbers are as the files stood at `21c49ea`, before any edit here. They drift as
+   you go, so find the place by the name or text beside the number.
+9. The project runs on Python 3.14 (`pyproject.toml`). `typing.get_protocol_members` and
+   `typing.is_protocol` come from `typing`. No `typing_extensions` fallback. The note
+   under D26 about 3.12 doesn't apply here.
+10. The docstrings in `base.py` get two sentences from this checklist (F53) and nothing
+    else. The maintainer and the review agent write the fuller module, class and method
+    docstrings afterward. Don't add method docstrings.
+11. Suite counts assume the tests are written as listed: one function per name. Split a
+    test another way and your count differs. What must hold is no failures, and the named
+    tests.
+
+Nothing here blocks the demo. Each status says what the item must land before.
+
+| Turn | Holds | Suite at the end |
+|---|---|---|
+| 1 | docs | 491 passed. No test reads what changes yet |
+| 2 | test gaps, tests only | 492 passed |
+| 3 | D24: the tuple. `__all__` | 493 passed |
+| 4 | D28: the tests read the spec's code block | 494 passed |
+| 5 | D29: the docstring's table is held to the spec. Two sentences | 495 passed |
+| 6 | closing checks and ticks | 495 passed |
+
+Between TURN 1 and TURN 3 the spec says `tuple[Parcel, ...]` and `base.py` says
+`list[Parcel]`. That is expected: the spec moves first, and no test compares the two
+until TURN 4.
+
+Three places where this checklist goes one step past a decision's words. Each is marked
+"added when compiled" on its item, for the maintainer to strike if it's wrong:
+
+- P27 and P31 split D30's sentence. The rule goes in the spec. Its reason goes in
+  design.md, as the spec's header requires ("If you are about to write the word
+  *because*, it goes in the other file").
+- P29 limits "the caveat is the exception's message" to `SourceUnavailable`. Other
+  exceptions a layer catches come from HTTP libraries, and such a message can hold the
+  request URL with its query string.
+- F51 reads the attributes, `Page` and `BBox` from the spec's block too, not only the six
+  methods. With the hand-typed table gone, they need a source.
+
+### TURN 1: docs
+
+- [ ] **P26.** (check before the seal) In `docs/interface-spec.md`, under
+      "## Parcel source port", in the code block (`:182`), change `Page`'s first field.
+      (D24)
+  - expect: the line reads `    parcels: tuple[Parcel, ...]`. `get_by_point` on `:193`
+    still returns `list[Parcel]`. Suite: 491 passed.
+
+- [ ] **P27.** (check before [s-8df673] leg a) In `docs/interface-spec.md`, under
+      "## Parcel source port", add the P27 block after the Situation table (`:205`),
+      with one blank line above and below it, before the `| Method | Returns |` table.
+      (D27, D30)
+  - added when compiled: D30's text carried its reason. The reason is P31's.
+  - expect: two bullets between the two tables. No test reads them.
+
+P27 block:
+
+```markdown
+- `limit` is at least 1. Callers guarantee it, and adapters may assume it.
+- An adapter raises `SourceUnavailable` with a message that starts with its `name`, and chains the upstream error: `raise SourceUnavailable("maricopa: read timed out") from error`. The message never includes request parameters.
+```
+
+- [ ] **P28.** (check before [s-8fc4a3] leg a) In `docs/interface-spec.md`, under
+      "## HTTP API", in the 422 row (`:1040`), change "a limit over its maximum" to
+      "a limit under 1 or over its maximum". (D27)
+  - expect: one row changes. No test reads it.
+
+- [ ] **P29.** (check before [s-973fce] leg a) In `docs/interface-spec.md`, under
+      "## Verdicts", append the P29 sentence to the bullet that starts "A layer never
+      raises on upstream failure" (`:428`), after "no module path and no message." (D30)
+  - added when compiled: the decision said "an unavailable answer's caveat is the
+    exception's message". This holds it to `SourceUnavailable`, whose message P27 keeps
+    free of request parameters.
+  - expect: the bullet gains one sentence. `tests/contract/test_answer.py` still passes:
+    the model checks that a caveat exists, not what it says.
+
+P29 block:
+
+```markdown
+When the error is `SourceUnavailable`, one caveat is its message, unchanged.
+```
+
+- [ ] **P30.** (check before [s-973fce] leg b) In `docs/interface-spec.md`, under
+      "### `comps`", step 4 (`:598`), change the drop rule. (D31)
+  - today: "Drop the group when its parcels disagree on sale date or price, or when any
+    of them lacks `assessor_acres`. Otherwise"
+  - becomes: "Drop the group when its parcels disagree on sale date or price, when any
+    of them lacks `assessor_acres`, or when its `get_by_deed` page is truncated.
+    Otherwise"
+  - expect: the Caveats line is unchanged. "When groups were dropped" already counts it.
+
+- [ ] **P31.** (check before [s-973fce] leg a) In `docs/design.md`, add two reasons.
+      (D30, D31)
+  - Under "## Why the export respects source terms", add the first P31 block as a new
+    last paragraph.
+  - Under "## Why comps group by deed", append the second P31 block to the paragraph
+    that starts "Two limits stay visible on every answer", after "If the cap is still
+    hit, the answer says so."
+  - expect: one new paragraph and one new sentence. No test reads design.md.
+
+P31 blocks:
+
+```markdown
+Caveats are not contact columns. They reach the export's Flags column whatever the region's terms say, so nothing that could hold a name goes into one. An adapter's error message becomes a caveat, which is why it never carries request parameters: an owner search carries a name.
+```
+
+```markdown
+A deed whose parcel list comes back cut off at the cap is dropped, because a partial list would understate its acres and overstate its price per acre.
+```
+
+- [ ] **P32.** (tech debt) Append the P32 block to `docs/sprints/techdebt.md`. (D32)
+  - The decision's text said "Found during [s-8df673] review". The review is of
+    [s-faab97-a], so the block says that.
+  - expect: `git grep --untracked -n 't-f12e55' -- ':/docs'` finds this line and no
+    other.
+
+P32 block:
+
+```markdown
+- [ ] [t-f12e55] Write the merge rule for point and bbox lookups across adapters. The spec's Routing paragraph says the results "are merged" but not whether `limit` applies per adapter or to the merged result, how `truncated` combines, or what happens when two adapters return the same parcel. It waits because the demo loads one adapter, so the rule has no caller. Lands before a second adapter loads in one process, likely with Option C: put the rule in the spec's Routing paragraph and test it in [s-8df673] with two fake adapters.
+      (Found during the [s-faab97-a] parcel port review, 2026-10-10.)
+```
+
+- [ ] **P33.** (check before [s-8df673] leg a) In
+      `docs/sprints/remaining/sprint-8df673-parcel-source.md`, append the P33 lines to
+      the Watch list, after the line that starts "(leg b) Skip a record whose geometry
+      has zero area". (D24, D25, D26, D30, E8)
+  - expect: the Watch list grows from six lines to twelve.
+
+P33 block:
+
+```markdown
+- (leg a) Raise `SourceUnavailable` with a message that starts with the adapter's `name`, chained to the upstream error: `raise SourceUnavailable("maricopa: read timed out") from error`. Never put request parameters in the message: it becomes a caveat, caveats reach the CSV's Flags column, and an owner query carries a name. Test the prefix, that `__cause__` is the upstream error, and that the message of a failed owner search doesn't contain the query (D30).
+- (leg b) Adapters are plain classes that match `ParcelSource` by shape. Never subclass it: an unwritten method would run the protocol's empty body and return `None` with no error. That covers the `regrid` stub (D26).
+- (leg b) One test per adapter class: every name in `typing.get_protocol_members(ParcelSource)` is in the class's own `vars()` or set in its `__init__`, and `ParcelSource` is not in its `__mro__` (D26).
+- (leg b) Set `name`, `version` and `coverage` as plain class attributes or in `__init__`. `ClassVar`, `Final`, a read-only `@property` and a frozen dataclass don't satisfy the protocol under pyright (D25).
+- (leg b) `Page.parcels` is a tuple. Collect parcels in a list and build each `Page` once, with `tuple(...)`. `get_by_point` keeps returning a list (D24).
+- (legs b and c) In the behavior-table tests, test the boundary: exactly `limit` matches gives `limit` parcels with `truncated=False`, and `limit` + 1 matches gives `limit` parcels with `truncated=True`. `limit` is at least 1, and an adapter may assume it (D27).
+```
+
+- [ ] **P34.** (check before [s-8fc4a3] leg a) In
+      `docs/sprints/remaining/sprint-8fc4a3-api-export.md`, add the P34 line as the
+      first line of the Watch list. (D27)
+  - expect: one more Watch line, the only one marked "(leg a)".
+
+P34 block:
+
+```markdown
+- (leg a) Declare each `limit` with both bounds, as in `Query(ge=1, le=2000)` for `/portfolio` and `Query(ge=1, le=5000)` for `/parcels`. A limit under 1 is a 422, like a limit over its maximum, and the port may assume `limit` is at least 1 (D27).
+```
+
+- [ ] **P35.** (check before [s-973fce] leg a) In
+      `docs/sprints/remaining/sprint-973fce-parcel-layers.md`, add the P35 lines as the
+      first two lines of the Watch list. (D30, D31)
+  - expect: two more Watch lines.
+
+P35 block:
+
+```markdown
+- (legs a and b) When `ctx.parcels` raises `SourceUnavailable`, the `unavailable` answer carries the exception's message as a caveat, unchanged, and `method` is `request failed: SourceUnavailable`. Test it with a fake source that raises (D30).
+- (leg b) Drop a deed group whose `get_by_deed` page comes back truncated, and count it in the "groups were dropped" caveat. A partial page undercounts the deed's acres and overstates its price per acre. Test it with a fake source that returns `truncated=True` for one deed (D31).
+```
+
+- [ ] **P36.** (check before the seal) In
+      `docs/sprints/remaining/sprint-faab97-foundation.md`, add the P36 block to leg a,
+      after the Follow-up block dated 2026-10-08 and before "## leg b". (D24–D32)
+  - expect: leg a has four Follow-up blocks. The new one has five open boxes. TURN 6
+    ticks them.
+
+P36 block:
+
+```markdown
+**Follow-up** (2026-10-10, from the parcel port review; D24, D27, D30 and D31 are in the spec)
+- [ ] D24: Type `Page.parcels` as `tuple[Parcel, ...]`.
+- [ ] D28: Read the port's signatures, attributes, `Page` and `BBox` from the spec's code block in `tests/parcels/test_base.py`, and delete the hand-typed table.
+- [ ] D29: Hold the Situation table in `base.py`'s docstring to the spec's, with a test.
+- [ ] D26, D27: Say in `base.py`'s docstring that `limit` is at least 1 and that adapters never subclass `ParcelSource`.
+- [ ] Close the test gaps the review's mutation runs found, and give `base.py` an `__all__`: F45 to F50 in `docs/sprints/reviews/r-faab97-a-foundation-parcel-port.md`.
+```
+
+### TURN 2: test gaps, tests only
+
+No source file changes in this turn. Every test here passes on today's code. All of it is
+in `tests/parcels/test_base.py`.
+
+- [ ] **F45.** (check before the seal) Replace
+      `test_the_protocol_has_exactly_the_six_methods` (`:47`) with
+      `test_the_protocol_has_exactly_its_nine_members`. (E15; M1, M5, M6)
+  - Add a module constant under `SPEC`:
+    `ATTRIBUTES = {"name": str, "version": str, "coverage": frozenset[str]}`.
+  - The test asserts `typing.is_protocol(ParcelSource)`, and
+    `typing.get_protocol_members(ParcelSource) == set(SPEC) | set(ATTRIBUTES)`.
+  - Why: the old test collected coroutine functions from `vars()`, so a seventh method
+    that isn't `async` passed, and so did a class that is no longer a `Protocol`.
+  - expect: passes today.
+
+- [ ] **F46.** (check before the seal) In `test_method_signatures_match_the_spec`
+      (`:36`), read the method from the class's own namespace and add three asserts.
+      In `test_the_protocol_attributes` (`:56`), compare with `ATTRIBUTES` and add one.
+      (E15; M2, M3, M13)
+  - `function = vars(ParcelSource)[method]`, then `assert inspect.isfunction(function)`.
+    A `staticmethod` or `classmethod` is not a function there. The old six-methods test
+    caught that by accident, and F45 removes it.
+  - Every parameter's `kind` is `inspect.Parameter.POSITIONAL_OR_KEYWORD`.
+  - No parameter has a default: `[p.name for p in ... if p.default is not p.empty] == []`.
+  - In the attributes test: `[name for name in ATTRIBUTES if name in vars(ParcelSource)] == []`.
+    An attribute given a value shows up in `vars()`.
+  - expect: passes today. The signature test still gives six results.
+
+- [ ] **F47.** (check before the seal) In `test_page_fields` (`:70`), add an assert
+      that no field has a default or a default factory. Add `test_pages_compare_by_value`:
+      two pages with equal fields are `==`, and two that differ in `truncated` are `!=`.
+      (E19; M4, M11)
+  - expect: passes today. One new test.
+
+- [ ] **F48.** (check before the seal) Rename `test_source_unavailable_is_an_exception`
+      (`:77`) to `test_source_unavailable_is_a_plain_exception`, and assert
+      `SourceUnavailable.__bases__ == (Exception,)`. (M7)
+  - Why: under `TimeoutError` or `OSError`, an `except` written for something else
+    would swallow it.
+  - expect: passes today.
+
+- expect at the end of TURN 2: `492 passed`.
+
+### TURN 3: D24 and `__all__`
+
+- [ ] **F49.** (check before the seal) `Page.parcels` becomes a tuple. (D24, E7)
+  - `src/onebigmap/parcels/base.py:23`: `parcels: tuple[Parcel, ...]`.
+  - `tests/parcels/test_base.py`: `test_page_fields` expects
+    `("parcels", tuple[Parcel, ...])`, and every `Page(parcels=[], ...)` in the file
+    becomes `Page(parcels=(), ...)`.
+  - expect on the way, with `base.py` changed and the tests not: 1 failed,
+    `test_page_fields`, and 491 passed.
+  - expect: `492 passed`.
+
+- [ ] **F50.** (check before leg b) Give `base.py` an `__all__`, under the imports:
+      `__all__ = ["BBox", "Page", "ParcelSource", "SourceUnavailable"]`. Add
+      `test_the_module_exports`, which asserts exactly that list. The test file imports
+      the module for it: `from onebigmap.parcels import base`. (N2)
+  - expect: `493 passed`.
+
+### TURN 4: D28, the tests read the spec
+
+- [ ] **F51.** (check before the seal) Replace `tests/parcels/test_base.py` with the F51
+      block. (D28, E16; M16, M17)
+  - What changes: the hand-typed `SPEC` table and `ATTRIBUTES` go. Three helpers read
+    the code block under "## Parcel source port" and evaluate each annotation in
+    `base.py`'s namespace, so types are compared as objects. Every test that used the
+    table now uses the parsed block. One test is new:
+    `test_the_spec_block_names_what_base_exports`.
+  - added when compiled: the decision named the six methods. The block also supplies
+    the three attributes, `Page`'s fields, `BBox` and `SourceUnavailable`'s base.
+  - The names, the asserts and the helpers' behavior are what was measured. Comment
+    wording is yours.
+  - `SPEC` is now the path to the spec, as in `tests/contract/test_spec_tables.py`.
+  - expect: `494 passed`, 15 of them in this file.
+  - expect, as a check that the tests now read the spec: change `deed_id` to
+    `deed_number` on the spec's `get_by_deed` line, run the suite, and see 1 failed,
+    `test_method_signatures_match_the_spec[get_by_deed]`. Undo the change.
+
+F51 block (fenced with four backticks, because the code holds three):
+
+````python
+"""The parcel port against the code block in docs/interface-spec.md.
+
+The tests read the block under "## Parcel source port" and compare `base.py` with it,
+so a signature changed on one side and not the other fails here. Annotations are
+evaluated in `base.py`'s own namespace and compared as types, not as text.
+
+If the block's layout changes, these tests fail on the parse. Fix the parser to match
+the spec, never the other way round.
+"""
+
+import ast
+import dataclasses
+import inspect
+import typing
+from pathlib import Path
+
+import pytest
+
+from onebigmap.parcels import base
+from onebigmap.parcels.base import BBox, Page, ParcelSource, SourceUnavailable
+
+SPEC = Path(__file__).parents[2] / "docs" / "interface-spec.md"
+HEADING = "## Parcel source port"
+
+
+def spec_section() -> str:
+    """The spec's text from `HEADING` to the next `## ` heading."""
+    text = SPEC.read_text(encoding="utf-8")
+    section = text[text.index(f"\n{HEADING}\n") + 1 :]
+    return section[: section.index("\n## ")]
+
+
+def spec_block() -> dict[str, ast.stmt]:
+    """The first `python` block in the section, as top-level name → its statement."""
+    section = spec_section()
+    block = section[section.index("```python\n") + len("```python\n") :]
+    named = {}
+    for node in ast.parse(block[: block.index("\n```")]).body:
+        name = node.targets[0].id if isinstance(node, ast.Assign) else node.name
+        named[name] = node
+    return named
+
+
+def evaluated(node: ast.expr) -> object:
+    """An annotation from the spec, as the type it names inside `base.py`."""
+    return eval(ast.unparse(node), vars(base))
+
+
+def annotated(cls: ast.ClassDef) -> dict[str, object]:
+    """A class's annotated names → their types, in the order the spec lists them."""
+    return {
+        node.target.id: evaluated(node.annotation)
+        for node in cls.body
+        if isinstance(node, ast.AnnAssign)
+    }
+
+
+BLOCK = spec_block()
+METHODS = {
+    node.name: node
+    for node in BLOCK["ParcelSource"].body
+    if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+}
+ATTRIBUTES = annotated(BLOCK["ParcelSource"])
+
+
+def test_the_spec_block_names_what_base_exports():
+    assert list(BLOCK) == ["BBox", "Page", "SourceUnavailable", "ParcelSource"]
+    assert sorted(BLOCK) == base.__all__
+
+
+def test_bbox_matches_the_spec():
+    assert BBox == evaluated(BLOCK["BBox"].value) == tuple[float, float, float, float]
+
+
+@pytest.mark.parametrize("method", list(METHODS))
+def test_method_signatures_match_the_spec(method):
+    spec = METHODS[method]
+    function = vars(ParcelSource)[method]
+    # A plain method: a staticmethod or classmethod here would not be a function.
+    assert inspect.isfunction(function)
+    assert inspect.iscoroutinefunction(function) == isinstance(spec, ast.AsyncFunctionDef)
+    signature = inspect.signature(function).parameters
+    assert list(signature) == [arg.arg for arg in spec.args.args]
+    # Every argument may be passed by position or by name, and none is optional.
+    assert {p.kind for p in signature.values()} == {inspect.Parameter.POSITIONAL_OR_KEYWORD}
+    assert [p.name for p in signature.values() if p.default is not p.empty] == []
+    expected = {arg.arg: evaluated(arg.annotation) for arg in spec.args.args[1:]}
+    expected["return"] = evaluated(spec.returns)
+    assert typing.get_type_hints(function) == expected
+
+
+def test_the_protocol_has_exactly_the_specs_members():
+    # get_protocol_members sees a method that isn't async, which a walk over
+    # coroutine functions would miss.
+    assert len(METHODS) == 6
+    assert typing.is_protocol(ParcelSource)
+    assert typing.get_protocol_members(ParcelSource) == set(METHODS) | set(ATTRIBUTES)
+
+
+def test_the_protocol_attributes():
+    assert typing.get_type_hints(ParcelSource) == ATTRIBUTES
+    assert list(ATTRIBUTES) == ["name", "version", "coverage"]
+    # Declared, never given a value: a default here would be inherited by nothing,
+    # since adapters don't subclass the protocol.
+    assert [name for name in ATTRIBUTES if name in vars(ParcelSource)] == []
+
+
+def test_page_is_frozen():
+    page = Page(parcels=(), truncated=False)
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        page.truncated = True
+
+
+def test_page_fields():
+    fields = dataclasses.fields(Page)
+    assert {f.name: f.type for f in fields} == annotated(BLOCK["Page"])
+    assert [f.name for f in fields] == ["parcels", "truncated"]
+    missing = dataclasses.MISSING
+    assert [f.name for f in fields if (f.default, f.default_factory) != (missing, missing)] == []
+
+
+def test_pages_compare_by_value():
+    assert Page(parcels=(), truncated=True) == Page(parcels=(), truncated=True)
+    assert Page(parcels=(), truncated=True) != Page(parcels=(), truncated=False)
+
+
+def test_source_unavailable_is_a_plain_exception():
+    # Directly under Exception, so an `except TimeoutError` or `except OSError`
+    # written for something else never swallows it.
+    assert SourceUnavailable.__bases__ == (Exception,)
+    assert ast.unparse(BLOCK["SourceUnavailable"].bases[0]) == "Exception"
+
+
+def test_the_module_exports():
+    assert base.__all__ == ["BBox", "Page", "ParcelSource", "SourceUnavailable"]
+````
+
+### TURN 5: D29, the docstring's table
+
+- [ ] **F52.** (check before the seal) Add
+      `test_the_docstring_carries_the_specs_situation_table` to
+      `tests/parcels/test_base.py`. (D29, N5; M8, M9, M17)
+  - expect: `495 passed`, before F53 and after it. The docstring's table already equals
+    the spec's.
+
+F52 block:
+
+```python
+def test_the_docstring_carries_the_specs_situation_table():
+    section = spec_section()
+    table = section[section.index("| Situation |") :].split("\n\n")[0].splitlines()
+    assert len(table) == 6
+    assert [line for line in base.__doc__.splitlines() if line.startswith("|")] == table
+```
+
+- [ ] **F53.** (check before [s-8df673] leg b) In `src/onebigmap/parcels/base.py`, add
+      the F53 block to the module docstring, after the table's last row (`:8`) and
+      before the closing quotes, with one blank line above it. (D26, D27)
+  - Nothing else in the docstrings changes in this checklist (rule 10).
+  - expect: `495 passed`. `uv run pytest tests/parcels --cov=onebigmap.parcels` reports
+    `base.py` at 15 statements, 100%.
+
+F53 block:
+
+```text
+`limit` is at least 1. Callers guarantee it, and adapters may assume it.
+
+Adapters are plain classes that match `ParcelSource` by shape. Never subclass it: an
+unwritten method would run the protocol's empty body and return `None`.
+```
+
+### TURN 6: closing checks
+
+- [ ] **C16.** Run `uv run --locked pytest -q`.
+  - expect: `495 passed`.
+
+- [ ] **C17.** Search for what should be gone:
+      `git grep --untracked -nE 'parcels=\[\]|parcels: list\[Parcel\]|"get_by_id": \(' -- ':/src' ':/tests' ':/docs/interface-spec.md'`
+  - expect: no hits. `get_by_point`'s `-> list[Parcel]` doesn't match, and stays.
+
+- [ ] **C18.** Search for the two spec edits the routes and layers depend on:
+      `git grep --untracked -nE 'limit under 1|page is truncated|one caveat is its message' -- ':/docs/interface-spec.md'`
+  - expect: three hits, one per phrase.
+
+- [ ] **C19.** (review agent) Re-run the `e-` file's mutation runs against the finished
+      files, in a scratch copy.
+  - expect: M1 to M9, M11, M13, M16 and M17 each fail at least one test. M10
+    (`@runtime_checkable` added) and M14 (the `BBox` comment) still pass, by design. The
+    seventeen controls still fail. Measured on the scratch copy of this change set: all
+    of that held.
+
+- [ ] **C20.** Tick the five boxes P36 added to leg a's Follow-up in
+      `docs/sprints/remaining/sprint-faab97-foundation.md`.
+  - expect: no open box in that block.
+
+### Already tracked, and handled by design
+
+- already tracked: [h-f7478e]. Pyright's first run reports `test_base.py:67`, the
+  assignment to a frozen field that the test is about (N4). The parsed-spec tests add to
+  that backlog: `ast` nodes are loosely typed, and `base.__doc__` is `str | None`.
+- already tracked: [s-8df673] legs b and c. The port's behavior table gets tests there,
+  per method (E18). P33 adds the boundary case.
+- already tracked: [t-06dd86]. Frozen stops assignment only. D24 closes it for `Page`.
+- handled by design; verify: an adapter returns empty, not an error, for a county it
+  doesn't cover (E10).
+  - look: `docs/interface-spec.md` → Parcel source port, the Routing paragraph; Region
+    file format, the bullets under the example
+  - expect: "The engine holds one adapter per county, taken from the region files", and
+    "`parcel_source` names an adapter whose `coverage` includes the county".
+- handled by design; verify: timeouts and retries belong to the client, not the port
+  (E14).
+  - look: `docs/interface-spec.md` → ArcGIS REST conventions, the bullets under the table
+  - expect: "Timeouts, retries and concurrency come from app config."
+- handled by design; verify: `comps` needs no flag for a source without deed ids (I2).
+  - look: `docs/interface-spec.md` → `comps`, step 3
+  - expect: "A parcel with no deed id is its own group."
+- not in this checklist: the fuller docstrings for `base.py` (D29's second half), the
+  field guide entries, and the notes for the kit (K1 to K6 in the `e-` file). The
+  maintainer and the review agent take those after this checklist.
+- not pinned, on purpose: F53's two sentences. No test reads them, because the docstring
+  turn may move them.
 
 ## Sources
 
-Added at step 5. Every claim above marked "tested" was run on 2026-10-10.
+- https://typing.python.org/en/latest/spec/protocol.html — protocol attributes are readable and writable by default, and a property makes one read-only; an explicit subclass can use the protocol's method bodies as defaults; `isinstance` fails without `@runtime_checkable` (D25, D26)
+- https://docs.python.org/3/library/typing.html — `get_protocol_members` and `is_protocol`, both added in 3.13 (F45, P33)
+- https://docs.python.org/3/library/dataclasses.html — `frozen=True` blocks assignment and raises `FrozenInstanceError`; the page doesn't say a list inside stays changeable, which is tested here, not cited (D24)
