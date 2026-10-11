@@ -208,6 +208,10 @@ Then, read the ADR draft: `~/repos/sprinter-kit/docs/sprints/drafts/s-b45e6c-adr
 guidelines and put that in another block in the l- doc. Finally, compare them and make recommendation
 on should anything be added to the ADR draft.
 
+I'll take your recommendation: keep the Situation table in the module docstring and pin it to the spec with a test, and give each method one line from the spec's Returns table, because an adapter author reads this file and nothing shows them the rules today.
+
+I'll decide on the longer draft of the docstring and learning comments later on in this process.
+
 ### D30: how adapters raise SourceUnavailable
 
 Yes, with two additions:
