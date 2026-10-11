@@ -164,7 +164,7 @@ An assessor record carries the price of the deed that last transferred the parce
 
 The demo parcel is one of 61 parcels on a $50,000,000 deed covering 33,446 acres. Read per parcel, it sold for $78,125 an acre. The deed says $1,495. Grouping sales by recording number is what an appraiser does by hand, and without it the comps column is wrong by a factor of 52.
 
-Two limits stay visible on every answer. A deed's acreage comes from the parcels whose last sale is still that deed, so a parcel resold or split since drops out and the price per acre reads high. Candidate sales come from a query limited to recent sales of parcels of at least `min_parcel_acres`, newest first, so house lots can't fill the sample. If the cap is still hit, the answer says so.
+Two limits stay visible on every answer. A deed's acreage comes from the parcels whose last sale is still that deed, so a parcel resold or split since drops out and the price per acre reads high. Candidate sales come from a query limited to recent sales of parcels of at least `min_parcel_acres`, newest first, so house lots can't fill the sample. If the cap is still hit, the answer says so. A deed whose parcel list comes back cut off at the cap is dropped, because a partial list would understate its acres and overstate its price per acre.
 
 ## Why `permits` ships empty
 
@@ -203,6 +203,8 @@ Maricopa's terms are unsettled, not hostile. The Assessor publishes its datasets
 The export fills contact columns only when the region's terms permit commercial use. When a licensed feed arrives, or a data provider confirms commercial use, one value in the region file changes.
 
 The JSON routes are not gated. They serve a single-user viewer, and the gate sits on the file that leaves the building. If the service is ever opened to more than one user, the gate moves onto the JSON routes too.
+
+Caveats are not contact columns. They reach the export's Flags column whatever the region's terms say, so nothing that could hold a name goes into one. An adapter's error message becomes a caveat, which is why it never carries request parameters: an owner search carries a name.
 
 ## Why the viewer is disposable
 

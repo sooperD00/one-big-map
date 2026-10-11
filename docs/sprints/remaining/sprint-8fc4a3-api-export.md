@@ -23,5 +23,6 @@ Serves `/dossier`, `/portfolio`, `/parcels` and `/export` exactly as the spec's 
 - In Phase 0, `/parcels` and `/portfolio` need the live parcel source and return 503 without it. Only `/dossier` falls back to the cache; the demo's pre-flight covers the other two.
 
 **Watch**
+- (leg a) Declare each `limit` with both bounds, as in `Query(ge=1, le=2000)` for `/portfolio` and `Query(ge=1, le=5000)` for `/parcels`. A limit under 1 is a 422, like a limit over its maximum, and the port may assume `limit` is at least 1 (D27).
 - (leg b) The CSV writer formats each number by its resolved unit, and each integer with no unit as its digits (D3).
 - (leg b) Add `unit=None` to `format_number` for numbers with no unit: an `int` renders as its digits, and a `float` raises. Route every CSV number through it, never through `str()`.

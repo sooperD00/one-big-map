@@ -179,7 +179,7 @@ BBox = tuple[float, float, float, float]   # (min_lon, min_lat, max_lon, max_lat
 
 @dataclass(frozen=True)
 class Page:
-    parcels: list[Parcel]
+    parcels: tuple[Parcel, ...]
     truncated: bool                         # True when more matched than were returned
 
 class SourceUnavailable(Exception): ...
@@ -203,6 +203,9 @@ class ParcelSource(Protocol):
 | County or point outside `coverage` | Same as nothing found |
 | Upstream error, timeout, or 429/5xx after retries | Raise `SourceUnavailable` |
 | More results than `limit` | Return `limit` parcels with `truncated=True` |
+
+- `limit` is at least 1. Callers guarantee it, and adapters may assume it.
+- An adapter raises `SourceUnavailable` with a message that starts with its `name`, and chains the upstream error: `raise SourceUnavailable("maricopa: read timed out") from error`. The message never includes request parameters.
 
 | Method | Returns |
 | --- | --- |
@@ -425,7 +428,7 @@ Every figure is treated as a 90% value.
 
 - The table's order is canonical. `verdict_counts` lists its keys in this order.
 - `worst_verdict` ranks `fail` over `flag` over `pass` and ignores the other five. It is null when no answer is `pass`, `flag` or `fail`.
-- A layer never raises on upstream failure. It catches the error and returns `unavailable`, with `method` set to `request failed: <error class>` and at least one caveat describing the failure. `<error class>` is the exception's class name alone, such as `ReadTimeout`: no module path and no message.
+- A layer never raises on upstream failure. It catches the error and returns `unavailable`, with `method` set to `request failed: <error class>` and at least one caveat describing the failure. `<error class>` is the exception's class name alone, such as `ReadTimeout`: no module path and no message. When the error is `SourceUnavailable`, one caveat is its message, unchanged.
 
 ## Positional uncertainty: the ε band
 
@@ -595,7 +598,7 @@ Each threshold key named below is defined in [Threshold file format](#threshold-
   1. Call `ctx.parcels.get_recent_sales` over the bbox that contains a circle of `radius_m` around the subject's centroid, with `since` = `ctx.now` minus `lookback_years`, `min_assessor_acres` = `min_parcel_acres`, and `limit=5000`.
   2. Keep parcels whose centroid lies within `radius_m` of the subject's centroid, whose `last_sale_date` is on or after `since`, whose `assessor_acres` is at least `min_parcel_acres`, and whose `last_sale_price` is at least `min_price_usd`.
   3. Group them by `last_sale_deed_id`. A parcel with no deed id is its own group.
-  4. For each deed, call `ctx.parcels.get_by_deed(county_fips, deed_id, limit=2000)`. Drop the group when its parcels disagree on sale date or price, or when any of them lacks `assessor_acres`. Otherwise the group's acres are the sum of `assessor_acres` over every parcel on the deed, including parcels outside the radius, and its price is the shared `last_sale_price`. The size floor in steps 1 and 2 decides only which deeds are found: a deed is found when any one of its parcels clears it, and this step still sums every parcel on it.
+  4. For each deed, call `ctx.parcels.get_by_deed(county_fips, deed_id, limit=2000)`. Drop the group when its parcels disagree on sale date or price, when any of them lacks `assessor_acres`, or when its `get_by_deed` page is truncated. Otherwise the group's acres are the sum of `assessor_acres` over every parcel on the deed, including parcels outside the radius, and its price is the shared `last_sale_price`. The size floor in steps 1 and 2 decides only which deeds are found: a deed is found when any one of its parcels clears it, and this step still sums every parcel on it.
   5. Drop groups smaller than `min_group_acres`.
   6. Each group's price per acre is its price ÷ its acres.
   7. The subject's own last sale, grouped the same way, is reported as `subject_sale` whether or not it falls in the lookback. Its deed is left out of the median.
@@ -1037,7 +1040,7 @@ This table is normative. FastAPI's generated OpenAPI document must match it.
 | Status | When |
 | --- | --- |
 | 404 | Any requested parcel is not in its county's source. The request fails as a whole |
-| 422 | A malformed APN, more than 50 APNs, a bbox out of order, a limit over its maximum, an unknown county, threshold set or projection |
+| 422 | A malformed APN, more than 50 APNs, a bbox out of order, a limit under 1 or over its maximum, an unknown county, threshold set or projection |
 | 503 | The parcel source is unavailable and no cached Parcel can be served. A failing layer does not cause a 503; it returns `unavailable` inside a 200 |
 
 Error body:

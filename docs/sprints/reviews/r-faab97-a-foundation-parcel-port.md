@@ -292,18 +292,22 @@ Three places where this checklist goes one step past a decision's words. Each is
 
 ### TURN 1: docs
 
-- [ ] **P26.** (check before the seal) In `docs/interface-spec.md`, under
+- [x] **P26.** (check before the seal) In `docs/interface-spec.md`, under
       "## Parcel source port", in the code block (`:182`), change `Page`'s first field.
       (D24)
   - expect: the line reads `    parcels: tuple[Parcel, ...]`. `get_by_point` on `:193`
     still returns `list[Parcel]`. Suite: 491 passed.
+  - result: done. `:182` reads `    parcels: tuple[Parcel, ...]`, and `get_by_point` on
+    `:193` still returns `list[Parcel]`. 491 passed, before TURN 1 and after all of it.
 
-- [ ] **P27.** (check before [s-8df673] leg a) In `docs/interface-spec.md`, under
+- [x] **P27.** (check before [s-8df673] leg a) In `docs/interface-spec.md`, under
       "## Parcel source port", add the P27 block after the Situation table (`:205`),
       with one blank line above and below it, before the `| Method | Returns |` table.
       (D27, D30)
   - added when compiled: D30's text carried its reason. The reason is P31's.
   - expect: two bullets between the two tables. No test reads them.
+  - result: pasted as `:207` and `:208`. With the blank line on each side, they are all
+    that sits between the two tables.
 
 P27 block:
 
@@ -312,12 +316,14 @@ P27 block:
 - An adapter raises `SourceUnavailable` with a message that starts with its `name`, and chains the upstream error: `raise SourceUnavailable("maricopa: read timed out") from error`. The message never includes request parameters.
 ```
 
-- [ ] **P28.** (check before [s-8fc4a3] leg a) In `docs/interface-spec.md`, under
+- [x] **P28.** (check before [s-8fc4a3] leg a) In `docs/interface-spec.md`, under
       "## HTTP API", in the 422 row (`:1040`), change "a limit over its maximum" to
       "a limit under 1 or over its maximum". (D27)
   - expect: one row changes. No test reads it.
+  - result: done. The row is `:1043` now, three lines down after P27, and the three
+    words are its only change.
 
-- [ ] **P29.** (check before [s-973fce] leg a) In `docs/interface-spec.md`, under
+- [x] **P29.** (check before [s-973fce] leg a) In `docs/interface-spec.md`, under
       "## Verdicts", append the P29 sentence to the bullet that starts "A layer never
       raises on upstream failure" (`:428`), after "no module path and no message." (D30)
   - added when compiled: the decision said "an unavailable answer's caveat is the
@@ -325,6 +331,8 @@ P27 block:
     free of request parameters.
   - expect: the bullet gains one sentence. `tests/contract/test_answer.py` still passes:
     the model checks that a caveat exists, not what it says.
+  - result: appended, and the bullet is `:431` now. `tests/contract/test_answer.py`
+    passes with the rest of the suite.
 
 P29 block:
 
@@ -332,7 +340,7 @@ P29 block:
 When the error is `SourceUnavailable`, one caveat is its message, unchanged.
 ```
 
-- [ ] **P30.** (check before [s-973fce] leg b) In `docs/interface-spec.md`, under
+- [x] **P30.** (check before [s-973fce] leg b) In `docs/interface-spec.md`, under
       "### `comps`", step 4 (`:598`), change the drop rule. (D31)
   - today: "Drop the group when its parcels disagree on sale date or price, or when any
     of them lacks `assessor_acres`. Otherwise"
@@ -340,8 +348,10 @@ When the error is `SourceUnavailable`, one caveat is its message, unchanged.
     of them lacks `assessor_acres`, or when its `get_by_deed` page is truncated.
     Otherwise"
   - expect: the Caveats line is unchanged. "When groups were dropped" already counts it.
+  - result: done, and step 4 is `:601` now. It is the only line under "### `comps`" in
+    the diff, so the Caveats line is unchanged.
 
-- [ ] **P31.** (check before [s-973fce] leg a) In `docs/design.md`, add two reasons.
+- [x] **P31.** (check before [s-973fce] leg a) In `docs/design.md`, add two reasons.
       (D30, D31)
   - Under "## Why the export respects source terms", add the first P31 block as a new
     last paragraph.
@@ -349,6 +359,8 @@ When the error is `SourceUnavailable`, one caveat is its message, unchanged.
     that starts "Two limits stay visible on every answer", after "If the cap is still
     hit, the answer says so."
   - expect: one new paragraph and one new sentence. No test reads design.md.
+  - result: both are in. The first block is that section's last paragraph, `:207`. The
+    second is the last sentence of the "Two limits" paragraph, `:167`.
 
 P31 blocks:
 
@@ -360,24 +372,35 @@ Caveats are not contact columns. They reach the export's Flags column whatever t
 A deed whose parcel list comes back cut off at the cap is dropped, because a partial list would understate its acres and overstate its price per acre.
 ```
 
-- [ ] **P32.** (tech debt) Append the P32 block to `docs/sprints/techdebt.md`. (D32)
+- [x] **P32.** (tech debt) Append the P32 block to `docs/sprints/techdebt.md`. (D32)
   - The decision's text said "Found during [s-8df673] review". The review is of
     [s-faab97-a], so the block says that.
   - expect: `git grep --untracked -n 't-f12e55' -- ':/docs'` finds this line and no
     other.
+  - result: appended as the file's last item, `techdebt.md:64`. The box in the block
+    below reads `[c]`: the item is captured there, and open there.
+  - [!] The expect doesn't hold as written. The search finds three lines, not one:
+    `techdebt.md:64`, and two in this file, the expect above and the P32 block below,
+    which both quote the ID. Nothing was bent to fit it. With this file left out, by
+    adding `':!/docs/sprints/reviews/r-faab97-a-foundation-parcel-port.md'` to the end
+    of the command, the search finds the one line in `techdebt.md`. Before the paste,
+    the ID was in this file only. For the maintainer or the review agent: accept this,
+    or reword the expect.
 
 P32 block:
 
 ```markdown
-- [ ] [t-f12e55] Write the merge rule for point and bbox lookups across adapters. The spec's Routing paragraph says the results "are merged" but not whether `limit` applies per adapter or to the merged result, how `truncated` combines, or what happens when two adapters return the same parcel. It waits because the demo loads one adapter, so the rule has no caller. Lands before a second adapter loads in one process, likely with Option C: put the rule in the spec's Routing paragraph and test it in [s-8df673] with two fake adapters.
+- [c] [t-f12e55] Write the merge rule for point and bbox lookups across adapters. The spec's Routing paragraph says the results "are merged" but not whether `limit` applies per adapter or to the merged result, how `truncated` combines, or what happens when two adapters return the same parcel. It waits because the demo loads one adapter, so the rule has no caller. Lands before a second adapter loads in one process, likely with Option C: put the rule in the spec's Routing paragraph and test it in [s-8df673] with two fake adapters.
       (Found during the [s-faab97-a] parcel port review, 2026-10-10.)
 ```
 
-- [ ] **P33.** (check before [s-8df673] leg a) In
+- [x] **P33.** (check before [s-8df673] leg a) In
       `docs/sprints/remaining/sprint-8df673-parcel-source.md`, append the P33 lines to
       the Watch list, after the line that starts "(leg b) Skip a record whose geometry
       has zero area". (D24, D25, D26, D30, E8)
   - expect: the Watch list grows from six lines to twelve.
+  - result: appended as `:32` to `:37`, the file's last six lines. The Watch list had
+    six lines and has twelve.
 
 P33 block:
 
@@ -390,10 +413,12 @@ P33 block:
 - (legs b and c) In the behavior-table tests, test the boundary: exactly `limit` matches gives `limit` parcels with `truncated=False`, and `limit` + 1 matches gives `limit` parcels with `truncated=True`. `limit` is at least 1, and an adapter may assume it (D27).
 ```
 
-- [ ] **P34.** (check before [s-8fc4a3] leg a) In
+- [x] **P34.** (check before [s-8fc4a3] leg a) In
       `docs/sprints/remaining/sprint-8fc4a3-api-export.md`, add the P34 line as the
       first line of the Watch list. (D27)
   - expect: one more Watch line, the only one marked "(leg a)".
+  - result: pasted as `:26`, the first of three Watch lines. The other two are marked
+    "(leg b)".
 
 P34 block:
 
@@ -401,10 +426,11 @@ P34 block:
 - (leg a) Declare each `limit` with both bounds, as in `Query(ge=1, le=2000)` for `/portfolio` and `Query(ge=1, le=5000)` for `/parcels`. A limit under 1 is a 422, like a limit over its maximum, and the port may assume `limit` is at least 1 (D27).
 ```
 
-- [ ] **P35.** (check before [s-973fce] leg a) In
+- [x] **P35.** (check before [s-973fce] leg a) In
       `docs/sprints/remaining/sprint-973fce-parcel-layers.md`, add the P35 lines as the
       first two lines of the Watch list. (D30, D31)
   - expect: two more Watch lines.
+  - result: pasted as `:24` and `:25`. The Watch list had one line and has three.
 
 P35 block:
 
@@ -413,21 +439,24 @@ P35 block:
 - (leg b) Drop a deed group whose `get_by_deed` page comes back truncated, and count it in the "groups were dropped" caveat. A partial page undercounts the deed's acres and overstates its price per acre. Test it with a fake source that returns `truncated=True` for one deed (D31).
 ```
 
-- [ ] **P36.** (check before the seal) In
+- [x] **P36.** (check before the seal) In
       `docs/sprints/remaining/sprint-faab97-foundation.md`, add the P36 block to leg a,
       after the Follow-up block dated 2026-10-08 and before "## leg b". (D24–D32)
   - expect: leg a has four Follow-up blocks. The new one has five open boxes. TURN 6
     ticks them.
+  - result: pasted as `:101` to `:106`, with one blank line above and below. Leg a has
+    four Follow-up blocks, and the new one has five open boxes. The boxes in the block
+    below read `[c]`: they are captured in the sprint file, where C20 ticks them.
 
 P36 block:
 
 ```markdown
 **Follow-up** (2026-10-10, from the parcel port review; D24, D27, D30 and D31 are in the spec)
-- [ ] D24: Type `Page.parcels` as `tuple[Parcel, ...]`.
-- [ ] D28: Read the port's signatures, attributes, `Page` and `BBox` from the spec's code block in `tests/parcels/test_base.py`, and delete the hand-typed table.
-- [ ] D29: Hold the Situation table in `base.py`'s docstring to the spec's, with a test.
-- [ ] D26, D27: Say in `base.py`'s docstring that `limit` is at least 1 and that adapters never subclass `ParcelSource`.
-- [ ] Close the test gaps the review's mutation runs found, and give `base.py` an `__all__`: F45 to F50 in `docs/sprints/reviews/r-faab97-a-foundation-parcel-port.md`.
+- [c] D24: Type `Page.parcels` as `tuple[Parcel, ...]`.
+- [c] D28: Read the port's signatures, attributes, `Page` and `BBox` from the spec's code block in `tests/parcels/test_base.py`, and delete the hand-typed table.
+- [c] D29: Hold the Situation table in `base.py`'s docstring to the spec's, with a test.
+- [c] D26, D27: Say in `base.py`'s docstring that `limit` is at least 1 and that adapters never subclass `ParcelSource`.
+- [c] Close the test gaps the review's mutation runs found, and give `base.py` an `__all__`: F45 to F50 in `docs/sprints/reviews/r-faab97-a-foundation-parcel-port.md`.
 ```
 
 ### TURN 2: test gaps, tests only
