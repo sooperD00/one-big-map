@@ -464,7 +464,7 @@ P36 block:
 No source file changes in this turn. Every test here passes on today's code. All of it is
 in `tests/parcels/test_base.py`.
 
-- [ ] **F45.** (check before the seal) Replace
+- [x] **F45.** (check before the seal) Replace
       `test_the_protocol_has_exactly_the_six_methods` (`:47`) with
       `test_the_protocol_has_exactly_its_nine_members`. (E15; M1, M5, M6)
   - Add a module constant under `SPEC`:
@@ -474,8 +474,10 @@ in `tests/parcels/test_base.py`.
   - Why: the old test collected coroutine functions from `vars()`, so a seventh method
     that isn't `async` passed, and so did a class that is no longer a `Protocol`.
   - expect: passes today.
+  - result: replaced, and it passes. It fails, alone in the file, with a seventh method
+    that isn't `async` added to the protocol, and with `Protocol` taken off the class.
 
-- [ ] **F46.** (check before the seal) In `test_method_signatures_match_the_spec`
+- [x] **F46.** (check before the seal) In `test_method_signatures_match_the_spec`
       (`:36`), read the method from the class's own namespace and add three asserts.
       In `test_the_protocol_attributes` (`:56`), compare with `ATTRIBUTES` and add one.
       (E15; M2, M3, M13)
@@ -487,21 +489,38 @@ in `tests/parcels/test_base.py`.
   - In the attributes test: `[name for name in ATTRIBUTES if name in vars(ParcelSource)] == []`.
     An attribute given a value shows up in `vars()`.
   - expect: passes today. The signature test still gives six results.
+  - result: done, and all of it passes. The signature test gives six results. One
+    method's case fails, alone, for each of these: `get_by_point` made a `staticmethod`
+    or a `classmethod`, and on `get_by_bbox`, `limit` made keyword-only, `bbox` made
+    positional-only, or `limit` given a default. `test_the_protocol_attributes` fails,
+    alone, when `name` is given a value.
 
-- [ ] **F47.** (check before the seal) In `test_page_fields` (`:70`), add an assert
+- [x] **F47.** (check before the seal) In `test_page_fields` (`:70`), add an assert
       that no field has a default or a default factory. Add `test_pages_compare_by_value`:
       two pages with equal fields are `==`, and two that differ in `truncated` are `!=`.
       (E19; M4, M11)
   - expect: passes today. One new test.
+  - result: done, with one new test, and both pass. `test_page_fields` fails, alone,
+    with a default on `truncated`. `test_pages_compare_by_value` fails, alone, with
+    `eq=False` on the dataclass.
 
-- [ ] **F48.** (check before the seal) Rename `test_source_unavailable_is_an_exception`
+- [x] **F48.** (check before the seal) Rename `test_source_unavailable_is_an_exception`
       (`:77`) to `test_source_unavailable_is_a_plain_exception`, and assert
       `SourceUnavailable.__bases__ == (Exception,)`. (M7)
   - Why: under `TimeoutError` or `OSError`, an `except` written for something else
     would swallow it.
   - expect: passes today.
+  - result: renamed, and it passes. The new assert sits under the old `issubclass` one,
+    which the item didn't say to remove. F51's block drops it at TURN 4. The test
+    fails, alone, with the class under `TimeoutError` and under `OSError`.
 
 - expect at the end of TURN 2: `492 passed`.
+  - result: `492 passed`, 13 of them in this file. No source file changed.
+  - How the "fails, alone" lines above were measured: each change was made to a copy of
+    `base.py`'s text held in memory and loaded in place of the module for one run of
+    `tests/parcels`. Twelve changes, each failing one test with the other twelve
+    passing, and the unchanged copy gives 13 passed. Nothing was written to disk. They
+    are the coding agent's own checks, not the `e-` file's M runs, which are C19's.
 
 ### TURN 3: D24 and `__all__`
 
