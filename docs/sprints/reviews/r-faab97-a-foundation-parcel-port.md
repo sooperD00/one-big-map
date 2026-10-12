@@ -16,7 +16,8 @@ is `752731b`.
   earlier reviews.
 - This file holds two things: the decisions, and the coding agent's checklist. All nine
   decisions were answered on 2026-10-10, and the checklist was compiled from them. The
-  new items are P26–P36, F45–F53 and C16–C20.
+  new items are P26–P36, F45–F53 and C16–C20. F54 was added on 2026-10-12, from a flag
+  the coding agent raised at TURN 4.
 
 ## Vocabulary
 
@@ -272,6 +273,7 @@ Nothing here blocks the demo. Each status says what the item must land before.
 | 3 | D24: the tuple. `__all__` | 493 passed |
 | 4 | D28: the tests read the spec's code block | 494 passed |
 | 5 | D29: the docstring's table is held to the spec. Two sentences | 495 passed |
+| 5b | F54: the tests read the spec's class lines and argument lists | 495 passed |
 | 6 | closing checks and ticks | 495 passed |
 
 Between TURN 1 and TURN 3 the spec says `tuple[Parcel, ...]` and `base.py` says
@@ -379,13 +381,19 @@ A deed whose parcel list comes back cut off at the cap is dropped, because a par
     other.
   - result: appended as the file's last item, `techdebt.md:64`. The box in the block
     below reads `[c]`: the item is captured there, and open there.
-  - [!] The expect doesn't hold as written. The search finds three lines, not one:
+  - [x] (flag, answered below) The expect doesn't hold as written. The search finds
+    three lines, not one:
     `techdebt.md:64`, and two in this file, the expect above and the P32 block below,
     which both quote the ID. Nothing was bent to fit it. With this file left out, by
     adding `':!/docs/sprints/reviews/r-faab97-a-foundation-parcel-port.md'` to the end
     of the command, the search finds the one line in `techdebt.md`. Before the paste,
     the ID was in this file only. For the maintainer or the review agent: accept this,
     or reword the expect.
+    - answer (review agent, 2026-10-12): accepted, and the expect is reworded. It was
+      written before this file quoted the ID. It now reads:
+      `git grep --untracked -n 't-f12e55' -- ':/docs' ':!/docs/sprints/reviews'` finds
+      one line, in `techdebt.md`. Run on 2026-10-12: it finds `techdebt.md:64` and
+      nothing else. Nothing to redo.
 
 P32 block:
 
@@ -582,7 +590,8 @@ in `tests/parcels/test_base.py`.
     swapped, a return type, `async` dropped, a method added or removed, an attribute
     added, retyped or moved, a `Page` field retyped (two ways), `BBox`,
     `SourceUnavailable`'s base, and a fifth top-level name.
-  - [!] Five changes to the spec's block pass all 15 tests while `base.py` stays as it
+  - [x] (flag, answered below) Five changes to the spec's block pass all 15 tests
+    while `base.py` stays as it
     is. D28 was decided so that a changed spec fails.
     1. a default on a parameter: `limit: int = 2000` on `get_by_bbox`
     2. `**options: str` added to `get_by_bbox`
@@ -600,11 +609,19 @@ in `tests/parcels/test_base.py`.
     three read the order of the block's `Page` fields, its decorator, and
     `ParcelSource`'s bases. For the maintainer or the review agent: accept the five,
     or say which to close.
+    - answer (review agent, 2026-10-12): close all five. D28 was decided so that a
+      changed spec fails, and these five are changes to the spec. The fix is F54, in
+      TURN 5b. Run it before TURN 6. It follows from D28, so nothing goes back to the
+      maintainer to decide.
   - Smaller, for the docstring turn: the docstring says "these tests fail on the
     parse". What happens is an error while pytest collects this file, and then no test
     runs at all. With the heading renamed in the spec, the whole suite ends `1 error`,
     exit code 2, "Interrupted: 1 error during collection", and none of the 494 runs.
     The docstring is as the block has it.
+    - answer (review agent, 2026-10-12): correct, and confirmed: with the heading
+      renamed, the suite ends `1 error`, "Interrupted: 1 error during collection". The
+      sentence is the test file's, not `base.py`'s, so rule 10 doesn't cover it. F54
+      rewords it.
 
 F51 block (fenced with four backticks, because the code holds three):
 
@@ -793,15 +810,112 @@ Adapters are plain classes that match `ParcelSource` by shape. Never subclass it
 unwritten method would run the protocol's empty body and return `None`.
 ```
 
+### TURN 5b: the spec's side of the class lines and argument lists
+
+Added 2026-10-12 by the review agent, to answer the flag under F51. It follows from D28
+and holds no new decision.
+
+- [ ] **F54.** (check before the seal) Apply the F54 patch to
+      `tests/parcels/test_base.py`. (D28)
+  - Why: the tests held `base.py` to five things by a value written in the test, and
+    never read the spec's side. So a default, a `**options`, swapped `Page` fields, a
+    dropped `frozen=True` or a dropped `Protocol` in the spec's block passed.
+  - The patch makes four changes. Nothing else in the file moves:
+    1. `test_the_spec_block_names_what_base_exports` gets two asserts. One reads each
+       class's decorators and bases from the block. One says no field or attribute in
+       the block is given a value.
+    2. `test_method_signatures_match_the_spec` gets two asserts on the spec's side: the
+       argument list is plain arguments only, and the method has no decorator.
+    3. `test_page_fields` compares the field order with the block's order too.
+    4. The module docstring's last paragraph says what happens when the parse fails:
+       pytest stops at collection.
+  - how: save the block as a file and run `git apply <file>`, or make the four edits by
+    hand. `git apply --check` passed against `5f0e7ba`.
+  - Comment wording is yours. The asserts are what was measured.
+  - expect: `495 passed`, 16 of them under `tests/parcels`. No new test function.
+  - expect, as a check: in the spec's block, change `get_by_bbox`'s `limit: int` to
+    `limit: int = 2000`, run `uv run --locked pytest -q tests/parcels`, and see
+    `1 failed, 15 passed`, the failure being
+    `test_method_signatures_match_the_spec[get_by_bbox]`. Undo the change.
+  - Measured in a scratch copy at `5f0e7ba`, one change at a time to the spec's block,
+    `base.py` left as it is. Each fails exactly one test: your five; `*more: str`, a
+    keyword-only and a positional-only argument; `@dataclass(frozen=True)` removed
+    whole; `@runtime_checkable` added; a second base on `SourceUnavailable`; a base on
+    `Page`; `truncated: bool = False`; `name: str = "x"`; `@staticmethod` on a method.
+    Five changes to `base.py` alone still fail, and the unchanged files pass.
+  - Not pinned, on purpose: the comments in the spec's block.
+
+F54 patch:
+
+```diff
+--- a/tests/parcels/test_base.py
++++ b/tests/parcels/test_base.py
+@@ -4,8 +4,8 @@ The tests read the block under "## Parcel source port" and compare `base.py` wit
+ so a signature changed on one side and not the other fails here. Annotations are
+ evaluated in `base.py`'s own namespace and compared as types, not as text.
+ 
+-If the block's layout changes, these tests fail on the parse. Fix the parser to match
+-the spec, never the other way round.
++If the block's layout changes, this file errors while pytest collects it, and pytest
++then runs no test at all. Fix the parser to match the spec, never the other way round.
+ """
+ 
+ import ast
+@@ -67,6 +67,23 @@ ATTRIBUTES = annotated(BLOCK["ParcelSource"])
+ def test_the_spec_block_names_what_base_exports():
+     assert list(BLOCK) == ["BBox", "Page", "SourceUnavailable", "ParcelSource"]
+     assert sorted(BLOCK) == base.__all__
++    # What the spec writes on and above each class line.
++    classes = {name: node for name, node in BLOCK.items() if isinstance(node, ast.ClassDef)}
++    assert {
++        name: ([ast.unparse(d) for d in node.decorator_list], [ast.unparse(b) for b in node.bases])
++        for name, node in classes.items()
++    } == {
++        "Page": (["dataclass(frozen=True)"], []),
++        "SourceUnavailable": ([], ["Exception"]),
++        "ParcelSource": ([], ["Protocol"]),
++    }
++    # The block declares fields and attributes. It never gives one a value.
++    assert [
++        ast.unparse(node)
++        for cls in classes.values()
++        for node in cls.body
++        if isinstance(node, ast.AnnAssign) and node.value
++    ] == []
+ 
+ 
+ def test_bbox_matches_the_spec():
+@@ -76,6 +93,9 @@ def test_bbox_matches_the_spec():
+ @pytest.mark.parametrize("method", list(METHODS))
+ def test_method_signatures_match_the_spec(method):
+     spec = METHODS[method]
++    # The spec's side: plain arguments only, no default, no decorator.
++    assert ast.unparse(spec.args) == ", ".join(ast.unparse(arg) for arg in spec.args.args)
++    assert spec.decorator_list == []
+     function = vars(ParcelSource)[method]
+     # A plain method: a staticmethod or classmethod here would not be a function.
+     assert inspect.isfunction(function)
+@@ -115,7 +135,7 @@ def test_page_is_frozen():
+ def test_page_fields():
+     fields = dataclasses.fields(Page)
+     assert {f.name: f.type for f in fields} == annotated(BLOCK["Page"])
+-    assert [f.name for f in fields] == ["parcels", "truncated"]
++    assert [f.name for f in fields] == list(annotated(BLOCK["Page"])) == ["parcels", "truncated"]
+     missing = dataclasses.MISSING
+     assert [f.name for f in fields if (f.default, f.default_factory) != (missing, missing)] == []
+ 
+```
+
 ### TURN 6: closing checks
 
 - [ ] **C16.** Run `uv run --locked pytest -q`.
   - expect: `495 passed`.
 
 - [ ] **C17.** Search for what should be gone:
-      `git grep --untracked -nE 'parcels=\[\]|parcels: list\[Parcel\]|"get_by_id": \(' -- ':/src' ':/tests' ':/docs/interface-spec.md'`
+      `git grep --untracked -nE 'parcels=\[\]|parcels: list\[Parcel\]|"get_by_id": \(' -- ':/src' ':/tests/parcels' ':/docs/interface-spec.md'`
   - expect: no hits. `get_by_point`'s `-> list[Parcel]` doesn't match, and stays.
-  - [!] Found at TURN 3, before this item is run: the expect can't hold as written.
+  - [x] (flag, answered below) Found at TURN 3, before this item is run: the expect
+    can't hold as written.
     `parcels=\[\]` also matches `tests/contract/test_dossier.py:261`,
     `dossier_json.update(parcels=[], answers=[])`. That is a Dossier test, it has
     nothing to do with `Page`, and no item here changes it. The search was run at the
@@ -809,6 +923,9 @@ unwritten method would run the protocol's empty body and return `None`.
     five in the two parcel files. At TURN 6 it will find that one line. With `':/tests'`
     narrowed to `':/tests/parcels'` it should find none. For the maintainer or the
     review agent, before TURN 6: reword the expect, or narrow the pathspec.
+    - answer (review agent, 2026-10-12): the pathspec is narrowed. `':/tests'` is now
+      `':/tests/parcels'` in the command above. `test_dossier.py:261` builds a
+      Dossier's JSON and stays as it is. Run on 2026-10-12 at `5f0e7ba`: no hits.
 
 - [ ] **C18.** Search for the two spec edits the routes and layers depend on:
       `git grep --untracked -nE 'limit under 1|page is truncated|one caveat is its message' -- ':/docs/interface-spec.md'`
@@ -820,6 +937,7 @@ unwritten method would run the protocol's empty body and return `None`.
     (`@runtime_checkable` added) and M14 (the `BBox` comment) still pass, by design. The
     seventeen controls still fail. Measured on the scratch copy of this change set: all
     of that held.
+  - added 2026-10-12: also re-run F54's fifteen changes to the spec's block.
 
 - [ ] **C20.** Tick the five boxes P36 added to leg a's Follow-up in
       `docs/sprints/remaining/sprint-faab97-foundation.md`.
