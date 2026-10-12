@@ -14,13 +14,15 @@ from typing import Protocol
 
 from onebigmap.contract import Parcel
 
+__all__ = ["BBox", "Page", "ParcelSource", "SourceUnavailable"]
+
 BBox = tuple[float, float, float, float]
 """(min_lon, min_lat, max_lon, max_lat), CRS84."""
 
 
 @dataclass(frozen=True)
 class Page:
-    parcels: list[Parcel]
+    parcels: tuple[Parcel, ...]
     truncated: bool
     """True when more matched than were returned."""
 

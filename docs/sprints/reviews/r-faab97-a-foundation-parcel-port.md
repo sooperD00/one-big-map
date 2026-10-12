@@ -524,7 +524,7 @@ in `tests/parcels/test_base.py`.
 
 ### TURN 3: D24 and `__all__`
 
-- [ ] **F49.** (check before the seal) `Page.parcels` becomes a tuple. (D24, E7)
+- [x] **F49.** (check before the seal) `Page.parcels` becomes a tuple. (D24, E7)
   - `src/onebigmap/parcels/base.py:23`: `parcels: tuple[Parcel, ...]`.
   - `tests/parcels/test_base.py`: `test_page_fields` expects
     `("parcels", tuple[Parcel, ...])`, and every `Page(parcels=[], ...)` in the file
@@ -532,12 +532,24 @@ in `tests/parcels/test_base.py`.
   - expect on the way, with `base.py` changed and the tests not: 1 failed,
     `test_page_fields`, and 491 passed.
   - expect: `492 passed`.
+  - result: done. On the way, with `base.py` changed and the tests not, the suite read
+    `1 failed, 491 passed`, and the failure was `test_page_fields`. With the tests
+    changed it reads `492 passed`. Five `Page(parcels=[], ...)` became
+    `Page(parcels=(), ...)`, in two tests. `test_page_fields` fails, alone, with
+    `parcels` put back to `list[Parcel]`, and with `tuple[Parcel]`.
 
-- [ ] **F50.** (check before leg b) Give `base.py` an `__all__`, under the imports:
+- [x] **F50.** (check before leg b) Give `base.py` an `__all__`, under the imports:
       `__all__ = ["BBox", "Page", "ParcelSource", "SourceUnavailable"]`. Add
       `test_the_module_exports`, which asserts exactly that list. The test file imports
       the module for it: `from onebigmap.parcels import base`. (N2)
   - expect: `493 passed`.
+  - result: done, and the suite reads `493 passed`, 14 of them in this file.
+    `from onebigmap.parcels.base import *` binds those four names and no others.
+    `test_the_module_exports` fails, alone, with a name dropped from `__all__`, a name
+    added, two names swapped, the list made a tuple, and `__all__` deleted.
+  - The "fails, alone" lines in this turn were measured as TURN 2's were, on a copy of
+    `base.py` in memory, with nothing written to disk. TURN 2's twelve changes still
+    each fail their one test on these files.
 
 ### TURN 4: D28, the tests read the spec
 
@@ -741,6 +753,14 @@ unwritten method would run the protocol's empty body and return `None`.
 - [ ] **C17.** Search for what should be gone:
       `git grep --untracked -nE 'parcels=\[\]|parcels: list\[Parcel\]|"get_by_id": \(' -- ':/src' ':/tests' ':/docs/interface-spec.md'`
   - expect: no hits. `get_by_point`'s `-> list[Parcel]` doesn't match, and stays.
+  - [!] Found at TURN 3, before this item is run: the expect can't hold as written.
+    `parcels=\[\]` also matches `tests/contract/test_dossier.py:261`,
+    `dossier_json.update(parcels=[], answers=[])`. That is a Dossier test, it has
+    nothing to do with `Page`, and no item here changes it. The search was run at the
+    start of TURN 3 as a check that the pattern matches at all: it found that line and
+    five in the two parcel files. At TURN 6 it will find that one line. With `':/tests'`
+    narrowed to `':/tests/parcels'` it should find none. For the maintainer or the
+    review agent, before TURN 6: reword the expect, or narrow the pathspec.
 
 - [ ] **C18.** Search for the two spec edits the routes and layers depend on:
       `git grep --untracked -nE 'limit under 1|page is truncated|one caveat is its message' -- ':/docs/interface-spec.md'`

@@ -6,6 +6,7 @@ from datetime import date
 import pytest
 
 from onebigmap.contract import Parcel
+from onebigmap.parcels import base
 from onebigmap.parcels.base import BBox, Page, ParcelSource, SourceUnavailable
 
 # The spec's six signatures, parameter by parameter, after `self`.
@@ -67,7 +68,7 @@ def test_the_protocol_attributes():
 
 
 def test_page_is_frozen():
-    page = Page(parcels=[], truncated=False)
+    page = Page(parcels=(), truncated=False)
     with pytest.raises(dataclasses.FrozenInstanceError):
         page.truncated = True
 
@@ -75,7 +76,7 @@ def test_page_is_frozen():
 def test_page_fields():
     fields = dataclasses.fields(Page)
     assert [(f.name, f.type) for f in fields] == [
-        ("parcels", list[Parcel]),
+        ("parcels", tuple[Parcel, ...]),
         ("truncated", bool),
     ]
     missing = dataclasses.MISSING
@@ -83,8 +84,8 @@ def test_page_fields():
 
 
 def test_pages_compare_by_value():
-    assert Page(parcels=[], truncated=True) == Page(parcels=[], truncated=True)
-    assert Page(parcels=[], truncated=True) != Page(parcels=[], truncated=False)
+    assert Page(parcels=(), truncated=True) == Page(parcels=(), truncated=True)
+    assert Page(parcels=(), truncated=True) != Page(parcels=(), truncated=False)
 
 
 def test_source_unavailable_is_a_plain_exception():
@@ -92,3 +93,7 @@ def test_source_unavailable_is_a_plain_exception():
     # Directly under Exception, so an `except TimeoutError` or `except OSError`
     # written for something else never swallows it.
     assert SourceUnavailable.__bases__ == (Exception,)
+
+
+def test_the_module_exports():
+    assert base.__all__ == ["BBox", "Page", "ParcelSource", "SourceUnavailable"]
