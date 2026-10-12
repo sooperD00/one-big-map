@@ -134,3 +134,10 @@ def test_source_unavailable_is_a_plain_exception():
 
 def test_the_module_exports():
     assert base.__all__ == ["BBox", "Page", "ParcelSource", "SourceUnavailable"]
+
+
+def test_the_docstring_carries_the_specs_situation_table():
+    section = spec_section()
+    table = section[section.index("| Situation |") :].split("\n\n")[0].splitlines()
+    assert len(table) == 6
+    assert [line for line in base.__doc__.splitlines() if line.startswith("|")] == table

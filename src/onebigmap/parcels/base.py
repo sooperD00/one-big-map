@@ -6,6 +6,11 @@
 | County or point outside `coverage` | Same as nothing found |
 | Upstream error, timeout, or 429/5xx after retries | Raise `SourceUnavailable` |
 | More results than `limit` | Return `limit` parcels with `truncated=True` |
+
+`limit` is at least 1. Callers guarantee it, and adapters may assume it.
+
+Adapters are plain classes that match `ParcelSource` by shape. Never subclass it: an
+unwritten method would run the protocol's empty body and return `None`.
 """
 
 from dataclasses import dataclass

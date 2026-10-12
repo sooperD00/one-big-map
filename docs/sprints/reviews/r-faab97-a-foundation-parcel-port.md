@@ -749,11 +749,17 @@ def test_the_module_exports():
 
 ### TURN 5: D29, the docstring's table
 
-- [ ] **F52.** (check before the seal) Add
+- [x] **F52.** (check before the seal) Add
       `test_the_docstring_carries_the_specs_situation_table` to
       `tests/parcels/test_base.py`. (D29, N5; M8, M9, M17)
   - expect: `495 passed`, before F53 and after it. The docstring's table already equals
     the spec's.
+  - result: added as the file's last test, the F52 block as written. The suite read
+    `495 passed` before F53 and reads `495 passed` after it, 16 of them in this file.
+  - Measured in memory, with nothing written to disk: the test fails, alone, for five
+    changes to the docstring's table (a row deleted, reworded or added, two swapped,
+    the whole table gone) and for five to the spec's (a row reworded, added or removed,
+    the header renamed, the blank line under the table removed).
 
 F52 block:
 
@@ -765,12 +771,18 @@ def test_the_docstring_carries_the_specs_situation_table():
     assert [line for line in base.__doc__.splitlines() if line.startswith("|")] == table
 ```
 
-- [ ] **F53.** (check before [s-8df673] leg b) In `src/onebigmap/parcels/base.py`, add
+- [x] **F53.** (check before [s-8df673] leg b) In `src/onebigmap/parcels/base.py`, add
       the F53 block to the module docstring, after the table's last row (`:8`) and
       before the closing quotes, with one blank line above it. (D26, D27)
   - Nothing else in the docstrings changes in this checklist (rule 10).
   - expect: `495 passed`. `uv run pytest tests/parcels --cov=onebigmap.parcels` reports
     `base.py` at 15 statements, 100%.
+  - result: added as written, `:10` to `:13`, and nothing else in the docstrings
+    changed. `495 passed`. Coverage, from
+    `uv run --locked pytest tests/parcels --cov=onebigmap.parcels`: `base.py` at 15
+    statements, none missed, 100%.
+  - Deleting either of the two paragraphs passes every test, and so does changing the
+    spec's `limit` bullet. That is "not pinned, on purpose", below. Measured in memory.
 
 F53 block:
 
