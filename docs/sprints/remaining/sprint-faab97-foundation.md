@@ -99,11 +99,11 @@ Adds the package and everything the adapters and layers import: the contract mod
 - [x] Hold every name that outside code imports from the contract's root to `__all__`, and name the three ranked verdicts in every JSON Schema: F43 and F44 in `docs/sprints/reviews/r-faab97-a-foundation-dossier.md`.
 
 **Follow-up** (2026-10-10, from the parcel port review; D24, D27, D30 and D31 are in the spec)
-- [ ] D24: Type `Page.parcels` as `tuple[Parcel, ...]`.
-- [ ] D28: Read the port's signatures, attributes, `Page` and `BBox` from the spec's code block in `tests/parcels/test_base.py`, and delete the hand-typed table.
-- [ ] D29: Hold the Situation table in `base.py`'s docstring to the spec's, with a test.
-- [ ] D26, D27: Say in `base.py`'s docstring that `limit` is at least 1 and that adapters never subclass `ParcelSource`.
-- [ ] Close the test gaps the review's mutation runs found, and give `base.py` an `__all__`: F45 to F50 in `docs/sprints/reviews/r-faab97-a-foundation-parcel-port.md`.
+- [x] D24: Type `Page.parcels` as `tuple[Parcel, ...]`.
+- [x] D28: Read the port's signatures, attributes, `Page` and `BBox` from the spec's code block in `tests/parcels/test_base.py`, and delete the hand-typed table.
+- [x] D29: Hold the Situation table in `base.py`'s docstring to the spec's, with a test.
+- [x] D26, D27: Say in `base.py`'s docstring that `limit` is at least 1 and that adapters never subclass `ParcelSource`.
+- [x] Close the test gaps the review's mutation runs found, and give `base.py` an `__all__`: F45 to F50 in `docs/sprints/reviews/r-faab97-a-foundation-parcel-port.md`.
 
 ## leg b — APN identity and owner-name normalization (feature) --- planned
 

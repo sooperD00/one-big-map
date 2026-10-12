@@ -933,12 +933,16 @@ F54 patch:
 
 ### TURN 6: closing checks
 
-- [ ] **C16.** Run `uv run --locked pytest -q`.
+- [x] **C16.** Run `uv run --locked pytest -q`.
   - expect: `495 passed`.
+  - result: `495 passed`.
 
-- [ ] **C17.** Search for what should be gone:
+- [x] **C17.** Search for what should be gone:
       `git grep --untracked -nE 'parcels=\[\]|parcels: list\[Parcel\]|"get_by_id": \(' -- ':/src' ':/tests/parcels' ':/docs/interface-spec.md'`
   - expect: no hits. `get_by_point`'s `-> list[Parcel]` doesn't match, and stays.
+  - result: no hits, with the pathspec as narrowed. As a check that the pattern can
+    match, the same search on the tree at `954362b`, after TURN 2, finds five lines in
+    the two parcel files.
   - [x] (flag, answered below) Found at TURN 3, before this item is run: the expect
     can't hold as written.
     `parcels=\[\]` also matches `tests/contract/test_dossier.py:261`,
@@ -952,9 +956,11 @@ F54 patch:
       `':/tests/parcels'` in the command above. `test_dossier.py:261` builds a
       Dossier's JSON and stays as it is. Run on 2026-10-12 at `5f0e7ba`: no hits.
 
-- [ ] **C18.** Search for the two spec edits the routes and layers depend on:
+- [x] **C18.** Search for the two spec edits the routes and layers depend on:
       `git grep --untracked -nE 'limit under 1|page is truncated|one caveat is its message' -- ':/docs/interface-spec.md'`
   - expect: three hits, one per phrase.
+  - result: three hits, one per phrase: `:1043` for "limit under 1", `:601` for "page
+    is truncated", and `:431` for "one caveat is its message".
 
 - [ ] **C19.** (review agent) Re-run the `e-` file's mutation runs against the finished
       files, in a scratch copy.
@@ -964,9 +970,20 @@ F54 patch:
     of that held.
   - added 2026-10-12: also re-run F54's fifteen changes to the spec's block.
 
-- [ ] **C20.** Tick the five boxes P36 added to leg a's Follow-up in
+- [x] **C20.** Tick the five boxes P36 added to leg a's Follow-up in
       `docs/sprints/remaining/sprint-faab97-foundation.md`.
   - expect: no open box in that block.
+  - result: all five are ticked, each checked at the code first, and no open box is
+    left in that block.
+    - D24: `base.py:30` reads `parcels: tuple[Parcel, ...]`.
+    - D28: the test file builds `METHODS`, `ATTRIBUTES`, `Page`'s fields and `BBox`
+      from the parsed block, and the hand-typed table is gone (C17).
+    - D29: `test_the_docstring_carries_the_specs_situation_table` passes.
+    - D26, D27: `base.py:10` to `:13` hold the two rules.
+    - The test gaps: F45 to F50 are ticked above, and `base.py:22` is `__all__`.
+  - Two boxes stay open elsewhere in leg a, and neither is from this review: the
+    clean-clone done-when item, and the `rejects_at` follow-up for
+    `tests/contract/test_parcel.py` ([h-648b9a]).
 
 ### Already tracked, and handled by design
 
