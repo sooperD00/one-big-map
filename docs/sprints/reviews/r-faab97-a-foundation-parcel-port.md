@@ -553,7 +553,7 @@ in `tests/parcels/test_base.py`.
 
 ### TURN 4: D28, the tests read the spec
 
-- [ ] **F51.** (check before the seal) Replace `tests/parcels/test_base.py` with the F51
+- [x] **F51.** (check before the seal) Replace `tests/parcels/test_base.py` with the F51
       block. (D28, E16; M16, M17)
   - What changes: the hand-typed `SPEC` table and `ATTRIBUTES` go. Three helpers read
     the code block under "## Parcel source port" and evaluate each annotation in
@@ -569,6 +569,42 @@ in `tests/parcels/test_base.py`.
   - expect, as a check that the tests now read the spec: change `deed_id` to
     `deed_number` on the spec's `get_by_deed` line, run the suite, and see 1 failed,
     `test_method_signatures_match_the_spec[get_by_deed]`. Undo the change.
+  - result: replaced. The file is the F51 block byte for byte, comments and docstring
+    included. A script wrote it from the block below, so nothing was retyped. The suite
+    reads `494 passed`, 15 of them in this file.
+  - result of the check: with `deed_id` changed to `deed_number` on the spec's
+    `get_by_deed` line, the suite read `1 failed, 493 passed`, and the failure was
+    `test_method_signatures_match_the_spec[get_by_deed]`. The change is undone, and
+    `git diff` shows nothing for the spec.
+  - Also measured, in memory as at TURNs 2 and 3, with nothing written to disk:
+    19 changes to `base.py` each fail at least one test. 16 changes to the spec's block
+    each fail at least one: a parameter renamed, retyped or made keyword-only, two
+    swapped, a return type, `async` dropped, a method added or removed, an attribute
+    added, retyped or moved, a `Page` field retyped (two ways), `BBox`,
+    `SourceUnavailable`'s base, and a fifth top-level name.
+  - [!] Five changes to the spec's block pass all 15 tests while `base.py` stays as it
+    is. D28 was decided so that a changed spec fails.
+    1. a default on a parameter: `limit: int = 2000` on `get_by_bbox`
+    2. `**options: str` added to `get_by_bbox`
+    3. `Page`'s two fields swapped
+    4. `@dataclass(frozen=True)` above `Page` changed to `@dataclass`
+    5. `class ParcelSource(Protocol):` changed to `class ParcelSource:`
+
+    The tests hold `base.py` to each of these by a value written in the test, and never
+    read the spec's side of it. So the module docstring's "a signature changed on one
+    side and not the other fails here" is not true of 1 and 2. No assert was added:
+    the block's asserts are what was measured, and adding one reads as a choice
+    (rule 7). Measured in memory: four more asserts, five lines, fail on all five and
+    pass on the files as they are. One goes in the signature test, that `spec.args` has
+    no positional-only, keyword-only or variadic parameter and no default. The other
+    three read the order of the block's `Page` fields, its decorator, and
+    `ParcelSource`'s bases. For the maintainer or the review agent: accept the five,
+    or say which to close.
+  - Smaller, for the docstring turn: the docstring says "these tests fail on the
+    parse". What happens is an error while pytest collects this file, and then no test
+    runs at all. With the heading renamed in the spec, the whole suite ends `1 error`,
+    exit code 2, "Interrupted: 1 error during collection", and none of the 494 runs.
+    The docstring is as the block has it.
 
 F51 block (fenced with four backticks, because the code holds three):
 
