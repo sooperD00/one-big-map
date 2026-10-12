@@ -815,7 +815,7 @@ unwritten method would run the protocol's empty body and return `None`.
 Added 2026-10-12 by the review agent, to answer the flag under F51. It follows from D28
 and holds no new decision.
 
-- [ ] **F54.** (check before the seal) Apply the F54 patch to
+- [x] **F54.** (check before the seal) Apply the F54 patch to
       `tests/parcels/test_base.py`. (D28)
   - Why: the tests held `base.py` to five things by a value written in the test, and
     never read the spec's side. So a default, a `**options`, swapped `Page` fields, a
@@ -844,6 +844,31 @@ and holds no new decision.
     `Page`; `truncated: bool = False`; `name: str = "x"`; `@staticmethod` on a method.
     Five changes to `base.py` alone still fail, and the unchanged files pass.
   - Not pinned, on purpose: the comments in the spec's block.
+  - result: applied with `git apply`, which read the patch from the block below, so
+    nothing was retyped and no file was saved. It applied cleanly at `37c07de`, with
+    the comments as the patch has them. The suite reads `495 passed`, 16 of them under
+    `tests/parcels`, and the file has the same 11 test functions as before.
+  - result of the check: with `limit: int = 2000` on the spec's `get_by_bbox` line,
+    `uv run --locked pytest -q tests/parcels` read `1 failed, 15 passed`, and the
+    failure was `test_method_signatures_match_the_spec[get_by_bbox]`. The change is
+    undone, and `git diff` shows nothing for the spec.
+  - Also measured, in memory as before, with nothing written to disk. The five from
+    TURN 4 each fail exactly one test now. The other 21 changes to the spec's block
+    from TURNs 4 and 5 still fail at least one, and so do 22 changes to `base.py`.
+  - [!] Two changes to the spec's block still pass all 16, with `base.py` as it is:
+    1. a bare assignment in a class body: `timeout = 30` above `name` in `ParcelSource`
+    2. a method added to `Page`: `def is_empty(self) -> bool: ...`
+
+    Neither is a field, an attribute or a method of the protocol, and those are all the
+    tests read from a class body. A changed comment passes too, as "Not pinned, on
+    purpose" says. Both are unlikely edits. They are here because F54's answer holds
+    the tests to "a changed spec fails". No assert was added. Measured in memory: one
+    more assert in `test_the_spec_block_names_what_base_exports`, on the kind of each
+    statement in each class body, fails on both and passes on the files as they are.
+    The kinds today are two `AnnAssign` in `Page`, one `Expr` in `SourceUnavailable`,
+    and three `AnnAssign` then six `AsyncFunctionDef` in `ParcelSource`. For the
+    maintainer or the review agent: accept the two, add them to "Not pinned", or close
+    them.
 
 F54 patch:
 

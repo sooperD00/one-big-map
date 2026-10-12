@@ -4,8 +4,8 @@ The tests read the block under "## Parcel source port" and compare `base.py` wit
 so a signature changed on one side and not the other fails here. Annotations are
 evaluated in `base.py`'s own namespace and compared as types, not as text.
 
-If the block's layout changes, these tests fail on the parse. Fix the parser to match
-the spec, never the other way round.
+If the block's layout changes, this file errors while pytest collects it, and pytest
+then runs no test at all. Fix the parser to match the spec, never the other way round.
 """
 
 import ast
@@ -67,6 +67,23 @@ ATTRIBUTES = annotated(BLOCK["ParcelSource"])
 def test_the_spec_block_names_what_base_exports():
     assert list(BLOCK) == ["BBox", "Page", "SourceUnavailable", "ParcelSource"]
     assert sorted(BLOCK) == base.__all__
+    # What the spec writes on and above each class line.
+    classes = {name: node for name, node in BLOCK.items() if isinstance(node, ast.ClassDef)}
+    assert {
+        name: ([ast.unparse(d) for d in node.decorator_list], [ast.unparse(b) for b in node.bases])
+        for name, node in classes.items()
+    } == {
+        "Page": (["dataclass(frozen=True)"], []),
+        "SourceUnavailable": ([], ["Exception"]),
+        "ParcelSource": ([], ["Protocol"]),
+    }
+    # The block declares fields and attributes. It never gives one a value.
+    assert [
+        ast.unparse(node)
+        for cls in classes.values()
+        for node in cls.body
+        if isinstance(node, ast.AnnAssign) and node.value
+    ] == []
 
 
 def test_bbox_matches_the_spec():
@@ -76,6 +93,9 @@ def test_bbox_matches_the_spec():
 @pytest.mark.parametrize("method", list(METHODS))
 def test_method_signatures_match_the_spec(method):
     spec = METHODS[method]
+    # The spec's side: plain arguments only, no default, no decorator.
+    assert ast.unparse(spec.args) == ", ".join(ast.unparse(arg) for arg in spec.args.args)
+    assert spec.decorator_list == []
     function = vars(ParcelSource)[method]
     # A plain method: a staticmethod or classmethod here would not be a function.
     assert inspect.isfunction(function)
@@ -115,7 +135,7 @@ def test_page_is_frozen():
 def test_page_fields():
     fields = dataclasses.fields(Page)
     assert {f.name: f.type for f in fields} == annotated(BLOCK["Page"])
-    assert [f.name for f in fields] == ["parcels", "truncated"]
+    assert [f.name for f in fields] == list(annotated(BLOCK["Page"])) == ["parcels", "truncated"]
     missing = dataclasses.MISSING
     assert [f.name for f in fields if (f.default, f.default_factory) != (missing, missing)] == []
 
