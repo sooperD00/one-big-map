@@ -20,7 +20,8 @@ is `752731b`.
   the coding agent raised at TURN 4, and F55 on 2026-10-15, from one raised at TURN 5b.
   F56 was added on 2026-10-15, from one raised at TURN 5c.
   D33 and D34 were asked and answered on 2026-10-15, from the learning turn. Their
-  items, P37–P40, F57 and C21, are in the two follow-up checklists at the end.
+  items, P37–P40, F57 and C21, are in the two follow-up checklists at the end. D33 was
+  corrected the same day: `layers/` keeps `base.py`. P41 and P42 carry the correction.
 
 ## Vocabulary
 
@@ -180,6 +181,12 @@ Added 2026-10-15, from the maintainer's questions in the learning turn:
     packaged by feature."
   - What a no means: `base.py` stays, and the ADR draft notes one-big-map as the
     exception.
+  - Corrected 2026-10-15, after the design agent's read: `Layer` is not a port. The swap
+    test: remove one `ParcelSource` adapter and another answers the same question;
+    remove one layer and its answer is gone. `Layer` is an extension point, and its file
+    stays `base.py`. The recommendation above came from the code-layout draft's sibling
+    rule, which said every feature folder holds a `port.py`. That rule and the
+    vocabulary draft are fixed in sprinter-kit `afef63a` and `7119990`.
 
 - [x] **D34.** Decide: does the spec's Returns table get a row for `get_by_bbox`? My
       recommendation: yes, because every ArcGIS query here uses
@@ -202,6 +209,7 @@ D30	Yes, and keep request parameters out of the message
 D31	Drop the group
 D32	File it as tech debt
 D33	Yes, rename now, plan layers/port.py too, and add the README line (2026-10-15)
+	Corrected (2026-10-15): rename parcels/base.py only. Layer is an extension point and keeps base.py
 D34	Yes, add the row (2026-10-15)
 
 ### D24 and D25: the Page and the protocol attributes
@@ -269,6 +277,8 @@ The message must never include request parameters. Caveats reach the CSV's Flags
 - [c] Sprint file, leg a's done-when: the port imports from `onebigmap.parcels.port` → P38
 - [c] Sprint file, leg e's done-when: the layer protocol imports from `onebigmap.layers.port` → P39
 - [c] Rename the module and its test file, with history → F57, C21
+- [c] Correction: the README line says which file marks a port and which an extension point, and the tree's `layers/` entry is `base.py` again → P41
+- [c] Correction: leg e's done-when names `onebigmap.layers.base` again → P42 (supersedes P39)
 
 ### D34: a Returns row for get_by_bbox
 
@@ -1229,7 +1239,7 @@ Ports and adapters, packaged by feature: each folder under `src/onebigmap/` is o
     finds one line, and it says `onebigmap.parcels.port`.
   - actual [one line, `:30`, `onebigmap.parcels.port`]
 
-- [x] **P39.** (check before leg e) In the same file, leg e's done-when line that names
+- [x] **P39.** (superseded by P42) In the same file, leg e's done-when line that names
       `onebigmap.layers.base` names `onebigmap.layers.port` instead. (D33)
   - expect: `git grep -n 'onebigmap\.layers\.' -- docs/sprints/remaining/sprint-faab97-foundation.md`
     finds one line, and it says `onebigmap.layers.port`.
@@ -1245,6 +1255,26 @@ P40 row:
 ```markdown
 | `get_by_bbox` | Every parcel that intersects the bbox, a shared edge included. May over-return; the engine re-filters |
 ```
+
+- [ ] **P41.** (check before the seal) In `README.md`, Repo structure: the tree's
+      `layers/` entry is `base.py` again, and the P37 line becomes the P41 line. (D33,
+      corrected)
+  - expect: `git grep -n 'base\.py\|port\.py\|packaged by feature' -- README.md` finds
+    three lines: the P41 line, `parcels/port.py` and `layers/base.py`.
+  - actual [ ]
+
+P41 line:
+
+```markdown
+Ports and adapters, packaged by feature. A `port.py` is a port: its adapters each wrap a different outside system and can stand in for one another. A `base.py` is an extension point: every implementation runs and adds its own answer.
+```
+
+- [ ] **P42.** (check before leg e) In
+      `docs/sprints/remaining/sprint-faab97-foundation.md`, leg e's done-when line names
+      `onebigmap.layers.base` again. (D33, corrected)
+  - expect: `git grep -n 'onebigmap\.layers\.' -- docs/sprints/remaining/sprint-faab97-foundation.md`
+    finds one line, and it says `onebigmap.layers.base`.
+  - actual [ ]
 
 ## Coding Agent's Checklist: follow-up (D33)
 
@@ -1278,7 +1308,7 @@ in the commits before this checklist's handoff.
   - actual [ ]
 
 - [ ] **C21.** Search the whole repo for the old module names, leaving out the records:
-      `git grep --untracked -nE 'parcels\.base|parcels/base|layers\.base|layers/base' -- ':/' ':!docs/sprints/reviews' ':!docs/sprints/completed' ':!docs/reading' ':!docs/DEVLOG'`
+      `git grep --untracked -nE 'parcels\.base|parcels/base' -- ':/' ':!docs/sprints/reviews' ':!docs/sprints/completed' ':!docs/reading' ':!docs/DEVLOG'`
   - expect: one line, `sprint-faab97-foundation.md:96`, leg a's ticked D22 follow-up. It
     records what was done then, under the old name, and stays.
   - actual [ ]
