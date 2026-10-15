@@ -1279,7 +1279,8 @@ in the commits before this checklist's handoff.
 
 - [ ] **C21.** Search the whole repo for the old module names, leaving out the records:
       `git grep --untracked -nE 'parcels\.base|parcels/base|layers\.base|layers/base' -- ':/' ':!docs/sprints/reviews' ':!docs/sprints/completed' ':!docs/reading' ':!docs/DEVLOG'`
-  - expect: no output.
+  - expect: one line, `sprint-faab97-foundation.md:96`, leg a's ticked D22 follow-up. It
+    records what was done then, under the old name, and stays.
   - actual [ ]
 
 ## Sources
