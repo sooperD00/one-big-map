@@ -1,6 +1,6 @@
 """The base model and field types every contract model shares.
 
-This file turns conventions into a types, so a field can't break a rule by accident.
+This file turns conventions into types, so a field can't break a rule by accident.
 
 These carry the interface spec's Conventions: absent values are null and never "",
 datetimes are UTC in whole seconds ending in Z, and `name@version` strings share one
