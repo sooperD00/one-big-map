@@ -1256,12 +1256,12 @@ P40 row:
 | `get_by_bbox` | Every parcel that intersects the bbox, a shared edge included. May over-return; the engine re-filters |
 ```
 
-- [ ] **P41.** (check before the seal) In `README.md`, Repo structure: the tree's
+- [x] **P41.** (check before the seal) In `README.md`, Repo structure: the tree's
       `layers/` entry is `base.py` again, and the P37 line becomes the P41 line. (D33,
       corrected)
   - expect: `git grep -n 'base\.py\|port\.py\|packaged by feature' -- README.md` finds
     three lines: the P41 line, `parcels/port.py` and `layers/base.py`.
-  - actual [ ]
+  - actual [three lines: `README.md:71`, the P41 line; `:97`, `parcels/port.py`; `:101`, `layers/base.py`]
 
 P41 line:
 
@@ -1269,12 +1269,12 @@ P41 line:
 Ports and adapters, packaged by feature. A `port.py` is a port: its adapters each wrap a different outside system and can stand in for one another. A `base.py` is an extension point: every implementation runs and adds its own answer.
 ```
 
-- [ ] **P42.** (check before leg e) In
+- [x] **P42.** (check before leg e) In
       `docs/sprints/remaining/sprint-faab97-foundation.md`, leg e's done-when line names
       `onebigmap.layers.base` again. (D33, corrected)
   - expect: `git grep -n 'onebigmap\.layers\.' -- docs/sprints/remaining/sprint-faab97-foundation.md`
     finds one line, and it says `onebigmap.layers.base`.
-  - actual [ ]
+  - actual [one line, `:204`, `onebigmap.layers.base`]
 
 ## Coding Agent's Checklist: follow-up (D33)
 
