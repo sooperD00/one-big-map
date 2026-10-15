@@ -68,7 +68,7 @@ Workflow state, interconnection queue position, layout and yield modelling, mult
 
 ## Repo structure
 
-Ports and adapters, packaged by feature: each folder under `src/onebigmap/` is one subject, and holds its port, `port.py`, beside the modules that implement it.
+Ports and adapters, packaged by feature. A `port.py` is a port: its adapters each wrap a different outside system and can stand in for one another. A `base.py` is an extension point: every implementation runs and adds its own answer.
 
 ```
 one-big-map/
@@ -98,7 +98,7 @@ one-big-map/
 │   │   ├── maricopa.py
 │   │   └── regrid.py                   # stub: licensed national feed
 │   ├── layers/                         # one module per layer, same interface
-│   │   ├── port.py
+│   │   ├── base.py
 │   │   ├── kinds/                      # overlap, proximity, raster, stub: one implementation each
 │   │   ├── ownership.py
 │   │   ├── slope.py
