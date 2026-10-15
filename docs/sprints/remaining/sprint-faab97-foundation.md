@@ -27,7 +27,7 @@ Adds the package and everything the adapters and layers import: the contract mod
 - [x] `verdict_counts` always lists all eight verdicts, and `worst_verdict` ranks only `fail` over `flag` over `pass`, `null` when none of them is present.
 - [x] Each unit in Number formats renders as the spec says, with no thousands separators. The spec's three rounding examples pass, and a value that rounds to zero prints no minus sign.
 - [x] Datetimes truncate to whole seconds on input, and `onebigmap.contract.utc_now()` returns an aware UTC datetime already in whole seconds, for leg e's `LayerContext.now`.
-- [x] `BBox`, `Page`, `SourceUnavailable` and the `ParcelSource` protocol import from `onebigmap.parcels.base`, with the spec's six method signatures.
+- [x] `BBox`, `Page`, `SourceUnavailable` and the `ParcelSource` protocol import from `onebigmap.parcels.port`, with the spec's six method signatures.
 
 **Commits**
 | # | | |
@@ -201,7 +201,7 @@ Adds the package and everything the adapters and layers import: the contract mod
 ## leg e — layer protocol, ε verdicts, rule text and the two stubs (feature) --- planned
 
 **Done when**
-- [ ] `Layer`, `ProximityLayer` and `LayerContext` import from `onebigmap.layers.base` with the attributes the spec's Layer protocol lists, `documented_keys` and `search_radius_m` included.
+- [ ] `Layer`, `ProximityLayer` and `LayerContext` import from `onebigmap.layers.port` with the attributes the spec's Layer protocol lists, `documented_keys` and `search_radius_m` included.
 - [ ] The registry holds layers by `key` and rejects a duplicate.
 - [ ] The rule-text renderer reproduces the spec's three examples exactly: `mean_slope_pct 2.3 <= pass_max_pct 5.0`, `sfha_fraction 0.000 == 0`, and `sfha_fraction [0.000, 0.106] at ε 30.4 m spans 0, flag_max_fraction 0.020`.
 - [ ] The ε-band verdict runs a layer's verdict rule at both bounds, per step 4 of Positional uncertainty. When the two differ, as with `pass` at one bound and `fail` at the other, the verdict is `flag`, `boundary_uncertain` is true, and `caveats` gains `<layer>: verdict changes within ε = <ε> m`. The overlap and proximity kinds both use it.

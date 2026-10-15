@@ -68,6 +68,8 @@ Workflow state, interconnection queue position, layout and yield modelling, mult
 
 ## Repo structure
 
+Ports and adapters, packaged by feature: each folder under `src/onebigmap/` is one subject, and holds its port, `port.py`, beside the modules that implement it.
+
 ```
 one-big-map/
 ├── config/
@@ -92,11 +94,11 @@ one-big-map/
 ├── src/onebigmap/
 │   ├── contract/                       # Parcel, LayerAnswer, Dossier
 │   ├── parcels/
-│   │   ├── base.py                     # the parcel source port
+│   │   ├── port.py                     # the parcel source port
 │   │   ├── maricopa.py
 │   │   └── regrid.py                   # stub: licensed national feed
 │   ├── layers/                         # one module per layer, same interface
-│   │   ├── base.py
+│   │   ├── port.py
 │   │   ├── kinds/                      # overlap, proximity, raster, stub: one implementation each
 │   │   ├── ownership.py
 │   │   ├── slope.py
