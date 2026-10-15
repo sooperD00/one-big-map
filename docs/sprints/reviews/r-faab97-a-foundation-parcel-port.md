@@ -19,6 +19,8 @@ is `752731b`.
   new items are P26–P36, F45–F53 and C16–C20. F54 was added on 2026-10-12, from a flag
   the coding agent raised at TURN 4, and F55 on 2026-10-15, from one raised at TURN 5b.
   F56 was added on 2026-10-15, from one raised at TURN 5c.
+  D33 and D34 were asked and answered on 2026-10-15, from the learning turn. Their
+  items, P37–P40, F57 and C21, are in the two follow-up checklists at the end.
 
 ## Vocabulary
 
@@ -164,6 +166,30 @@ be settled before. A yes to D24, D27, D30 or D31 is a spec edit first, then code
   - What a no means: the rule goes into the spec's Routing paragraph now, and [s-8df673]
     leg b tests it with two fake adapters.
 
+Added 2026-10-15, from the maintainer's questions in the learning turn:
+
+- [x] **D33.** Decide: rename `parcels/base.py` to `parcels/port.py` now, and plan
+      `layers/port.py` for leg e? My recommendation: yes, now, while the tests and the
+      mutation runs are fresh, because the code-layout ADR draft names the port file
+      `port.py` and its sibling rule gives every feature folder the same shape.
+  - Status: check before the seal.
+  - Evidence: the code-layout ADR draft (sprinter-kit `1738e8e`), Decision 4 and the
+    sibling rule. Outside the review files and the history, `base.py` is named in four
+    places: the README tree (twice), leg a's done-when, and leg e's done-when.
+  - Also: the README gets the line the ADR draft asks for, "Ports and adapters,
+    packaged by feature."
+  - What a no means: `base.py` stays, and the ADR draft notes one-big-map as the
+    exception.
+
+- [x] **D34.** Decide: does the spec's Returns table get a row for `get_by_bbox`? My
+      recommendation: yes, because every ArcGIS query here uses
+      `esriSpatialRelIntersects`, the docstring wants to say "intersects", and the spec
+      says nothing.
+  - Status: check before the seal.
+  - Evidence: spec, Parcel source port, the Returns table has rows for the other four
+    lookups that return many parcels; ArcGIS REST conventions, `spatialRel`.
+  - What a no means: the docstring says only what the signature does.
+
 ## Decisions
 
 D24	Yes, make Page.parcels a tuple
@@ -175,6 +201,8 @@ D29	see instructions -- I'll compare
 D30	Yes, and keep request parameters out of the message
 D31	Drop the group
 D32	File it as tech debt
+D33	Yes, rename now, plan layers/port.py too, and add the README line (2026-10-15)
+D34	Yes, add the row (2026-10-15)
 
 ### D24 and D25: the Page and the protocol attributes
 
@@ -234,6 +262,17 @@ The message must never include request parameters. Caveats reach the CSV's Flags
 
 - [c] [t-<id>] Write the merge rule for point and bbox lookups across adapters. The spec's Routing paragraph says the results "are merged" but not whether `limit` applies per adapter or to the merged result, how `truncated` combines, or what happens when two adapters return the same parcel. It waits because the demo loads one adapter, so the rule has no caller. Lands before a second adapter loads in one process, likely with Option C: put the rule in the spec's Routing paragraph and test it in [s-8df673] with two fake adapters. → P32
       (Found during [s-8df673] review, 2026-10-10.)
+
+### D33: rename base.py to port.py
+
+- [c] README: the tree names `parcels/port.py` and `layers/port.py`, and the Repo structure section says "Ports and adapters, packaged by feature." → P37
+- [c] Sprint file, leg a's done-when: the port imports from `onebigmap.parcels.port` → P38
+- [c] Sprint file, leg e's done-when: the layer protocol imports from `onebigmap.layers.port` → P39
+- [c] Rename the module and its test file, with history → F57, C21
+
+### D34: a Returns row for get_by_bbox
+
+- [c] Spec, Parcel source port, Returns table: a `get_by_bbox` row → P40
 
 ## Agent Checklist
 
@@ -1165,6 +1204,83 @@ not write it.
   maintainer and the review agent take those after this checklist.
 - not pinned, on purpose: F53's two sentences. No test reads them, because the docstring
   turn may move them.
+
+## Doc Edits Checklist: follow-up (D33, D34)
+
+Added 2026-10-15. The review agent lands these before handing F57 to the coding agent.
+None of them edits text a test reads.
+
+- [ ] **P37.** (check before the seal) In `README.md`, Repo structure: in the tree, the
+      two `base.py` lines become `port.py`. Above the tree, add the P37 line. (D33)
+  - expect: `git grep -n 'port\.py\|packaged by feature' -- README.md` finds three lines.
+  - actual [ ]
+
+P37 line:
+
+```markdown
+Ports and adapters, packaged by feature: each folder under `src/onebigmap/` is one subject, and holds its port, `port.py`, beside the modules that implement it.
+```
+
+- [ ] **P38.** (check before the seal) In
+      `docs/sprints/remaining/sprint-faab97-foundation.md`, leg a's done-when line that
+      names `onebigmap.parcels.base` names `onebigmap.parcels.port` instead. Its box
+      stays ticked: F57 makes it true again, and C21 checks it. (D33)
+  - expect: `git grep -n 'onebigmap\.parcels\.' -- docs/sprints/remaining/sprint-faab97-foundation.md`
+    finds one line, and it says `onebigmap.parcels.port`.
+  - actual [ ]
+
+- [ ] **P39.** (check before leg e) In the same file, leg e's done-when line that names
+      `onebigmap.layers.base` names `onebigmap.layers.port` instead. (D33)
+  - expect: `git grep -n 'onebigmap\.layers\.' -- docs/sprints/remaining/sprint-faab97-foundation.md`
+    finds one line, and it says `onebigmap.layers.port`.
+  - actual [ ]
+
+- [ ] **P40.** (check before the seal) In `docs/interface-spec.md`, Parcel source port,
+      the Returns table: add the P40 row after the `get_by_point` row. (D34)
+  - expect: the table has five rows, in the order the code block declares the methods.
+  - actual [ ]
+
+P40 row:
+
+```markdown
+| `get_by_bbox` | Every parcel that intersects the bbox, a shared edge included. May over-return; the engine re-filters |
+```
+
+## Coding Agent's Checklist: follow-up (D33)
+
+**NEW WHITELIST**: none. F57 touches `src/onebigmap/parcels/` and `tests/parcels/` only.
+
+Rules 1, 3, 5 and 11 of the Agent Checklist above apply. The doc edits are done: P37–P40,
+in the commits before this checklist's handoff.
+
+### TURN 7: base.py becomes port.py
+
+- [ ] **F57.** (check before the seal) Rename the parcel port module and its test file.
+      (D33)
+  - What must hold:
+    1. `src/onebigmap/parcels/base.py` is now `src/onebigmap/parcels/port.py`, and
+       `tests/parcels/test_base.py` is now `tests/parcels/test_port.py`. Both moves are
+       renames git can follow, in one commit: rename with `git mv`, and change only names
+       in the same commit.
+    2. Every import and every mention of the old module or file name under `src` and
+       `tests` names the new one. That includes the test file's docstring and the helper
+       docstrings that say `base.py`.
+    3. No module is left at the old name, and nothing re-exports from it.
+    4. Nothing else changes: the same 11 test functions, and no docstring or comment
+       changes beyond the names.
+  - expect: `uv run --locked pytest -q` reads `495 passed`, 16 of them under
+    `tests/parcels`.
+  - expect: `git grep --untracked -nE 'parcels\.base|base\.py|test_base' -- ':/src' ':/tests'`
+    prints nothing.
+  - expect: `git log --follow --format=%h -- src/onebigmap/parcels/port.py | tail -1`
+    prints `d474559`, the commit that added the port. The same command on
+    `tests/parcels/test_port.py` prints that commit too.
+  - actual [ ]
+
+- [ ] **C21.** Search the whole repo for the old module names, leaving out the records:
+      `git grep --untracked -nE 'parcels\.base|parcels/base|layers\.base|layers/base' -- ':/' ':!docs/sprints/reviews' ':!docs/sprints/completed' ':!docs/reading' ':!docs/DEVLOG'`
+  - expect: no output.
+  - actual [ ]
 
 ## Sources
 
