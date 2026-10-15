@@ -139,19 +139,25 @@ doesn't, a three-number bbox and a float `limit` are rejected, and
 
 ### Notes for the kit
 
-- K1. The review prompt's step 2 still asks "[with what? should this be a table?]". The
+- [x] K1. The review prompt's step 2 still asks "[with what? should this be a table?]". The
   `e-` template already answers it with the Status column.
-- K2. The prompt says EXPECT is written before the spec, the tree and other docs. It
+  (sprinter-kit f27b1f2)
+- [x] K2. The prompt says EXPECT is written before the spec, the tree and other docs. It
   doesn't say whether the file under review is read first. The previous `e-` file was
   written before opening the files; this one after. The two aren't comparable.
-- K3. The template wants `F#`, `C#` and `P#` in "Lands in" at COMPARE. The prompt compiles
+  (sprinter-kit 2e2127a)
+- [x] K3. The template wants `F#`, `C#` and `P#` in "Lands in" at COMPARE. The prompt compiles
   the checklist at step 5. This file writes "fix, step 5" until then. (Open since the
   previous `e-` file's K5.)
-- K4. Nothing defines the `a.6` in the commit subject `review(faab97-a.6)`. It was read
+  (sprinter-kit 8aaa082)  docs(review): when does agent write F#, C#, P#, and D#
+- [c] K4. Nothing defines the `a.6` in the commit subject `review(faab97-a.6)`. It was read
   off the previous review's subjects and the sprint's commit table.
-- K5. The prompt names `memory_read`, `conversation_search`, `recent_chats` and
+- [x] K5. The prompt names `memory_read`, `conversation_search`, `recent_chats` and
   `/topics/dev-environment.md`. This harness has none of them, and the project's memory
   directory is empty.
-- K6. The g- note asks for a docstring written to the ADR draft under
+  (sprinter-kit 25abc1b)  docs(review): cross-interface guard section (memory harnesses)
+- [x] K6. The g- note asks for a docstring written to the ADR draft under
   `sprinter-kit/docs/sprints/drafts/`. The whitelist covers only
   `sprinter-kit/templates/docs/reviews/`.
+  (sprinter-kit 1c8f3ad)  docs(review): whitelist sprinter-kit drafts mentioned in instructions
+

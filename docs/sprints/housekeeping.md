@@ -160,3 +160,8 @@ Delete this comment when the first item lands. -->
  ADR-001:151 (`git grep 'SPRINT-<id>'`) all match the leg's own reading list, which quotes the
  command. Add `-- ':!docs/reading'` to all three, in sprinter-kit and here.
       (Found during the [s-faab97-a] parcel port review, 2026-10-15.)
+- [ ] [h-f0c302] kit: add `git cite` = `git config --global alias.cite '!r=$(basename "$(git rev-parse --show-toplevel)"); git log -5 --format="($r %h)  %s"'` to sprinter-kit. nice to cite back to K#
+items in the e-files when I'm editing, and for other reasons, but gotta run it (it's machine-wide,
+ask Claude if it belongs in sprinter-kit or not. I think so. Easy to put in a script.)
+- [ ] [h-f338d2] kit: Nothing defines the `a.6` in the commit subject `review(faab97-a.6)`. It was read
+  off the previous review's subjects and the sprint's commit table. (e-faab97-a-foundation-parcel-port.md: K4)
