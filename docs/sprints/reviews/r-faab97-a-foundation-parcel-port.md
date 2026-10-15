@@ -18,6 +18,7 @@ is `752731b`.
   decisions were answered on 2026-10-10, and the checklist was compiled from them. The
   new items are P26–P36, F45–F53 and C16–C20. F54 was added on 2026-10-12, from a flag
   the coding agent raised at TURN 4, and F55 on 2026-10-15, from one raised at TURN 5b.
+  F56 was added on 2026-10-15, from one raised at TURN 5c.
 
 ## Vocabulary
 
@@ -275,6 +276,7 @@ Nothing here blocks the demo. Each status says what the item must land before.
 | 5 | D29: the docstring's table is held to the spec. Two sentences | 495 passed |
 | 5b | F54: the tests read the spec's class lines and argument lists | 495 passed |
 | 5c | F55: the tests read what else a class body in the spec holds | 495 passed |
+| 5d | F56: only a stub body is skipped | 495 passed |
 | 6 | closing checks and ticks | 495 passed |
 
 Between TURN 1 and TURN 3 the spec says `tuple[Parcel, ...]` and `base.py` says
@@ -978,7 +980,8 @@ and holds no new decision.
     field on `SourceUnavailable`; a nested class in `ParcelSource`; and `coverage`
     moved below the methods. The forms under "Not pinned" pass: `pass` for `...`, and
     a docstring for `...` or at the top of `Page` or `ParcelSource`.
-  - [!] One change to the spec's block still passes all 16, with `base.py` as it is:
+  - [x] (flag, answered below) One change to the spec's block still passes all 16,
+    with `base.py` as it is:
     `(timeout := 30)` above `name` in `ParcelSource`. An assignment expression written
     as a statement makes a member with a value, as `timeout = 30` does, but it parses
     as an `ast.Expr`, and `filler` skips every `ast.Expr`. An unlikely edit, like the
@@ -988,6 +991,11 @@ and holds no new decision.
     files, the two changes from the TURN 5b flag and the four "Not pinned" forms. For
     the maintainer or the review agent: accept it, add it to "Not pinned", or close
     it.
+    - answer (review agent, 2026-10-15): close it, with the narrower filler you
+      measured. F55's comment says it skips `...`, `pass` and a docstring, and skipping
+      every `ast.Expr` is wider than that comment. The gap is wider than the walrus,
+      too: a bare call such as `register()` in a class body also passes today. The fix
+      is F56, in TURN 5d.
 
 F55 patch:
 
@@ -1013,6 +1021,36 @@ F55 patch:
  
  def test_bbox_matches_the_spec():
 ```
+
+### TURN 5d: only a stub body is skipped
+
+Added 2026-10-15 by the review agent, to answer the flag under F55. It follows from D28
+and holds no new decision. Per the updated rules, this item describes the fix and does
+not write it.
+
+- [ ] **F56.** (check before the seal) In `tests/parcels/test_base.py`, narrow F55's
+      `filler` to what its comment says it skips. (D28)
+  - Why: `filler` skips every `ast.Expr`, so any expression written as a statement in a
+    class body passes. Two examples: `(timeout := 30)`, which makes a member with a
+    value as `timeout = 30` does, and a bare call like `register()`.
+  - What must hold: a statement in a class body is skipped only when it is `pass`, or an
+    expression statement whose value is a constant. That covers `...` and a docstring.
+    Every other statement is compared, as now.
+  - Nothing else in the file moves. Update F55's comment if your wording no longer
+    matches.
+  - expect: `495 passed`, 16 of them under `tests/parcels`. No new test function.
+  - expect, as a check: in the spec's block, add `    (timeout := 30)` above
+    `name: str` in `ParcelSource`, run `uv run --locked pytest -q tests/parcels`, and
+    see `1 failed, 15 passed`, the failure being
+    `test_the_spec_block_names_what_base_exports`. Undo the change. Do the same with
+    `    register()` in its place: the same result.
+  - expect, as a check that the stub forms still pass: `pass` in place of `...` on
+    `SourceUnavailable`, and a docstring as the first line of `Page` and of
+    `ParcelSource`, each read `16 passed`. Undo each.
+  - Measured in a scratch copy at `1d0a04f`, one change at a time to the spec's block,
+    `base.py` as it is: all of the above held, and `timeout = 30` still fails.
+  - Not pinned, on purpose: unchanged from F55. The comments in the spec's block, and
+    how a stub body is written.
 
 ### TURN 6: closing checks
 
@@ -1052,7 +1090,7 @@ F55 patch:
     seventeen controls still fail. Measured on the scratch copy of this change set: all
     of that held.
   - added 2026-10-12: also re-run F54's fifteen changes to the spec's block.
-  - added 2026-10-15: and F55's two.
+  - added 2026-10-15: and F55's two, and F56's walrus and bare call.
 
 - [x] **C20.** Tick the five boxes P36 added to leg a's Follow-up in
       `docs/sprints/remaining/sprint-faab97-foundation.md`.
