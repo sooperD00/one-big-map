@@ -1028,7 +1028,7 @@ Added 2026-10-15 by the review agent, to answer the flag under F55. It follows f
 and holds no new decision. Per the updated rules, this item describes the fix and does
 not write it.
 
-- [ ] **F56.** (check before the seal) In `tests/parcels/test_base.py`, narrow F55's
+- [x] **F56.** (check before the seal) In `tests/parcels/test_base.py`, narrow F55's
       `filler` to what its comment says it skips. (D28)
   - Why: `filler` skips every `ast.Expr`, so any expression written as a statement in a
     class body passes. Two examples: `(timeout := 30)`, which makes a member with a
@@ -1051,6 +1051,22 @@ not write it.
     `base.py` as it is: all of the above held, and `timeout = 30` still fails.
   - Not pinned, on purpose: unchanged from F55. The comments in the spec's block, and
     how a stub body is written.
+  - result: `filler` is now a function inside the test: `pass`, or an `ast.Expr` whose
+    value is an `ast.Constant`. The assert calls it. A union of types can't say "an
+    `ast.Expr` whose value is a constant", so it had to be a function. No other test
+    in the repo defines one inside itself. A blank line sets it off on each side.
+    F55's comment stays as written, since it names what the function skips. The suite
+    reads `495 passed`, 16 of them under `tests/parcels`, and the file has the same 11
+    test functions as before.
+  - result of the checks: each change was made to the spec in place, then
+    `uv run --locked pytest -q tests/parcels` was run, and the spec was written back.
+    `(timeout := 30)` and `register()` above `name: str` each read
+    `1 failed, 15 passed`, the failure being
+    `test_the_spec_block_names_what_base_exports`. `pass` in place of `...` on
+    `SourceUnavailable`, and a docstring as the first line of `Page` and of
+    `ParcelSource`, each read `16 passed`. Run the same way, `timeout = 30` still reads
+    `1 failed, 15 passed`, with the same failure. `git diff` shows nothing for the
+    spec.
 
 ### TURN 6: closing checks
 

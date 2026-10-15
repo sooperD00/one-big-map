@@ -84,11 +84,16 @@ def test_the_spec_block_names_what_base_exports():
         for node in cls.body
         if isinstance(node, ast.AnnAssign) and node.value
     ] == []
+
     # Nothing else in a class body: no plain assignment, no method on `Page`. A body of
     # `...`, `pass` or a docstring says nothing, so it isn't read.
-    filler = ast.Expr | ast.Pass
+    def filler(node: ast.stmt) -> bool:
+        return isinstance(node, ast.Pass) or (
+            isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
+        )
+
     assert {
-        name: [type(node).__name__ for node in cls.body if not isinstance(node, filler)]
+        name: [type(node).__name__ for node in cls.body if not filler(node)]
         for name, cls in classes.items()
     } == {
         "Page": ["AnnAssign"] * 2,
