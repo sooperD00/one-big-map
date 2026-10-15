@@ -41,7 +41,21 @@ Used by: `onebigmap/contract/parcel.py`, the parcel adapters, `ownership`, `owne
 
 **Redacted owners stay redacted.** Arizona lets eligible people, such as judges and peace officers, withhold their names from public records, and the Assessor shows `REDACTED` in the owner field. The parcel keeps that raw text, sets `owner_redacted`, and gets no normalized name, so it never enters owner matching. Nothing fills the name in from another source.
 
+**One point can sit inside many parcels.** Condominium units are separate parcels with their own APNs, drawn on the same footprint, one above another. A point inside the building is inside every unit's polygon, which is why a point lookup returns a list. "The parcel at this point" is the wrong question. A point on a lot line is inside both neighbors too (Parcel sources, below).
+
 **Jurisdiction decides who issues permits.** `jurisdiction` is the incorporated city or town the parcel sits in. Land outside every city and town is unincorporated, and the county issues its permits. The `permits` layer names the jurisdiction in its caveat.
+
+## Parcel sources (ports, caps, coverage)
+
+Used by: `onebigmap/parcels/`, the port and its adapters, and the layers that read parcels: `ownership`, `owner_portfolio`, `comps`.
+
+**ArcGIS "intersects" counts a touch.** Every spatial query the app sends to an ArcGIS server uses `spatialRel=esriSpatialRelIntersects` (interface spec, ArcGIS REST conventions). Esri defines it as the broadest relation: a feature matches if any spatial relationship is found, a shared boundary included. The narrower ones show what it isn't. `esriSpatialRelTouches` matches shapes that share a boundary and no interior, and `esriSpatialRelContains` only shapes wholly inside the query geometry. So a box query returns every parcel that crosses the box's edge, most of it outside, and every parcel whose lot line runs along that edge. A point on a lot line returns both neighbors. None of that is an adapter bug: the port's methods may over-return, and the engine re-filters ([Esri, esriSpatialRelEnum](https://developers.arcgis.com/enterprise-sdk/api-reference/net/esriSpatialRelEnum/)).
+
+**A bounding box over-returns.** A bbox is a rectangle in degrees. A search radius is a circle in metres. The box drawn around the circle holds its corners, and the parcels in them are outside the radius. Every bbox result gets a second, exact filter in the region's measurement CRS, which is what the spec means by "may over-return; the engine re-filters".
+
+**A capped answer looks complete.** An ArcGIS layer returns at most `maxRecordCount` features per request, 1,000 at Maricopa. When more matched, the response says `exceededTransferLimit: true` and still returns the features it has, so nothing fails. The adapter pages past that cap itself (interface spec, ArcGIS REST conventions). The port has a second cap, `limit`: past it, an adapter returns `limit` parcels and sets `truncated`. A count or a sum over a cut-off list is silently low, and `truncated` carries that fact up to a caveat. A `Page` is one capped result plus that flag. It is not one page of many: it has no page number, no cursor and no "next" ([Esri, Query (Feature Service/Layer)](https://developers.arcgis.com/rest/services-reference/enterprise/query-feature-service-layer/)).
+
+**A deed lookup finds the current holders only.** The Assessor keeps each parcel's last sale, not its history. A deed lookup matches on that field, so a parcel the deed conveyed and someone has resold or split since no longer carries the deed's number, and nothing marks it as missing. The deed's acres come out low and its price per acre high. `comps` says so in a caveat on every answer (interface spec, `comps`; design.md, Why comps group by deed).
 
 ## Layer answers (verdicts, units, positional error)
 
