@@ -1099,7 +1099,7 @@ not write it.
   - result: three hits, one per phrase: `:1043` for "limit under 1", `:601` for "page
     is truncated", and `:431` for "one caveat is its message".
 
-- [ ] **C19.** (review agent) Re-run the `e-` file's mutation runs against the finished
+- [x] **C19.** (review agent) Re-run the `e-` file's mutation runs against the finished
       files, in a scratch copy.
   - expect: M1 to M9, M11, M13, M16 and M17 each fail at least one test. M10
     (`@runtime_checkable` added) and M14 (the `BBox` comment) still pass, by design. The
@@ -1107,6 +1107,22 @@ not write it.
     of that held.
   - added 2026-10-12: also re-run F54's fifteen changes to the spec's block.
   - added 2026-10-15: and F55's two, and F56's walrus and bare call.
+  - result (review agent, 2026-10-15): all of it held, at `e237f5e`, on a scratch copy.
+    Each change was applied alone and the whole suite run. The unchanged files read
+    `495 passed`, before and after.
+    - The thirteen that were missed at review time each fail exactly one test, all in
+      `tests/parcels/test_base.py`. M8, M9 and M17 fail the docstring-table test. M16
+      fails the signature test.
+    - M10 and M14 pass, by design.
+    - The seventeen controls fail one or two tests each. c14 fails
+      `tests/contract/test_loading.py`, as before. M15 is now the reverse change,
+      `parcels` back to a list, and fails `test_page_fields`.
+    - F54's fifteen, F55's two and F56's two changes to the spec's block each fail
+      exactly one test, with `base.py` as it is.
+    - The three stub forms F56 leaves unpinned pass: `pass` for `...`, and a docstring
+      as the first line of `Page` and of `ParcelSource`.
+    - Of the `e-` file's 32 changes, 30 are now caught and 2 pass by design. At review
+      time, 17 were caught.
 
 - [x] **C20.** Tick the five boxes P36 added to leg a's Follow-up in
       `docs/sprints/remaining/sprint-faab97-foundation.md`.
