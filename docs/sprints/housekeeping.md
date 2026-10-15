@@ -165,3 +165,4 @@ items in the e-files when I'm editing, and for other reasons, but gotta run it (
 ask Claude if it belongs in sprinter-kit or not. I think so. Easy to put in a script.)
 - [ ] [h-f338d2] kit: Nothing defines the `a.6` in the commit subject `review(faab97-a.6)`. It was read
   off the previous review's subjects and the sprint's commit table. (e-faab97-a-foundation-parcel-port.md: K4)
+- [ ] [h-d00f66] kit: write the actual grep command an actor should run at close of leg. Several files have been converted to .md by convention, so either exclude .md or figure something else out. This is in housekeeping because it really needs to be tested on existing code-bases (more than one) to see if the command and workflow really works. Likely some thought about design needs to be done for this one.
