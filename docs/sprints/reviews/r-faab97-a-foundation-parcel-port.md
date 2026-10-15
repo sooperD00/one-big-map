@@ -943,7 +943,7 @@ F54 patch:
 Added 2026-10-15 by the review agent, to answer the flag under F54. It follows from D28
 and holds no new decision.
 
-- [ ] **F55.** (check before the seal) Apply the F55 patch to
+- [x] **F55.** (check before the seal) Apply the F55 patch to
       `tests/parcels/test_base.py`. (D28)
   - Why: the tests read only fields, attributes and protocol methods from a class body.
     A plain assignment, or a method on `Page`, in the spec's block passed.
@@ -962,6 +962,32 @@ and holds no new decision.
     pass.
   - Not pinned, on purpose: the comments in the spec's block, and how a stub body is
     written. `pass` in place of `...` passes, and so does a docstring in a class body.
+  - result: applied with `git apply`, which read the patch from the block below, so
+    nothing was retyped and no file was saved. It applied cleanly at `6b4054d`, with
+    the comment as the patch has it. The suite reads `495 passed`, 16 of them under
+    `tests/parcels`, and the file has the same 11 test functions as before.
+  - result of the check: with `    timeout = 30` above `name: str` in the spec's
+    `ParcelSource`, `uv run --locked pytest -q tests/parcels` read
+    `1 failed, 15 passed`, and the failure was
+    `test_the_spec_block_names_what_base_exports`. The change is undone, and
+    `git diff` shows nothing for the spec.
+  - Also measured, in memory, one change at a time to the spec's block, `base.py` as it
+    is, with nothing written to disk. The unchanged files pass. Each of these fails
+    exactly one test, the same one: `def is_empty` on `Page`, the second change from
+    the TURN 5b flag; `__slots__ = ()`, a property and an `async def` on `Page`; a
+    field on `SourceUnavailable`; a nested class in `ParcelSource`; and `coverage`
+    moved below the methods. The forms under "Not pinned" pass: `pass` for `...`, and
+    a docstring for `...` or at the top of `Page` or `ParcelSource`.
+  - [!] One change to the spec's block still passes all 16, with `base.py` as it is:
+    `(timeout := 30)` above `name` in `ParcelSource`. An assignment expression written
+    as a statement makes a member with a value, as `timeout = 30` does, but it parses
+    as an `ast.Expr`, and `filler` skips every `ast.Expr`. An unlikely edit, like the
+    two before it. Nothing was changed, since the assert is what was measured.
+    Measured in memory: a narrower filler, `pass` or an `ast.Expr` whose value is an
+    `ast.Constant`, fails on it. It gives the same answer as F55's on the unchanged
+    files, the two changes from the TURN 5b flag and the four "Not pinned" forms. For
+    the maintainer or the review agent: accept it, add it to "Not pinned", or close
+    it.
 
 F55 patch:
 

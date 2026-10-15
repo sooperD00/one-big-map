@@ -84,6 +84,17 @@ def test_the_spec_block_names_what_base_exports():
         for node in cls.body
         if isinstance(node, ast.AnnAssign) and node.value
     ] == []
+    # Nothing else in a class body: no plain assignment, no method on `Page`. A body of
+    # `...`, `pass` or a docstring says nothing, so it isn't read.
+    filler = ast.Expr | ast.Pass
+    assert {
+        name: [type(node).__name__ for node in cls.body if not isinstance(node, filler)]
+        for name, cls in classes.items()
+    } == {
+        "Page": ["AnnAssign"] * 2,
+        "SourceUnavailable": [],
+        "ParcelSource": ["AnnAssign"] * 3 + ["AsyncFunctionDef"] * 6,
+    }
 
 
 def test_bbox_matches_the_spec():
