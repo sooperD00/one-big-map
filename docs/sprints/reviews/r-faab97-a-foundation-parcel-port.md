@@ -1210,10 +1210,10 @@ not write it.
 Added 2026-10-15. The review agent lands these before handing F57 to the coding agent.
 None of them edits text a test reads.
 
-- [ ] **P37.** (check before the seal) In `README.md`, Repo structure: in the tree, the
+- [x] **P37.** (check before the seal) In `README.md`, Repo structure: in the tree, the
       two `base.py` lines become `port.py`. Above the tree, add the P37 line. (D33)
   - expect: `git grep -n 'port\.py\|packaged by feature' -- README.md` finds three lines.
-  - actual [ ]
+  - actual [three lines: `README.md:71`, the new line, and `:97` and `:101`, the tree]
 
 P37 line:
 
@@ -1221,24 +1221,24 @@ P37 line:
 Ports and adapters, packaged by feature: each folder under `src/onebigmap/` is one subject, and holds its port, `port.py`, beside the modules that implement it.
 ```
 
-- [ ] **P38.** (check before the seal) In
+- [x] **P38.** (check before the seal) In
       `docs/sprints/remaining/sprint-faab97-foundation.md`, leg a's done-when line that
       names `onebigmap.parcels.base` names `onebigmap.parcels.port` instead. Its box
       stays ticked: F57 makes it true again, and C21 checks it. (D33)
   - expect: `git grep -n 'onebigmap\.parcels\.' -- docs/sprints/remaining/sprint-faab97-foundation.md`
     finds one line, and it says `onebigmap.parcels.port`.
-  - actual [ ]
+  - actual [one line, `:30`, `onebigmap.parcels.port`]
 
-- [ ] **P39.** (check before leg e) In the same file, leg e's done-when line that names
+- [x] **P39.** (check before leg e) In the same file, leg e's done-when line that names
       `onebigmap.layers.base` names `onebigmap.layers.port` instead. (D33)
   - expect: `git grep -n 'onebigmap\.layers\.' -- docs/sprints/remaining/sprint-faab97-foundation.md`
     finds one line, and it says `onebigmap.layers.port`.
-  - actual [ ]
+  - actual [one line, `:204`, `onebigmap.layers.port`]
 
-- [ ] **P40.** (check before the seal) In `docs/interface-spec.md`, Parcel source port,
+- [x] **P40.** (check before the seal) In `docs/interface-spec.md`, Parcel source port,
       the Returns table: add the P40 row after the `get_by_point` row. (D34)
   - expect: the table has five rows, in the order the code block declares the methods.
-  - actual [ ]
+  - actual [five rows: point, bbox, owner, deed, recent sales. The suite still reads `495 passed`]
 
 P40 row:
 
