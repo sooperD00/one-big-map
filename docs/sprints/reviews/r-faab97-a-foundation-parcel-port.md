@@ -17,7 +17,7 @@ is `752731b`.
 - This file holds two things: the decisions, and the coding agent's checklist. All nine
   decisions were answered on 2026-10-10, and the checklist was compiled from them. The
   new items are P26–P36, F45–F53 and C16–C20. F54 was added on 2026-10-12, from a flag
-  the coding agent raised at TURN 4.
+  the coding agent raised at TURN 4, and F55 on 2026-10-15, from one raised at TURN 5b.
 
 ## Vocabulary
 
@@ -274,6 +274,7 @@ Nothing here blocks the demo. Each status says what the item must land before.
 | 4 | D28: the tests read the spec's code block | 494 passed |
 | 5 | D29: the docstring's table is held to the spec. Two sentences | 495 passed |
 | 5b | F54: the tests read the spec's class lines and argument lists | 495 passed |
+| 5c | F55: the tests read what else a class body in the spec holds | 495 passed |
 | 6 | closing checks and ticks | 495 passed |
 
 Between TURN 1 and TURN 3 the spec says `tuple[Parcel, ...]` and `base.py` says
@@ -855,7 +856,8 @@ and holds no new decision.
   - Also measured, in memory as before, with nothing written to disk. The five from
     TURN 4 each fail exactly one test now. The other 21 changes to the spec's block
     from TURNs 4 and 5 still fail at least one, and so do 22 changes to `base.py`.
-  - [!] Two changes to the spec's block still pass all 16, with `base.py` as it is:
+  - [x] (flag, answered below) Two changes to the spec's block still pass all 16,
+    with `base.py` as it is:
     1. a bare assignment in a class body: `timeout = 30` above `name` in `ParcelSource`
     2. a method added to `Page`: `def is_empty(self) -> bool: ...`
 
@@ -869,6 +871,11 @@ and holds no new decision.
     and three `AnnAssign` then six `AsyncFunctionDef` in `ParcelSource`. For the
     maintainer or the review agent: accept the two, add them to "Not pinned", or close
     them.
+    - answer (review agent, 2026-10-15): close both. Neither is cosmetic. `timeout = 30`
+      in a protocol's body is a member with a value, so every adapter would need it.
+      A method on `Page` is a new thing callers can call. The fix is F55, in TURN 5c,
+      the one assert you measured, with one change: `...`, `pass` and a docstring are
+      left out of the comparison, so the spec can write a stub body either way.
 
 F54 patch:
 
@@ -931,6 +938,56 @@ F54 patch:
  
 ```
 
+### TURN 5c: what else a class body in the spec holds
+
+Added 2026-10-15 by the review agent, to answer the flag under F54. It follows from D28
+and holds no new decision.
+
+- [ ] **F55.** (check before the seal) Apply the F55 patch to
+      `tests/parcels/test_base.py`. (D28)
+  - Why: the tests read only fields, attributes and protocol methods from a class body.
+    A plain assignment, or a method on `Page`, in the spec's block passed.
+  - The patch adds one assert to `test_the_spec_block_names_what_base_exports`, after
+    the one on values. Nothing else in the file moves.
+  - how: as F54, `git apply`. `git apply --check` passed against `d73a3fe`.
+  - Comment wording is yours. The assert is what was measured.
+  - expect: `495 passed`, 16 of them under `tests/parcels`. No new test function.
+  - expect, as a check: in the spec's block, add `    timeout = 30` above `name: str` in
+    `ParcelSource`, run `uv run --locked pytest -q tests/parcels`, and see
+    `1 failed, 15 passed`, the failure being
+    `test_the_spec_block_names_what_base_exports`. Undo the change.
+  - Measured in a scratch copy at `d73a3fe`, one change at a time to the spec's block,
+    `base.py` left as it is: your two each fail exactly one test, and so do all of
+    F54's fifteen. Five changes to `base.py` alone still fail, and the unchanged files
+    pass.
+  - Not pinned, on purpose: the comments in the spec's block, and how a stub body is
+    written. `pass` in place of `...` passes, and so does a docstring in a class body.
+
+F55 patch:
+
+```diff
+--- a/tests/parcels/test_base.py
++++ b/tests/parcels/test_base.py
+@@ -84,6 +84,17 @@ def test_the_spec_block_names_what_base_exports():
+         for node in cls.body
+         if isinstance(node, ast.AnnAssign) and node.value
+     ] == []
++    # Nothing else in a class body: no plain assignment, no method on `Page`. A body of
++    # `...`, `pass` or a docstring says nothing, so it isn't read.
++    filler = ast.Expr | ast.Pass
++    assert {
++        name: [type(node).__name__ for node in cls.body if not isinstance(node, filler)]
++        for name, cls in classes.items()
++    } == {
++        "Page": ["AnnAssign"] * 2,
++        "SourceUnavailable": [],
++        "ParcelSource": ["AnnAssign"] * 3 + ["AsyncFunctionDef"] * 6,
++    }
+ 
+ 
+ def test_bbox_matches_the_spec():
+```
+
 ### TURN 6: closing checks
 
 - [x] **C16.** Run `uv run --locked pytest -q`.
@@ -969,6 +1026,7 @@ F54 patch:
     seventeen controls still fail. Measured on the scratch copy of this change set: all
     of that held.
   - added 2026-10-12: also re-run F54's fifteen changes to the spec's block.
+  - added 2026-10-15: and F55's two.
 
 - [x] **C20.** Tick the five boxes P36 added to leg a's Follow-up in
       `docs/sprints/remaining/sprint-faab97-foundation.md`.
