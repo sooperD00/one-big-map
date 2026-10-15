@@ -155,3 +155,8 @@ Delete this comment when the first item lands. -->
       - [ ] The list's line numbers go stale. Leg a's were written at `53b0f8b`, and the spec's Dossier section has since moved from line 715 to line 737. Say to read a listed section by its heading when the numbers no longer fit.
 - [ ] [h-2f6867] stack: pydantic — a `NamedTuple` field isn't held to strict mode for its container. On a strict model, Python input may give it a list, a plain tuple or a dict of its field names, and JSON input may give it an array or an object. Each becomes the NamedTuple with no error, while a plain `tuple[...]` field beside it rejects a list in Python mode (`tuple_type`). The items inside stay strict: a number for a `str` item is rejected, and so is an extra item. The JSON Schema says array only. So a record with such a field accepts an object its schema doesn't describe, and a rule of thumb like "strict Python input rejects the arrays JSON uses for tuples" is false for it. To refuse the object form, add a field-level `BeforeValidator` that raises on a dict. That works because the NamedTuple still takes a list afterwards. Verified on Pydantic 2.13.5. The docs' conversion table didn't render when checked, so no source yet.
       (Found in the dossier.py review, 2026-10-08.)
+ - [ ] [h-<id>] kit: the close-the-leg grep finds the reading list that tells you to run it.
+ `reading-list-template.txt:101` (`git grep 'SPRINT-<id>-<leg>'`), `sprint-template.md:52` and
+ ADR-001:151 (`git grep 'SPRINT-<id>'`) all match the leg's own reading list, which quotes the
+ command. Add `-- ':!docs/reading'` to all three, in sprinter-kit and here.
+      (Found during the [s-faab97-a] parcel port review, 2026-10-15.)
