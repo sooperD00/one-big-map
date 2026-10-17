@@ -1,8 +1,8 @@
 """The parcel port against the code block in docs/interface-spec.md.
 
-The tests read the block under "## Parcel source port" and compare `base.py` with it,
+The tests read the block under "## Parcel source port" and compare `port.py` with it,
 so a signature changed on one side and not the other fails here. Annotations are
-evaluated in `base.py`'s own namespace and compared as types, not as text.
+evaluated in `port.py`'s own namespace and compared as types, not as text.
 
 If the block's layout changes, this file errors while pytest collects it, and pytest
 then runs no test at all. Fix the parser to match the spec, never the other way round.
@@ -16,8 +16,8 @@ from pathlib import Path
 
 import pytest
 
-from onebigmap.parcels import base
-from onebigmap.parcels.base import BBox, Page, ParcelSource, SourceUnavailable
+from onebigmap.parcels import port
+from onebigmap.parcels.port import BBox, Page, ParcelSource, SourceUnavailable
 
 SPEC = Path(__file__).parents[2] / "docs" / "interface-spec.md"
 HEADING = "## Parcel source port"
@@ -42,8 +42,8 @@ def spec_block() -> dict[str, ast.stmt]:
 
 
 def evaluated(node: ast.expr) -> object:
-    """An annotation from the spec, as the type it names inside `base.py`."""
-    return eval(ast.unparse(node), vars(base))
+    """An annotation from the spec, as the type it names inside `port.py`."""
+    return eval(ast.unparse(node), vars(port))
 
 
 def annotated(cls: ast.ClassDef) -> dict[str, object]:
@@ -64,9 +64,9 @@ METHODS = {
 ATTRIBUTES = annotated(BLOCK["ParcelSource"])
 
 
-def test_the_spec_block_names_what_base_exports():
+def test_the_spec_block_names_what_port_exports():
     assert list(BLOCK) == ["BBox", "Page", "SourceUnavailable", "ParcelSource"]
-    assert sorted(BLOCK) == base.__all__
+    assert sorted(BLOCK) == port.__all__
     # What the spec writes on and above each class line.
     classes = {name: node for name, node in BLOCK.items() if isinstance(node, ast.ClassDef)}
     assert {
@@ -169,11 +169,11 @@ def test_source_unavailable_is_a_plain_exception():
 
 
 def test_the_module_exports():
-    assert base.__all__ == ["BBox", "Page", "ParcelSource", "SourceUnavailable"]
+    assert port.__all__ == ["BBox", "Page", "ParcelSource", "SourceUnavailable"]
 
 
 def test_the_docstring_carries_the_specs_situation_table():
     section = spec_section()
     table = section[section.index("| Situation |") :].split("\n\n")[0].splitlines()
     assert len(table) == 6
-    assert [line for line in base.__doc__.splitlines() if line.startswith("|")] == table
+    assert [line for line in port.__doc__.splitlines() if line.startswith("|")] == table
