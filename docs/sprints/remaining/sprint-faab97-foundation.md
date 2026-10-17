@@ -14,7 +14,7 @@ Adds the package and everything the adapters and layers import: the contract mod
 
 **Decision** (2026-10-01): the spec edits this sprint depends on have landed. `stale` is in the spec's [LayerAnswer record](../../interface-spec.md#the-layeranswer-record), with the reason in design.md's [Why two timestamps](../../design.md#why-two-timestamps). The region `bbox` is in [Region file format](../../interface-spec.md#region-file-format), with the reason in [Why a region file](../../design.md#why-a-region-file). The comps sales floor reaches two legs here: `get_recent_sales` takes `min_assessor_acres` in the [Parcel source port](../../interface-spec.md#parcel-source-port) (leg a), and the `comps` thresholds gain `min_parcel_acres` in [Threshold file format](../../interface-spec.md#threshold-file-format) (leg d), with the reason in [Why comps group by deed](../../design.md#why-comps-group-by-deed).
 
-## leg a — package scaffold and contract models (feature) --- handed off 2026-10-02
+## leg a — package scaffold and contract models (feature) --- done 2026-10-17 (handed off 2026-10-02)
 
 **Done when**
 - [x] A clean clone runs `uv sync` and `uv run pytest` green. `.python-version` pins 3.14, `uv python find` resolves a uv-managed interpreter rather than Homebrew's, and `uv.lock` is committed.
@@ -85,7 +85,8 @@ Adds the package and everything the adapters and layers import: the contract mod
 - [x] D15: Add `layer_version` to `LayerAnswer`, and `threshold_digest` and `region_digest` to `Dossier`. Export the grammar's version half as `VERSION_PATTERN`. Update the spec's two examples and the fixtures, and test that the answer fixture equals the spec's example.
 - [x] D16: Move `is_numeric` to `fields.py`, use it in `format_number`, and test it directly, NumPy scalars included.
 - [x] Close the test gaps the review's mutation runs found: F11 to F18 in `docs/sprints/reviews/r-faab97-a-foundation-layer-answer.md`.
-- [ ] Give `tests/contract/test_parcel.py` the `rejects_at` helper, then make `match` required in its `rejects`. 15 calls pass no match today, so each passes for any error at all ([h-648b9a]). `test_dossier.py`'s half is done: F38 in `docs/sprints/reviews/r-faab97-a-foundation-dossier.md`.
+- [x] Give `tests/contract/test_parcel.py` the `rejects_at` helper, then make `match` required in its `rejects`. 15 calls pass no match today, so each passes for any error at all ([h-648b9a]). `test_dossier.py`'s half is done: F38 in `docs/sprints/reviews/r-faab97-a-foundation-dossier.md`.
+      Done 2026-10-17 in `1ba5add`. Of 21 defects planted in the models, four passed the whole suite before; each now fails one test.
 
 **Follow-up** (2026-10-08, from the dossier review; D17 and D18 are in the spec)
 - [x] D17: Reject a dossier whose parcels sit in more than one county.
@@ -104,6 +105,11 @@ Adds the package and everything the adapters and layers import: the contract mod
 - [x] D29: Hold the Situation table in `base.py`'s docstring to the spec's, with a test.
 - [x] D26, D27: Say in `base.py`'s docstring that `limit` is at least 1 and that adapters never subclass `ParcelSource`.
 - [x] Close the test gaps the review's mutation runs found, and give `base.py` an `__all__`: F45 to F50 in `docs/sprints/reviews/r-faab97-a-foundation-parcel-port.md`.
+
+**Landed** (2026-10-17, at close)
+- **Plan:** ADR-001's close: review the work, then close and tag it.
+- **Happened:** Four reviews ran from 2026-10-03 to 2026-10-17: the contract, `answer.py`, `dossier.py` and the parcel port. They settled decisions D1 to D35 and added the 30 Follow-up boxes above, all now ticked. The suite went from 214 tests to 496. The port's file became `parcels/port.py` (D33), following the kit's port vocabulary. The last box, `rejects_at`, landed at close and caught four planted defects the whole suite had missed. The clean clone was checked on 2026-10-17 with `scripts/clean-clone.sh`.
+- **Lesson:** A test can exist and still pass on another rule's error. The done-when item asking for a rejecting test per rule was ticked at handoff, and the `answer.py`, dossier and port reviews each found planted defects that no test caught. Before ticking a done-when item about tests, plant a defect for each rule and watch its test fail.
 
 ## leg b — APN identity and owner-name normalization (feature) --- planned
 
