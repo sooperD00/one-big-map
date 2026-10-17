@@ -3,6 +3,10 @@
 Import rule: code outside `onebigmap.contract` imports from the package root only.
 `__all__` is the list.
 
+This package fills its `__init__.py` on purpose: the contract is one set of objects,
+and the root is its one door. Other packages, such as `onebigmap.parcels`, keep theirs
+nearly empty on purpose. Don't copy this file's shape into them.
+
 Loading rule: anything read back from JSON (cache rows, recorded fixtures, saved API
 responses, test data) goes through `Model.model_validate_json(text)`, never
 `Model.model_validate(json.loads(text))`. The models are strict, and strict validation
