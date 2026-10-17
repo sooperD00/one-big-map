@@ -197,6 +197,18 @@ Added 2026-10-15, from the maintainer's questions in the learning turn:
     lookups that return many parcels; ArcGIS REST conventions, `spatialRel`.
   - What a no means: the docstring says only what the signature does.
 
+Added 2026-10-17, from the docstring turn:
+
+- [x] **D35.** Decide: does the spec's `get_by_point` row say "intersects" instead of
+      "contains"? My recommendation: yes. The adapter sends
+      `esriSpatialRelIntersects`, so a point on a shared lot line returns both
+      neighbors, and a polygon does not "contain" a point on its own boundary. The
+      `get_by_bbox` row and the field guide already say "intersects".
+  - Status: check before the seal.
+  - Evidence: spec, ArcGIS REST conventions, `spatialRel`; field guide, Parcel sources,
+    "ArcGIS "intersects" counts a touch"; Esri, esriSpatialRelEnum.
+  - What a no means: the row keeps "contains", and the docstring says "contains" too.
+
 ## Decisions
 
 D24	Yes, make Page.parcels a tuple
@@ -211,6 +223,7 @@ D32	File it as tech debt
 D33	Yes, rename now, plan layers/port.py too, and add the README line (2026-10-15)
 	Corrected (2026-10-15): rename parcels/base.py only. Layer is an extension point and keeps base.py
 D34	Yes, add the row (2026-10-15)
+D35	Yes, say intersects, and name the lot-line case (2026-10-17)
 
 ### D24 and D25: the Page and the protocol attributes
 
@@ -283,6 +296,11 @@ The message must never include request parameters. Caveats reach the CSV's Flags
 ### D34: a Returns row for get_by_bbox
 
 - [c] Spec, Parcel source port, Returns table: a `get_by_bbox` row → P40
+
+### D35: get_by_point says intersects
+
+- [c] Spec, Parcel source port, Returns table: the `get_by_point` row says "intersects" and names the lot-line case → P43
+- [c] port.py, `get_by_point`'s docstring says the same. Written in the docstring turn with the maintainer, not a checklist item.
 
 ## Agent Checklist
 
@@ -1215,7 +1233,7 @@ not write it.
 - not pinned, on purpose: F53's two sentences. No test reads them, because the docstring
   turn may move them.
 
-## Doc Edits Checklist: follow-up (D33, D34)
+## Doc Edits Checklist: follow-up (D33, D34, D35)
 
 Added 2026-10-15. The review agent lands these before handing F57 to the coding agent.
 None of them edits text a test reads.
@@ -1275,6 +1293,19 @@ Ports and adapters, packaged by feature. A `port.py` is a port: its adapters eac
   - expect: `git grep -n 'onebigmap\.layers\.' -- docs/sprints/remaining/sprint-faab97-foundation.md`
     finds one line, and it says `onebigmap.layers.base`.
   - actual [one line, `:204`, `onebigmap.layers.base`]
+
+- [ ] **P43.** (check before the seal) In `docs/interface-spec.md`, Parcel source port,
+      the Returns table: the `get_by_point` row becomes the P43 row. No test reads the
+      Returns table. (D35)
+  - expect: `git grep -n 'contains the point' -- docs/interface-spec.md` prints nothing,
+    and `uv run --locked pytest -q` reads `495 passed`.
+  - actual [ ]
+
+P43 row:
+
+```markdown
+| `get_by_point` | Every parcel that intersects the point, so a point on a shared lot line returns both neighbors. Stacked condominium parcels share a footprint. No MVP route calls it; the viewer selects parcels from `/parcels` features |
+```
 
 ## Coding Agent's Checklist: follow-up (D33)
 
