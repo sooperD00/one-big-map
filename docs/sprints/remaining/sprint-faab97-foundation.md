@@ -17,8 +17,8 @@ Adds the package and everything the adapters and layers import: the contract mod
 ## leg a — package scaffold and contract models (feature) --- handed off 2026-10-02
 
 **Done when**
-- [ ] A clean clone runs `uv sync` and `uv run pytest` green. `.python-version` pins 3.14, `uv python find` resolves a uv-managed interpreter rather than Homebrew's, and `uv.lock` is committed.
-      Open: everything but the clean clone is checked. `.python-version` is `3.14`, `.venv` runs uv-managed CPython 3.14.4, `uv.lock` is in 74bdea6, and `uv run --locked pytest` gives 214 passed in the working tree. The clone wasn't run, because it installs and writes outside the repo, and the leg's code isn't committed yet. Verify after the leg's commits with `git clone <repo> "$TMPDIR/obm" && cd "$TMPDIR/obm" && uv sync && uv run pytest`.
+- [x] A clean clone runs `uv sync` and `uv run pytest` green. `.python-version` pins 3.14, `uv python find` resolves a uv-managed interpreter rather than Homebrew's, and `uv.lock` is committed.
+      Checked 2026-10-17 with `scripts/clean-clone.sh` on `ff1a65e`: a clone of the last commit ran `uv sync --locked` on uv-managed CPython 3.14.4 (from uv's own Python store, not Homebrew's), and `uv run --locked pytest` gave 495 passed. `.python-version` and `uv.lock` are committed. [s-8d5bb5] runs the same script in CI.
 - [x] `.gitignore` covers `.venv/`, `.cache/`, `.env` and Python's caches, so a local `.env` holding `OBM_CONTACT` can't be committed.
 - [x] Nothing in the repo sets `PROJ_DATA`, `PROJ_LIB` or `GDAL_DATA` (ADR-003).
 - [x] `Parcel`, `MailAddress`, `LayerAnswer`, `Dossier` and the N>1 `aggregate` are Pydantic v2 models whose fields, types and nullability match the spec field for field.
