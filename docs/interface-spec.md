@@ -209,7 +209,7 @@ class ParcelSource(Protocol):
 
 | Method | Returns |
 | --- | --- |
-| `get_by_point` | Every parcel that contains the point. Stacked condominium parcels share a footprint. No MVP route calls it; the viewer selects parcels from `/parcels` features |
+| `get_by_point` | Every parcel that intersects the point, so a point on a shared lot line returns both neighbors. Stacked condominium parcels share a footprint. No MVP route calls it; the viewer selects parcels from `/parcels` features |
 | `get_by_bbox` | Every parcel that intersects the bbox, a shared edge included. May over-return; the engine re-filters |
 | `get_by_owner` | Every parcel whose raw owner name could match `owner_query`. Favors recall and may over-return. The engine classifies the results |
 | `get_by_deed` | Every parcel in the county whose `last_sale_deed_id` equals `deed_id`. Empty for an adapter whose source has no deed ids |
