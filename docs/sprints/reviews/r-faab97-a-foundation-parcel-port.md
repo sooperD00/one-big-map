@@ -1294,12 +1294,12 @@ Ports and adapters, packaged by feature. A `port.py` is a port: its adapters eac
     finds one line, and it says `onebigmap.layers.base`.
   - actual [one line, `:204`, `onebigmap.layers.base`]
 
-- [ ] **P43.** (check before the seal) In `docs/interface-spec.md`, Parcel source port,
+- [x] **P43.** (check before the seal) In `docs/interface-spec.md`, Parcel source port,
       the Returns table: the `get_by_point` row becomes the P43 row. No test reads the
       Returns table. (D35)
   - expect: `git grep -n 'contains the point' -- docs/interface-spec.md` prints nothing,
     and `uv run --locked pytest -q` reads `495 passed`.
-  - actual [ ]
+  - actual [the grep prints nothing; `495 passed`]
 
 P43 row:
 
