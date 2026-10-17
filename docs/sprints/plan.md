@@ -21,6 +21,7 @@ done in. Re-order by moving a row: no sprint file changes when the order does.
 | NNN | id | name | status | depends on | reading list |
 |-----|----|------|--------|------------|--------------|
 | | `[s-faab97]` | [Engine foundation](remaining/sprint-faab97-foundation.md) | in progress | — | [leg a](../reading/reading-list-for-faab97-a.txt), 2026-10-01 |
+| | `[s-8d5bb5]` | [Continuous integration and standing checks](remaining/sprint-8d5bb5-ci-checks.md) | planned | [s-faab97-a] | — |
 | | `[s-8df673]` | [Parcel data source](remaining/sprint-8df673-parcel-source.md) | planned | [s-faab97] | — |
 | | `[s-973fce]` | [Ownership, portfolio and comps layers](remaining/sprint-973fce-parcel-layers.md) | planned | [s-faab97] [s-8df673] | — |
 | | `[s-b13a25]` | [Flood, wetlands and land-status layers](remaining/sprint-b13a25-overlap-layers.md) | planned | [s-faab97] [s-8df673] | — |
@@ -33,6 +34,11 @@ done in. Re-order by moving a row: no sprint file changes when the order does.
 **depends on** names required entry gates only. Each sprint file carries the full gate line,
 recommended gates included, pointing at the leg that owns the work. Anything not named here may
 be reordered freely.
+
+**Between legs.** `[s-8d5bb5]` runs between `[s-faab97]`'s legs a and b. That's a deliberate exception: ADR-001 lets
+only an ASAP sprint go between another sprint's legs, and no clock outside the repo is running. The reason is
+that Ruff, pyright and CI guard every leg that lands after them, and each leg that lands first grows the reformat
+and the type-error backlog. (Decided 2026-10-17.)
 
 **ASAP** on a row means a clock outside this repo is running, which ADR-001 defines. It runs
 next, behind only the sprint in flight.

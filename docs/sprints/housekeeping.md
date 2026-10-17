@@ -68,12 +68,6 @@ Delete this comment when the first item lands. -->
       each prompt's guard names the replacement rule. (Raised while setting up the first
       coding leg, 2026-10-02.)
 
-- [ ] [h-2c3eb1] Lint and format with Ruff. Add `ruff` as a dev dependency and set `[tool.ruff.lint] extend-select = ["I", "UP", "B", "DTZ"]` in `pyproject.toml`, keeping the formatter's defaults. `DTZ` flags naive datetimes such as a bare `datetime.now()`, which the spec forbids (UTC, ending in `Z`). Run `ruff format` once over the tree and commit that alone, then list its hash in `.git-blame-ignore-revs`, so the reformat never shares a diff with a real change. Done when `uv run ruff check` and `uv run ruff format --check` are clean. It waits because leg a is in progress and a reformat would land inside its commits. It lands as the next leg's first commit.
-      (Found during [s-faab97-a], 2026-10-03.)
-- [ ] [h-f7478e] Type-check with pyright. Add `pyright` as a dev dependency and run it in its default `standard` mode. `strict` waits, because NumPy and shapely make it noisy. Pyright catches what the leg a review found by hand in D11, a NumPy float passed where a `float` is declared, and it checks Pydantic models with no plugin. It is the engine inside VS Code's Pylance, so the editor and the command line agree. The PyPI package runs pyright's npm build and fetches Node on first run if none is installed. Expect a backlog on leg a's code the first time. Fix each error, or silence it on its line with the rule name and a reason (`# pyright: ignore[reportArgumentType]  # why`), never with a bare `# type: ignore`. Done when `uv run pyright` reports 0 errors. Lands with [h-2c3eb1] in the next leg. Revisit Astral's ty when it reaches 1.0; in beta, its diagnostics can change between any two versions.
-      (Found during [s-faab97-a], 2026-10-03.)
-- [ ] [h-a211a0] Make the checks standing. Add one line at the top of the Done-when list in `docs/sprints/sprint-template.md`: "`uv run pytest`, `uv run ruff check`, `uv run ruff format --check` and `uv run pyright` are clean." Add the same line to each leg of [s-faab97] that is still planned. The other remaining sprints are planned in brief, so they pick it up from the template when they're planned in full. It waits on [h-2c3eb1] and [h-f7478e], because a check can't be a done-when until it passes. It lands in the same leg, after them.
-      (Found during [s-faab97-a], 2026-10-03.)
 - [ ] [h-7da3ca] kit: standing checks, and an optional Python checks ADR. (1) plan.md
  gains a STANDING CHECKS line beside LLM MODEL, listing the commands every leg must
  leave clean, and the sprint template's Done-when opens with "the standing checks in
@@ -83,7 +77,8 @@ Delete this comment when the first item lands. -->
  commit, and .git-blame-ignore-revs), pyright in standard mode, and ignores that name
  the rule and give a reason. init adds it with --with python-checks. Tool facts
  versions, the ty 1.0 Recheck, pyright fetching Node) go in stack-notes, not the ADR.
- (Raised during [s-faab97-a], 2026-10-03.)
+ (Raised during [s-faab97-a], 2026-10-03.) The three items it waits on moved into
+ [s-8d5bb5], 2026-10-17.
 - [ ] [h-7617ad] kit: Decide at kit review whether ADR-NNN's review files (r-/a- pairs, C/F/D IDs, docs/sprints/reviews/) belong in sprinter-kit as a standard ADR. (Raised while closing the contract review, 2026-10-05.)
 - [ ] [h-317d79] kit: Capture how ADR files should be named: Name the topic, not the verdict. For example, if a later ADR moves the files somewhere else, `review-files` still describes it. `tracked-review-files` would then be wrong.
 - [ ] [h-f44ef7] kit: Ship template docs/ESSAY.md and docs/field-guide.md with setup, each opening with one line on what goes in it. ESSAY.md: the argument this project makes (what people assume about the problem, what's true instead, and how the design follows). field-guide.md: domain terms, how they relate, and where they bite. (Raised 2026-10-05.)
