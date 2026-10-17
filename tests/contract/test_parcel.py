@@ -3,7 +3,8 @@
 This file tests the contract only. Every test starts from the valid `parcel_json`
 fixture in conftest.py, changes one thing, and checks that Parcel accepts or
 rejects the result. Because the baseline is valid, any error comes from the one
-change, so most rejection tests don't match a message.
+change, though not always from the rule the test names. So each rejection test
+says which error it expects: a phrase from its message, or the field it sits on.
 
 Fetching and cleaning are tested elsewhere. Adapters ([s-8df673]) turn upstream
 records into this shape, and leg b normalizes APNs and owner names. Here a
@@ -11,8 +12,9 @@ malformed value is rejected, not repaired. MailAddress is the one model that
 normalizes, because the spec says so.
 
 `load` reads a record the way production does, from JSON text with
-`model_validate_json`. `rejects` asserts that loading raises. pytest runs only
-functions named test_*, so neither helper is a test.
+`model_validate_json`. `rejects` asserts that loading raises an error whose message
+holds a given phrase, and `rejects_at` that every error sits on one given field.
+pytest runs only functions named test_*, so no helper here is a test.
 
 The required and optional field lists restate the spec on purpose. A list read
 from the model would pass whatever the model says.
@@ -32,9 +34,18 @@ def load(record: dict) -> Parcel:
     return Parcel.model_validate_json(json.dumps(record))
 
 
-def rejects(record: dict, match: str | None = None) -> None:
+# Pass a phrase from the message you expect, never a bare field name.
+def rejects(record: dict, match: str) -> None:
     with pytest.raises(ValidationError, match=match):
         load(record)
+
+
+def rejects_at(record: dict, field: str) -> None:
+    # Every error is on `field`. loc[:1], not loc[0]: a cross-field error has an empty
+    # loc, and [0] would raise IndexError in place of a clean failure.
+    with pytest.raises(ValidationError) as caught:
+        load(record)
+    assert {error["loc"][:1] for error in caught.value.errors()} == {(field,)}
 
 
 def test_a_valid_parcel_round_trips(parcel_json):
@@ -103,14 +114,14 @@ def test_county_fips_is_five_digits(parcel_json, fips):
     """"4013" is what Excel shows for 04013, "O4013" has a letter O, and the int 4013 is
     an unquoted YAML value or a careless parse."""
     parcel_json["county_fips"] = fips
-    rejects(parcel_json)
+    rejects_at(parcel_json, "county_fips")
 
 
 @pytest.mark.parametrize("apn", ["503-85-011", "10109018a", "503 85 011", ""])
 def test_apn_normalized_is_uppercase_letters_and_digits(parcel_json, apn):
     """Each case is a raw form. Raw forms belong in apn_raw; leg b normalizes them."""
     parcel_json["apn_normalized"] = apn
-    rejects(parcel_json)
+    rejects_at(parcel_json, "apn_normalized")
 
 
 def test_apn_normalized_takes_a_split_letter(parcel_json):
@@ -136,7 +147,7 @@ def test_apn_normalized_takes_a_split_letter(parcel_json):
 @pytest.mark.parametrize("blank", ["", "   "])
 def test_blank_strings_are_rejected(parcel_json, key, blank):
     parcel_json[key] = blank
-    rejects(parcel_json)
+    rejects_at(parcel_json, key)
 
 
 def test_owner_name_raw_keeps_its_spacing(parcel_json):
@@ -157,20 +168,20 @@ def test_source_fetched_at_must_be_utc(parcel_json):
 
 def test_owner_redacted_is_a_bool_not_a_string(parcel_json):
     parcel_json["owner_redacted"] = "false"
-    rejects(parcel_json)
+    rejects_at(parcel_json, "owner_redacted")
 
 
 @pytest.mark.parametrize("price", [1500000.5, "1500000", True])
 def test_last_sale_price_is_an_int(parcel_json, price):
     """True is here because Python's bool is an int. Strict mode refuses it."""
     parcel_json["last_sale_price"] = price
-    rejects(parcel_json)
+    rejects_at(parcel_json, "last_sale_price")
 
 
 @pytest.mark.parametrize("key", ["computed_acres", "assessor_acres"])
 def test_acreage_rejects_a_string(parcel_json, key):
     parcel_json[key] = "640.48"
-    rejects(parcel_json)
+    rejects_at(parcel_json, key)
 
 
 @pytest.mark.parametrize(
@@ -182,18 +193,18 @@ def test_last_sale_date_is_a_date(parcel_json, value):
     """Maricopa's raw SALE_DATE text, a DEED_DATE in epoch milliseconds, and a datetime.
     The adapter converts each to YYYY-MM-DD; the contract takes only that."""
     parcel_json["last_sale_date"] = value
-    rejects(parcel_json)
+    rejects_at(parcel_json, "last_sale_date")
 
 
 @pytest.mark.parametrize("name", ["maricopa", "Maricopa@1"])
 def test_source_name_is_name_at_version(parcel_json, name):
     parcel_json["source_name"] = name
-    rejects(parcel_json)
+    rejects_at(parcel_json, "source_name")
 
 
 def test_owner_norm_version_is_name_at_version(parcel_json):
     parcel_json["owner_norm_version"] = "1"
-    rejects(parcel_json)
+    rejects_at(parcel_json, "owner_norm_version")
 
 
 # Owners
@@ -261,12 +272,17 @@ def test_a_self_intersecting_ring_is_accepted(parcel_json):
         {"type": "Polygon", "coordinates": []},
         {"type": "MultiPolygon", "coordinates": []},
         {"type": "MultiPolygon", "coordinates": [[]]},
+        # A polygon's coordinates under another type, so only the type tag rejects it.
+        {"type": "Point", "coordinates": [[[-112, 33], [-111, 33], [-111, 34], [-112, 33]]]},
     ],
-    ids=["point", "linestring", "polygon-no-rings", "multi-no-polygons", "multi-empty-polygon"],
+    ids=[
+        "point", "linestring", "polygon-no-rings", "multi-no-polygons", "multi-empty-polygon",
+        "point-with-polygon-coordinates",
+    ],
 )
 def test_other_geometries_are_rejected(parcel_json, geometry):
     parcel_json["geometry"] = geometry
-    rejects(parcel_json)
+    rejects_at(parcel_json, "geometry")
 
 
 def test_a_z_coordinate_is_rejected(parcel_json):
@@ -274,7 +290,7 @@ def test_a_z_coordinate_is_rejected(parcel_json):
     open-ring rule can't fire instead."""
     parcel_json["geometry"]["coordinates"][0][0] = [-112.60, 33.40, 300.0]
     parcel_json["geometry"]["coordinates"][0][-1] = [-112.60, 33.40, 300.0]
-    rejects(parcel_json)
+    rejects(parcel_json, "at most 2 items")
 
 
 def test_an_open_ring_is_rejected(parcel_json):
@@ -284,21 +300,23 @@ def test_an_open_ring_is_rejected(parcel_json):
 
 def test_a_ring_of_three_positions_is_rejected(parcel_json):
     parcel_json["geometry"]["coordinates"] = [[[-112.6, 33.4], [-112.5, 33.4], [-112.6, 33.4]]]
-    rejects(parcel_json)
+    rejects(parcel_json, "at least 4 items")
 
 
 def test_projected_metres_are_rejected(parcel_json):
     # EPSG:26949 coordinates where CRS84 belongs.
     ring = [[213000.0, 270000.0], [214000.0, 270000.0], [214000.0, 271000.0], [213000.0, 270000.0]]
     parcel_json["geometry"]["coordinates"] = [ring]
-    rejects(parcel_json)
+    # One call per upper bound: this is the only test that goes past either one.
+    rejects(parcel_json, "less than or equal to 180")
+    rejects(parcel_json, "less than or equal to 90")
 
 
 def test_swapped_axes_out_of_range_are_rejected(parcel_json):
     """Catches a swap only west of 90°W. See [t-8d530b]."""
     ring = [[33.4, -112.6], [33.4, -112.5], [33.5, -112.5], [33.4, -112.6]]
     parcel_json["geometry"]["coordinates"] = [ring]
-    rejects(parcel_json)
+    rejects(parcel_json, "greater than or equal to -90")
 
 
 def test_a_longitude_out_of_range_is_rejected_on_its_own(parcel_json):
@@ -341,7 +359,7 @@ def test_mail_address_rejects_unknown_keys(parcel_json):
 
 def test_mail_address_rejects_a_number(parcel_json):
     parcel_json["mail_address"]["postal_code"] = 85001
-    rejects(parcel_json)
+    rejects_at(parcel_json, "mail_address")
 
 
 def test_the_model_is_frozen(parcel_json):
