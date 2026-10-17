@@ -1285,7 +1285,7 @@ in the commits before this checklist's handoff.
 
 ### TURN 7: base.py becomes port.py
 
-- [ ] **F57.** (check before the seal) Rename the parcel port module and its test file.
+- [x] **F57.** (check before the seal) Rename the parcel port module and its test file.
       (D33)
   - What must hold:
     1. `src/onebigmap/parcels/base.py` is now `src/onebigmap/parcels/port.py`, and
@@ -1305,13 +1305,28 @@ in the commits before this checklist's handoff.
   - expect: `git log --follow --format=%h -- src/onebigmap/parcels/port.py | tail -1`
     prints `d474559`, the commit that added the port. The same command on
     `tests/parcels/test_port.py` prints that commit too.
-  - actual [ ]
+  - actual [all three held. `6f33b22` holds both moves, made with `git mv`, and ten
+    changed lines, each a name: three docstring lines that said `base.py`, the two
+    imports, four uses of the module, and one test's name. Git reads `port.py` as a
+    100% rename and `test_port.py` as 93%. The suite reads `495 passed`, 16 of them
+    under `tests/parcels`, with the same 11 test functions. The grep prints nothing.
+    `git log --follow` prints `d474559` for both files, and
+    `import onebigmap.parcels.base` raises `ModuleNotFoundError`. Bytecode from the
+    old names is left in two gitignored `__pycache__` folders, unimportable, and
+    nothing was deleted. The test's name: `test_the_spec_block_names_what_base_exports`
+    is now `test_the_spec_block_names_what_port_exports`, because the `base` in it is
+    the module's name (item 2). F54–F56 and C19 above name it by its old name. These
+    results are a second commit, since `--follow` reads the rename only once it is
+    committed.]
 
-- [ ] **C21.** Search the whole repo for the old module names, leaving out the records:
+- [x] **C21.** Search the whole repo for the old module names, leaving out the records:
       `git grep --untracked -nE 'parcels\.base|parcels/base' -- ':/' ':!docs/sprints/reviews' ':!docs/sprints/completed' ':!docs/reading' ':!docs/DEVLOG'`
   - expect: one line, `sprint-faab97-foundation.md:96`, leg a's ticked D22 follow-up. It
     records what was done then, under the old name, and stays.
-  - actual [ ]
+  - actual [one line, `:96`, leg a's ticked D22 follow-up. The pattern can't see one
+    more: `:103`, leg a's ticked D28 follow-up, names `tests/parcels/test_base.py`. It
+    is the same kind of record as `:96`, and the sprint file is outside F57's files,
+    so it is unchanged.]
 
 ## Sources
 
