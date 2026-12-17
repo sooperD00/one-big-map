@@ -2,11 +2,11 @@
 
 > Status: early prototype. The data contract is built and tested; the data connectors, API and map viewer are designed, not built.
 
-A parcel-screening service for utility-scale renewable energy siting. Prototype. Built against Maricopa County, Arizona.
+A parcel-screening service for utility-scale renewable energy siting. Built against Maricopa County, Arizona.
 
 Click a parcel. Get the answer a land analyst would otherwise assemble from four browser tabs.
 
-A parcel-screening service for utility-scale renewable energy siting. Give it an assessor parcel number and it returns ownership, the owner's portfolio, comparable sales, buildability, flood, wetlands, stream crossings, land status and transmission proximity. Every answer arrives with the source, the source date, the resolution and the positional error that produced it, wherever the source provides them.
+Give it an assessor parcel number and it returns ownership, the owner's portfolio, comparable sales, buildability, flood, wetlands, stream crossings, land status and transmission proximity. Every answer arrives with the source, the source date, the resolution and the positional error that produced it, wherever the source provides them.
 
 ## The problem
 
