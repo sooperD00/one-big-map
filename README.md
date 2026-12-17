@@ -1,5 +1,7 @@
 # One Big Map
 
+> Status: early prototype. The data contract is built and tested; the data connectors, API and map viewer are designed, not built.
+
 A parcel-screening service for utility-scale renewable energy siting. Prototype. Built against Maricopa County, Arizona.
 
 Click a parcel. Get the answer a land analyst would otherwise assemble from four browser tabs.
